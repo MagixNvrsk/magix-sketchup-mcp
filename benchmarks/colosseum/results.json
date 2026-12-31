@@ -1,0 +1,1329 @@
+{
+  "generated_at": "2026-12-31 07:38:35",
+  "script_launched_at": "2026-12-31T07:38:11.170540+03:00",
+  "task_started_at": "2026-12-31T07:34:50.028376+03:00",
+  "preparation_time_seconds": 201.1,
+  "levels_order": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "results": [
+    {
+      "level": "low",
+      "parts_planned": 202,
+      "parts_created": 202,
+      "geometry_seconds": 0.556,
+      "ms_per_part": 2.75,
+      "batches": 6,
+      "inner_calls": 404,
+      "phase_seconds": {
+        "base_arena": 0.044,
+        "walls": 0.224,
+        "cornices": 0.184,
+        "seating": 0.105
+      },
+      "phase_parts": {
+        "base_arena": 2,
+        "walls": 80,
+        "cornices": 80,
+        "seating": 40
+      },
+      "materials": {
+        "seconds": 0.25504430000000866,
+        "create_seconds": 0.1567815000016708,
+        "paint_seconds": 0.09712299999955576,
+        "painted": 202,
+        "materials": [
+          "Colosseum_Travertine",
+          "Colosseum_Trim",
+          "Colosseum_Recess",
+          "Colosseum_Arena",
+          "Colosseum_Seat"
+        ]
+      },
+      "smoke": {
+        "ok": true,
+        "id": 235792,
+        "transform_result": {
+          "entities": [
+            {
+              "id": 235792,
+              "name": "BENCH_SMOKE",
+              "type": "group",
+              "bbox_mm": {
+                "min": [
+                  90.0,
+                  0.0,
+                  -90.0
+                ],
+                "max": [
+                  110.00000000000003,
+                  20.0,
+                  110.0
+                ]
+              }
+            }
+          ]
+        },
+        "deleted": {
+          "ok": true,
+          "deleted": 1,
+          "missing": []
+        },
+        "entities_after": 0
+      },
+      "new_model": {
+        "ok": "Sketchup",
+        "title": "",
+        "path": "",
+        "entities": 0
+      },
+      "model_before": {
+        "path": "",
+        "entities": 0
+      },
+      "model_after_geometry": {
+        "entities": 202
+      },
+      "model_after_materials": {
+        "entities": 202
+      },
+      "save": {
+        "ok": true,
+        "path": "C:\\skwork\\colosseum\\colosseum-low.skp",
+        "modified": false,
+        "entities": 202
+      },
+      "screenshot": {
+        "ok": true,
+        "width": 1500,
+        "height": 1000,
+        "entities": 202,
+        "bbox_min": [
+          -4835.0,
+          -4009.999115,
+          0.0
+        ],
+        "bbox_max": [
+          4835.0,
+          4009.999115,
+          2400.0
+        ]
+      },
+      "model_final": {
+        "path": "C:\\skwork\\colosseum\\colosseum-low.skp",
+        "title": "colosseum-low",
+        "entities": 202,
+        "bbox_mm": {
+          "min": [
+            -4835.0,
+            -4009.999115,
+            0.0
+          ],
+          "max": [
+            4835.0,
+            4009.999115,
+            2400.0
+          ]
+        }
+      },
+      "skp_path": "C:\\skwork\\colosseum\\colosseum-low.skp",
+      "png_path": "C:\\skwork\\colosseum\\colosseum-low.png",
+      "skp_bytes": 322158,
+      "png_bytes": 136675,
+      "errors": [],
+      "calls": [
+        {
+          "phase": "lifecycle",
+          "tool": "eval_ruby",
+          "seconds": 0.341,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "lifecycle",
+          "tool": "get_model_info",
+          "seconds": 0.182,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "batch",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "delete_entities",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.02,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.042,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "base_arena",
+          "tool": "batch",
+          "seconds": 0.044,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "walls",
+          "tool": "batch",
+          "seconds": 0.169,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "walls",
+          "tool": "batch",
+          "seconds": 0.052,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "cornices",
+          "tool": "batch",
+          "seconds": 0.15,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "cornices",
+          "tool": "batch",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "seating",
+          "tool": "batch",
+          "seconds": 0.104,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "seating",
+          "tool": "get_model_info",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.097,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "get_model_info",
+          "seconds": 0.018,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "save",
+          "tool": "eval_ruby",
+          "seconds": 0.322,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "eval_ruby",
+          "seconds": 0.496,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "get_model_info",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "level": "medium",
+      "parts_planned": 1314,
+      "parts_created": 1314,
+      "geometry_seconds": 4.205,
+      "ms_per_part": 3.2,
+      "batches": 21,
+      "inner_calls": 2624,
+      "phase_seconds": {
+        "base_arena": 0.043,
+        "arcades": 2.846,
+        "cornices": 0.429,
+        "attic": 0.369,
+        "seating": 0.517
+      },
+      "phase_parts": {
+        "base_arena": 2,
+        "arcades": 960,
+        "cornices": 128,
+        "attic": 96,
+        "seating": 128
+      },
+      "materials": {
+        "seconds": 0.8143068999997922,
+        "create_seconds": 0.12976349999917147,
+        "paint_seconds": 0.6777141999991727,
+        "painted": 1314,
+        "materials": [
+          "Colosseum_Travertine",
+          "Colosseum_Trim",
+          "Colosseum_Recess",
+          "Colosseum_Arena",
+          "Colosseum_Seat"
+        ]
+      },
+      "smoke": {
+        "ok": true,
+        "id": 262423,
+        "transform_result": {
+          "entities": [
+            {
+              "id": 262423,
+              "name": "BENCH_SMOKE",
+              "type": "group",
+              "bbox_mm": {
+                "min": [
+                  90.0,
+                  0.0,
+                  -90.0
+                ],
+                "max": [
+                  110.00000000000003,
+                  20.0,
+                  110.0
+                ]
+              }
+            }
+          ]
+        },
+        "deleted": {
+          "ok": true,
+          "deleted": 1,
+          "missing": []
+        },
+        "entities_after": 0
+      },
+      "new_model": {
+        "ok": "Sketchup",
+        "title": "",
+        "path": "",
+        "entities": 0
+      },
+      "model_before": {
+        "path": "",
+        "entities": 0
+      },
+      "model_after_geometry": {
+        "entities": 1314
+      },
+      "model_after_materials": {
+        "entities": 1314
+      },
+      "save": {
+        "ok": true,
+        "path": "C:\\skwork\\colosseum\\colosseum-medium.skp",
+        "modified": false,
+        "entities": 1314
+      },
+      "screenshot": {
+        "ok": true,
+        "width": 1500,
+        "height": 1000,
+        "entities": 1314,
+        "bbox_min": [
+          -4835.0,
+          -4009.999115,
+          0.0
+        ],
+        "bbox_max": [
+          4835.0,
+          4009.999115,
+          2400.0
+        ]
+      },
+      "model_final": {
+        "path": "C:\\skwork\\colosseum\\colosseum-medium.skp",
+        "title": "colosseum-medium",
+        "entities": 1314,
+        "bbox_mm": {
+          "min": [
+            -4835.0,
+            -4009.999115,
+            0.0
+          ],
+          "max": [
+            4835.0,
+            4009.999115,
+            2400.0
+          ]
+        }
+      },
+      "skp_path": "C:\\skwork\\colosseum\\colosseum-medium.skp",
+      "png_path": "C:\\skwork\\colosseum\\colosseum-medium.png",
+      "skp_bytes": 963498,
+      "png_bytes": 268170,
+      "errors": [],
+      "calls": [
+        {
+          "phase": "lifecycle",
+          "tool": "eval_ruby",
+          "seconds": 0.271,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "lifecycle",
+          "tool": "get_model_info",
+          "seconds": 0.114,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "batch",
+          "seconds": 0.018,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "delete_entities",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "base_arena",
+          "tool": "batch",
+          "seconds": 0.043,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.153,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.194,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.244,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.14,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.197,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.167,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.189,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.28,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.178,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.223,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.23,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.196,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.239,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.195,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "cornices",
+          "tool": "batch",
+          "seconds": 0.205,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "cornices",
+          "tool": "batch",
+          "seconds": 0.221,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "attic",
+          "tool": "batch",
+          "seconds": 0.26,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "attic",
+          "tool": "batch",
+          "seconds": 0.106,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "seating",
+          "tool": "batch",
+          "seconds": 0.273,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "seating",
+          "tool": "batch",
+          "seconds": 0.241,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "seating",
+          "tool": "get_model_info",
+          "seconds": 0.039,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.003,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.086,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.163,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.075,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.17,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.117,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.067,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "get_model_info",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "save",
+          "tool": "eval_ruby",
+          "seconds": 0.419,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "eval_ruby",
+          "seconds": 0.694,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "get_model_info",
+          "seconds": 0.014,
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "level": "high",
+      "parts_planned": 2594,
+      "parts_created": 2594,
+      "geometry_seconds": 10.867,
+      "ms_per_part": 4.19,
+      "batches": 40,
+      "inner_calls": 5184,
+      "phase_seconds": {
+        "base_arena": 0.044,
+        "arcades": 7.479,
+        "cornices": 1.033,
+        "attic": 0.824,
+        "seating": 1.487
+      },
+      "phase_parts": {
+        "base_arena": 2,
+        "arcades": 2016,
+        "cornices": 192,
+        "attic": 144,
+        "seating": 240
+      },
+      "materials": {
+        "seconds": 1.9296395000001212,
+        "create_seconds": 0.1405555999990611,
+        "paint_seconds": 1.7750696999974025,
+        "painted": 2594,
+        "materials": [
+          "Colosseum_Travertine",
+          "Colosseum_Trim",
+          "Colosseum_Recess",
+          "Colosseum_Arena",
+          "Colosseum_Seat"
+        ]
+      },
+      "smoke": {
+        "ok": true,
+        "id": 357998,
+        "transform_result": {
+          "entities": [
+            {
+              "id": 357998,
+              "name": "BENCH_SMOKE",
+              "type": "group",
+              "bbox_mm": {
+                "min": [
+                  90.0,
+                  0.0,
+                  -90.0
+                ],
+                "max": [
+                  110.00000000000003,
+                  20.0,
+                  110.0
+                ]
+              }
+            }
+          ]
+        },
+        "deleted": {
+          "ok": true,
+          "deleted": 1,
+          "missing": []
+        },
+        "entities_after": 0
+      },
+      "new_model": {
+        "ok": "Sketchup",
+        "title": "",
+        "path": "",
+        "entities": 0
+      },
+      "model_before": {
+        "path": "",
+        "entities": 0
+      },
+      "model_after_geometry": {
+        "entities": 2594
+      },
+      "model_after_materials": {
+        "entities": 2594
+      },
+      "save": {
+        "ok": true,
+        "path": "C:\\skwork\\colosseum\\colosseum-high.skp",
+        "modified": false,
+        "entities": 2594
+      },
+      "screenshot": {
+        "ok": true,
+        "width": 1500,
+        "height": 1000,
+        "entities": 2594,
+        "bbox_min": [
+          -4835.0,
+          -4009.999115,
+          0.0
+        ],
+        "bbox_max": [
+          4835.0,
+          4009.999115,
+          2400.0
+        ]
+      },
+      "model_final": {
+        "path": "C:\\skwork\\colosseum\\colosseum-high.skp",
+        "title": "colosseum-high",
+        "entities": 2594,
+        "bbox_mm": {
+          "min": [
+            -4835.0,
+            -4009.999115,
+            0.0
+          ],
+          "max": [
+            4835.0,
+            4009.999115,
+            2400.0
+          ]
+        }
+      },
+      "skp_path": "C:\\skwork\\colosseum\\colosseum-high.skp",
+      "png_path": "C:\\skwork\\colosseum\\colosseum-high.png",
+      "skp_bytes": 1643927,
+      "png_bytes": 298460,
+      "errors": [],
+      "calls": [
+        {
+          "phase": "lifecycle",
+          "tool": "eval_ruby",
+          "seconds": 0.272,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "lifecycle",
+          "tool": "get_model_info",
+          "seconds": 0.113,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "batch",
+          "seconds": 0.01,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "delete_entities",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "base_arena",
+          "tool": "batch",
+          "seconds": 0.044,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.171,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.196,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.151,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.2,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.2,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.271,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.214,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.216,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.224,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.246,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.245,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.331,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.204,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.264,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.223,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.274,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.23,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.293,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.247,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.3,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.254,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.325,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.265,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.341,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.281,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.353,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.294,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.358,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arcades",
+          "tool": "batch",
+          "seconds": 0.262,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "cornices",
+          "tool": "batch",
+          "seconds": 0.377,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "cornices",
+          "tool": "batch",
+          "seconds": 0.39,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "cornices",
+          "tool": "batch",
+          "seconds": 0.262,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "attic",
+          "tool": "batch",
+          "seconds": 0.398,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "attic",
+          "tool": "batch",
+          "seconds": 0.338,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "attic",
+          "tool": "batch",
+          "seconds": 0.085,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "seating",
+          "tool": "batch",
+          "seconds": 0.404,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "seating",
+          "tool": "batch",
+          "seconds": 0.435,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "seating",
+          "tool": "batch",
+          "seconds": 0.377,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "seating",
+          "tool": "batch",
+          "seconds": 0.266,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "seating",
+          "tool": "get_model_info",
+          "seconds": 0.064,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.002,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.041,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.04,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.09,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.18,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.131,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.134,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.2,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.132,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.211,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.15,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.231,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.148,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.168,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "get_model_info",
+          "seconds": 0.065,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "save",
+          "tool": "eval_ruby",
+          "seconds": 0.578,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "eval_ruby",
+          "seconds": 0.887,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "get_model_info",
+          "seconds": 0.02,
+          "ok": true,
+          "error": null
+        }
+      ]
+    }
+  ]
+}
