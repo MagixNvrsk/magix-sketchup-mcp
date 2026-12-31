@@ -212,6 +212,20 @@ class TestHandlerAtomicity < Minitest::Test
     [H::Model, :batch, { "calls" => [{ "tool" => "create_component",
                                        "arguments" => { "type" => "cube", "dimensions" => [10, 10, 10] } }] },
      %i[active_entities add_group], "Batch"],
+    [H::Geometry, :draw_entity, { "type" => "line", "start" => [0, 0, 0], "end" => [1, 0, 0] },
+     %i[active_entities add_group], "Draw Entity"],
+    [H::Geometry, :push_pull, { "id" => "1", "distance" => 10 },
+     %i[find_entity_by_id], "Push/Pull"],
+    [H::Geometry, :follow_me, { "face_id" => "1", "edge_ids" => ["2"] },
+     %i[find_entity_by_id], "Follow Me"],
+    [H::Geometry, :weld_edges, { "ids" => ["1", "2"] },
+     %i[find_entity_by_id], "Weld Edges"],
+    [H::Geometry, :soften_smooth, { "id" => "1" },
+     %i[find_entity_by_id], "Soften Smooth"],
+    [H::Geometry, :outer_shell, { "target_id" => "1", "tool_id" => "2" },
+     %i[find_entity_by_id], "Outer Shell"],
+    [H::Geometry, :delete_entities, { "ids" => ["1"] },
+     %i[find_entity_by_id], "Delete Entities"],
   ].freeze
 
   # The handlers whose row call runs to the end over these fakes.

@@ -50,6 +50,13 @@ EXPECTED = {
     "explode": (False, True, False, False),
     "redo": (False, True, False, False),
     "batch": (False, True, False, False),
+    "draw_entity": (False, False, False, False),
+    "push_pull": (False, True, False, False),
+    "follow_me": (False, True, False, False),
+    "weld_edges": (False, True, False, False),
+    "soften_smooth": (False, True, False, False),
+    "outer_shell": (False, True, False, False),
+    "delete_entities": (False, True, False, False),
 }
 
 

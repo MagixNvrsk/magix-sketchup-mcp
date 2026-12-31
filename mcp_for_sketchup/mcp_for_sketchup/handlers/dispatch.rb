@@ -145,6 +145,13 @@ module MCPforSketchUp
         "explode"                 => %w[id],
         "redo"                    => %w[],
         "batch"                   => %w[calls],
+        "draw_entity"             => %w[type start end points origin width height center radius sides segments start_angle_deg end_angle_deg axis name],
+        "push_pull"               => %w[id distance],
+        "follow_me"               => %w[face_id edge_ids],
+        "weld_edges"              => %w[ids],
+        "soften_smooth"           => %w[id angle_deg soft smooth],
+        "outer_shell"             => %w[target_id tool_id],
+        "delete_entities"         => %w[ids],
       }.freeze
 
       # Names the first unknown argument in the order the client sent them. A
@@ -191,6 +198,13 @@ module MCPforSketchUp
         when "batch"                   then Handlers::Model.batch(params)
         when "transform_entities"      then Handlers::Geometry.transform_entities(params)
         when "copy_entities"           then Handlers::Geometry.copy_entities(params)
+        when "draw_entity"             then Handlers::Geometry.draw_entity(params)
+        when "push_pull"               then Handlers::Geometry.push_pull(params)
+        when "follow_me"               then Handlers::Geometry.follow_me(params)
+        when "weld_edges"              then Handlers::Geometry.weld_edges(params)
+        when "soften_smooth"           then Handlers::Geometry.soften_smooth(params)
+        when "outer_shell"             then Handlers::Geometry.outer_shell(params)
+        when "delete_entities"         then Handlers::Geometry.delete_entities(params)
         else
           raise Core::StructuredError.new(-32601, "unknown tool: #{tool}")
         end

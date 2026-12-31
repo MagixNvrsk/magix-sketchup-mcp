@@ -1248,3 +1248,203 @@ async def batch(
     Returns: JSON {ok: true, count, results: [{tool, ok: true, result}]}.
     """
     return await _call(ctx, "batch", calls=calls)
+
+
+# ---------------------------------------------------------------------------
+# M2 tools: drawing and solid editing
+# ---------------------------------------------------------------------------
+
+Coords3 = Annotated[list[float], Field(min_length=3, max_length=3)]
+OptCoords3 = Optional[Annotated[list[float], Field(min_length=3, max_length=3)]]
+
+
+@_tool
+async def draw_entity(
+    ctx: Context,
+    type: Annotated[
+        Literal["line", "polyline", "rectangle", "circle", "arc", "polygon"],
+        Field(description="Shape to draw: line (start/end), polyline (points), "
+                          "rectangle (origin/width/height), circle/arc (center/radius), polygon (center/radius/sides)"),
+    ],
+    start: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Line start point [x, y, z] in mm, world coordinates"),
+    ] = None,
+    end: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Line end point [x, y, z] in mm, world coordinates"),
+    ] = None,
+    points: Annotated[
+        Optional[list[list[float]]],
+        Field(description="Polyline vertices: at least 2 [x, y, z] points in mm"),
+    ] = None,
+    origin: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Rectangle lower-left corner [x, y, z] in mm (default [0, 0, 0])"),
+    ] = None,
+    width: Annotated[
+        Optional[float], Field(gt=0, description="Rectangle width in mm along the first in-plane axis"),
+    ] = None,
+    height: Annotated[
+        Optional[float], Field(gt=0, description="Rectangle height in mm along the second in-plane axis"),
+    ] = None,
+    center: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Circle / arc / polygon center [x, y, z] in mm"),
+    ] = None,
+    radius: Annotated[
+        Optional[float], Field(gt=0, description="Circle / arc / polygon radius in mm"),
+    ] = None,
+    sides: Annotated[
+        Optional[int], Field(ge=3, le=64, description="Polygon number of sides (3..64, default 6)"),
+    ] = None,
+    segments: Annotated[
+        Optional[int], Field(ge=3, le=128, description="Circle/arc segment count (3..128)"),
+    ] = None,
+    start_angle_deg: Annotated[
+        Optional[float], Field(description="Arc start angle in degrees (default 0)"),
+    ] = None,
+    end_angle_deg: Annotated[
+        Optional[float], Field(description="Arc end angle in degrees (default 90)"),
+    ] = None,
+    axis: Annotated[
+        Literal["x", "y", "z"],
+        Field(description="Plane normal axis for rectangle/circle/arc/polygon (default z)"),
+    ] = "z",
+    name: Annotated[
+        Optional[str], Field(description="Optional name for the new group"),
+    ] = None,
+) -> str | CallToolResult:
+    """Draw a shape as a new group in the current edit context (mm, world coordinates).
+
+    Types: line (start, end), polyline (points), rectangle (origin, width, height),
+    circle (center, radius, segments), arc (center, radius, start_angle_deg,
+    end_angle_deg, segments), polygon (center, radius, sides). rectangle, circle
+    and polygon add a face; line/polyline/arc add edges. axis selects the plane
+    for the in-plane shapes (default z → XY plane). Everything is created in one
+    undo step inside a new group named `name` when given.
+
+    Returns: JSON {id, name, type: "group", bbox_mm{min,max}|null}.
+    """
+    args: dict = {"type": type, "axis": axis}
+    for key, value in (("start", start), ("end", end), ("points", points),
+                       ("origin", origin), ("width", width), ("height", height),
+                       ("center", center), ("radius", radius), ("sides", sides),
+                       ("segments", segments), ("start_angle_deg", start_angle_deg),
+                       ("end_angle_deg", end_angle_deg), ("name", name)):
+        if value is not None:
+            args[key] = value
+    return await _call(ctx, "draw_entity", **args)
+
+
+@_tool
+async def push_pull(
+    ctx: Context,
+    id: EntityId,
+    distance: Annotated[
+        float,
+        Field(description="Extrusion distance in mm along the face normal; negative cuts inward, non-zero"),
+    ],
+) -> str | CallToolResult:
+    """Push/pull a face along its normal by distance mm (SketchUp Push/Pull).
+
+    `id` is a face id from list_entities; a face inside a component/group
+    placed more than once is refused with -32602. One undo step.
+
+    Returns: JSON {id, type: "face", valid, bbox_mm{min,max}|null}.
+    """
+    return await _call(ctx, "push_pull", id=str(id), distance=distance)
+
+
+@_tool
+async def follow_me(
+    ctx: Context,
+    face_id: EntityId,
+    edge_ids: Annotated[
+        list[EntityId],
+        Field(min_length=1, description="Path edge ids (from list_entities) the profile face is extruded along"),
+    ],
+) -> str | CallToolResult:
+    """Follow Me: extrude a profile face along a path of edges (SketchUp Follow Me).
+
+    The face and every path edge must be in the same group/definition; shared
+    definitions are refused with -32602. One undo step.
+
+    Returns: JSON {id, type: "face", valid, bbox_mm{min,max}|null}.
+    """
+    return await _call(ctx, "follow_me", face_id=str(face_id),
+                       edge_ids=[str(i) for i in edge_ids])
+
+
+@_tool
+async def weld_edges(
+    ctx: Context,
+    ids: Annotated[
+        list[EntityId],
+        Field(min_length=2, description="At least 2 edge ids from the same group/definition to weld into curves"),
+    ],
+) -> str | CallToolResult:
+    """Weld edges into curves (SketchUp Entities#weld).
+
+    Returns: JSON {ok: true, curves}.
+    """
+    return await _call(ctx, "weld_edges", ids=[str(i) for i in ids])
+
+
+@_tool
+async def soften_smooth(
+    ctx: Context,
+    id: EntityId,
+    angle_deg: Annotated[
+        float, Field(gt=0, le=180, description="Soften/smooth edges whose adjacent faces bend by at most this many degrees"),
+    ] = 20.0,
+    soft: Annotated[
+        bool, Field(description="Set edge soft flag"),
+    ] = True,
+    smooth: Annotated[
+        bool, Field(description="Set edge smooth flag"),
+    ] = True,
+) -> str | CallToolResult:
+    """Soften and/or smooth edges of a group/component by dihedral angle.
+
+    Edges with exactly two adjacent faces whose normals differ by at most
+    angle_deg get soft = soft and smooth = smooth. A shared copy is made unique
+    first; an entity inside a shared definition is refused with -32602.
+
+    Returns: JSON {ok: true, edges}.
+    """
+    return await _call(ctx, "soften_smooth", id=str(id), angle_deg=angle_deg,
+                       soft=soft, smooth=smooth)
+
+
+@_tool
+async def outer_shell(
+    ctx: Context,
+    target_id: EntityId,
+    tool_id: EntityId,
+) -> str | CallToolResult:
+    """Outer Shell of two groups: the union of their shells as a new group.
+
+    Both entities must be manifold solid Groups and not shared; otherwise
+    -32602 / -32603.
+
+    Returns: JSON {id, name, type, bbox_mm{min,max}|null}.
+    """
+    return await _call(ctx, "outer_shell", target_id=str(target_id), tool_id=str(tool_id))
+
+
+@_tool
+async def delete_entities(
+    ctx: Context,
+    ids: Annotated[
+        list[EntityId],
+        Field(min_length=1, description="Entity ids to delete (groups, components, faces, edges)"),
+    ],
+) -> str | CallToolResult:
+    """Delete entities by id (SketchUp erase!).
+
+    Faces and edges that belong to a shared definition are refused with -32602.
+
+    Returns: JSON {ok: true, deleted}.
+    """
+    return await _call(ctx, "delete_entities", ids=[str(i) for i in ids])

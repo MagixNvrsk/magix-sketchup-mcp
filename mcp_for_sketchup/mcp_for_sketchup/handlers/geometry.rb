@@ -485,6 +485,285 @@ module MCPforSketchUp
           { "created" => created.map { |c| describe_entity(c) }, "count" => created.length }
         end
       end
+
+      # ----- M2: drawing and solid editing ------------------------------------
+
+      AXIS_FRAMES = {
+        "z" => [[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+        "x" => [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+        "y" => [[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]
+      }.freeze
+
+      def self.pt_mm(coords)
+        Geom::Point3d.new(U.mm_to_inch(coords[0].to_f),
+                          U.mm_to_inch(coords[1].to_f),
+                          U.mm_to_inch(coords[2].to_f))
+      end
+
+      def self.vec3(v)
+        Geom::Vector3d.new(v[0].to_f, v[1].to_f, v[2].to_f)
+      end
+
+      def self.add_scaled(base, u, fu, v, fv)
+        [base[0] + u[0] * fu + v[0] * fv,
+         base[1] + u[1] * fu + v[1] * fv,
+         base[2] + u[2] * fu + v[2] * fv]
+      end
+
+      def self.require_points_array(params, key, min_len)
+        v = params[key]
+        raise Core::StructuredError.new(-32602, "missing required field: #{key}") if v.nil?
+        ok = v.is_a?(Array) && v.length >= min_len &&
+             v.all? { |c| c.is_a?(Array) && c.length == 3 && c.all? { |n| n.is_a?(Numeric) } }
+        unless ok
+          raise Core::StructuredError.new(-32602,
+            "field #{key} must be an array of at least #{min_len} [x, y, z] number triples")
+        end
+        v
+      end
+
+      # Draw one shape as a new group in the current edit context. Geometry
+      # is built in mm; line / polyline make edges, the rest a closed face
+      # (arc: edges). The new group is named when `name` is given.
+      def self.draw_entity(params)
+        type = V.require_enum(params, "type",
+                              %w[line polyline rectangle circle arc polygon])
+        axis = V.optional_enum(params, "axis", %w[x y z], "z")
+        name = V.optional_string(params, "name")
+        model = E.active_model!
+        O.run(model, "Draw Entity") do
+          group = model.active_entities.add_group
+          ents = group.entities
+          normal, u, v = AXIS_FRAMES[axis]
+          case type
+          when "line"
+            start = V.require_coords3(params, "start")
+            finish = V.require_coords3(params, "end")
+            edge = ents.add_line(pt_mm(start), pt_mm(finish))
+            raise Core::StructuredError.new(-32603, "could not create line") if edge.nil?
+          when "polyline"
+            points = require_points_array(params, "points", 2)
+            points.each_cons(2) do |a, b|
+              edge = ents.add_line(pt_mm(a), pt_mm(b))
+              raise Core::StructuredError.new(-32603, "could not create polyline") if edge.nil?
+            end
+          when "rectangle"
+            origin = V.optional_coords3(params, "origin") || [0.0, 0.0, 0.0]
+            width = V.require_positive(params, "width")
+            height = V.require_positive(params, "height")
+            pts = [origin,
+                   add_scaled(origin, u, width, v, 0.0),
+                   add_scaled(origin, u, width, v, height),
+                   add_scaled(origin, u, 0.0, v, height)]
+            face = ents.add_face(pts.map { |c| pt_mm(c) })
+            raise Core::StructuredError.new(-32603, "could not create rectangle") if face.nil?
+          when "circle"
+            center = V.require_coords3(params, "center")
+            radius = V.require_positive(params, "radius")
+            segments = V.optional_int_range(params, "segments", min: 3, max: 128, default: 24)
+            edges = ents.add_circle(pt_mm(center), vec3(normal), U.mm_to_inch(radius), segments)
+            raise Core::StructuredError.new(-32603, "could not create circle") if edges.nil? || edges.empty?
+            ents.add_face(edges)
+          when "arc"
+            center = V.require_coords3(params, "center")
+            radius = V.require_positive(params, "radius")
+            segments = V.optional_int_range(params, "segments", min: 3, max: 128, default: 12)
+            a0 = V.optional_number(params, "start_angle_deg", 0.0)
+            a1 = V.optional_number(params, "end_angle_deg", 90.0)
+            edges = ents.add_arc(pt_mm(center), vec3(u), vec3(normal), U.mm_to_inch(radius),
+                                 a0 * Math::PI / 180.0, a1 * Math::PI / 180.0, segments)
+            raise Core::StructuredError.new(-32603, "could not create arc") if edges.nil? || edges.empty?
+          when "polygon"
+            center = V.require_coords3(params, "center")
+            radius = V.require_positive(params, "radius")
+            sides = V.optional_int_range(params, "sides", min: 3, max: 64, default: 6)
+            pts = (0...sides).map do |i|
+              ang = 2.0 * Math::PI * i / sides
+              add_scaled(center, u, radius * Math.cos(ang), v, radius * Math.sin(ang))
+            end
+            face = ents.add_face(pts.map { |c| pt_mm(c) })
+            raise Core::StructuredError.new(-32603, "could not create polygon") if face.nil?
+          end
+          group.name = name if name
+          describe_entity(group)
+        end
+      end
+
+      # Push/pull a face along its normal by `distance` mm (negative cuts in).
+      def self.push_pull(params)
+        id = V.require_id(params)
+        distance = params["distance"]
+        raise Core::StructuredError.new(-32602, "missing required field: distance") if distance.nil?
+        unless distance.is_a?(Numeric)
+          raise Core::StructuredError.new(-32602, "field distance must be a number")
+        end
+        if distance.abs <= 1e-9
+          raise Core::StructuredError.new(-32602, "field distance must be non-zero, got #{distance}")
+        end
+        model = E.active_model!
+        O.run(model, "Push/Pull") do
+          face = E.find_deep!(id)
+          unless face.is_a?(Sketchup::Face)
+            raise Core::StructuredError.new(-32602,
+              "push_pull needs a face; entity #{id} is a #{face.typename}")
+          end
+          F.require_unshared!(face, "entity #{id}")
+          face.pushpull(U.mm_to_inch(distance))
+          { "id" => id, "type" => "face", "valid" => face.valid?,
+            "bbox_mm" => face.valid? ? F.world_bbox_mm(face) : nil }
+        end
+      end
+
+      # Follow Me: extrude `face_id` along the path of `edge_ids`.
+      def self.follow_me(params)
+        face_id = V.require_id(params, "face_id")
+        edge_ids = params["edge_ids"]
+        unless edge_ids.is_a?(Array) && !edge_ids.empty?
+          raise Core::StructuredError.new(-32602, "field edge_ids must be a non-empty array")
+        end
+        model = E.active_model!
+        O.run(model, "Follow Me") do
+          face = E.find_deep!(face_id)
+          unless face.is_a?(Sketchup::Face)
+            raise Core::StructuredError.new(-32602,
+              "follow_me needs a face; entity #{face_id} is a #{face.typename}")
+          end
+          F.require_unshared!(face, "entity #{face_id}")
+          edges = edge_ids.map do |raw|
+            e = E.find_deep!(raw)
+            unless e.is_a?(Sketchup::Edge)
+              raise Core::StructuredError.new(-32602,
+                "follow_me path needs edges; entity #{e.entityID} is a #{e.typename}")
+            end
+            F.require_unshared!(e, "entity #{e.entityID}")
+            e
+          end
+          unless edges.all? { |e| e.parent.equal?(face.parent) }
+            raise Core::StructuredError.new(-32602,
+              "face and path edges must be in the same group/definition")
+          end
+          face.followme(edges)
+          { "id" => face_id, "type" => "face", "valid" => face.valid?,
+            "bbox_mm" => face.valid? ? F.world_bbox_mm(face) : nil }
+        end
+      end
+
+      def self.container_of(entity)
+        holding = entity.parent
+        holding.respond_to?(:entities) ? holding.entities : holding
+      end
+
+      # Weld the given edges of one group/definition into Curves.
+      def self.weld_edges(params)
+        raw_ids = params["ids"]
+        unless raw_ids.is_a?(Array) && raw_ids.length >= 2
+          raise Core::StructuredError.new(-32602, "field ids must be an array of at least 2 edge IDs")
+        end
+        model = E.active_model!
+        O.run(model, "Weld Edges") do
+          edges = raw_ids.map do |raw|
+            e = E.find_deep!(raw)
+            unless e.is_a?(Sketchup::Edge)
+              raise Core::StructuredError.new(-32602,
+                "weld_edges needs edges; entity #{e.entityID} is a #{e.typename}")
+            end
+            F.require_unshared!(e, "entity #{e.entityID}")
+            e
+          end
+          containers = edges.map { |e| container_of(e) }
+          unless containers.all? { |c| c.equal?(containers.first) }
+            raise Core::StructuredError.new(-32602,
+              "weld_edges needs edges from the same group/definition")
+          end
+          curves = containers.first.weld(edges)
+          { "ok" => true, "curves" => Array(curves).length }
+        end
+      end
+
+      # Soften/smooth edges of a group/component whose adjacent faces bend by
+      # at most `angle_deg` degrees.
+      def self.soften_smooth(params)
+        id = V.require_id(params)
+        angle = V.optional_number(params, "angle_deg", 20.0)
+        soft = V.optional_bool(params, "soft", true)
+        smooth = V.optional_bool(params, "smooth", true)
+        unless angle > 0 && angle <= 180
+          raise Core::StructuredError.new(-32602,
+            "field angle_deg must be in (0, 180], got #{angle}")
+        end
+        model = E.active_model!
+        O.run(model, "Soften Smooth") do
+          entity = E.find_deep!(id)
+          E.require_group_or_component!(entity, "entity #{id}")
+          F.require_unshared!(entity, "entity #{id}")
+          collection = E.mutable_entity_collection(entity)
+          threshold = angle * Math::PI / 180.0
+          count = 0
+          collection.grep(Sketchup::Edge).each do |edge|
+            faces = edge.faces
+            next unless faces.length == 2
+            ang = faces[0].normal.angle_between(faces[1].normal)
+            next if ang > threshold + 1e-9
+            edge.soft = soft
+            edge.smooth = smooth
+            count += 1
+          end
+          { "ok" => true, "edges" => count }
+        end
+      end
+
+      # Outer Shell of two groups: the union of their shells as a new group.
+      def self.outer_shell(params)
+        target_id = V.require_id(params, "target_id")
+        tool_id = V.require_id(params, "tool_id")
+        if target_id == tool_id
+          raise Core::StructuredError.new(-32602, "target_id and tool_id must be different entities")
+        end
+        model = E.active_model!
+        O.run(model, "Outer Shell") do
+          target = E.find_deep!(target_id)
+          tool = E.find_deep!(tool_id)
+          [["target_id", target_id, target], ["tool_id", tool_id, tool]].each do |label, id, ent|
+            unless ent.is_a?(Sketchup::Group)
+              raise Core::StructuredError.new(-32602,
+                "outer_shell needs groups; #{label} #{id} is a #{ent.typename}")
+            end
+            F.require_unshared!(ent, "entity #{id}")
+          end
+          result = target.outer_shell(tool)
+          if result.nil?
+            raise Core::StructuredError.new(-32603,
+              "outer_shell returned nothing; both groups must be manifold solids")
+          end
+          describe_entity(result)
+        end
+      end
+
+      # Delete any entities by id (groups, components, faces, edges).
+      def self.delete_entities(params)
+        raw_ids = params["ids"]
+        unless raw_ids.is_a?(Array) && !raw_ids.empty?
+          raise Core::StructuredError.new(-32602, "field ids must be a non-empty array")
+        end
+        model = E.active_model!
+        O.run(model, "Delete Entities") do
+          entities = raw_ids.map { |raw| E.find_deep!(raw) }
+          entities.each do |e|
+            F.require_unshared!(e, "entity #{e.entityID}")
+            unless e.respond_to?(:erase!)
+              raise Core::StructuredError.new(-32602,
+                "entity #{e.entityID} (#{e.typename}) cannot be deleted")
+            end
+          end
+          deleted = 0
+          entities.each do |e|
+            next unless e.valid?
+            e.erase!
+            deleted += 1
+          end
+          { "ok" => true, "deleted" => deleted }
+        end
+      end
     end
   end
 end

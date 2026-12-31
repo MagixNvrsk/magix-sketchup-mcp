@@ -68,6 +68,14 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "explode": _hints(False, destructive=True),
     "redo": _hints(False, destructive=True),
     "batch": _hints(False, destructive=True),
+    # M2 tools (drawing and solid editing).
+    "draw_entity": _hints(False),
+    "push_pull": _hints(False, destructive=True),
+    "follow_me": _hints(False, destructive=True),
+    "weld_edges": _hints(False, destructive=True),
+    "soften_smooth": _hints(False, destructive=True),
+    "outer_shell": _hints(False, destructive=True),
+    "delete_entities": _hints(False, destructive=True),
 }
 
 # MCP tool name -> wire name, where they differ.
