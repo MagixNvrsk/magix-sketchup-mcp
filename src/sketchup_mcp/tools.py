@@ -9,7 +9,7 @@ import base64
 import json
 import logging
 import math
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from mcp.server.fastmcp import Context, Image
 from mcp.types import CallToolResult, TextContent
@@ -2275,3 +2275,292 @@ async def import_scene(
     if options is not None:
         args["options"] = options
     return await _call(ctx, "import_scene", **args)
+
+
+# ---------------------------------------------------------------------------
+# M6: tags/layers, attributes, annotations, model settings, visibility
+# ---------------------------------------------------------------------------
+
+@_tool
+async def rename_layer(
+    ctx: Context,
+    name: Annotated[str, Field(min_length=1, description="Existing layer/tag name")],
+    new_name: Annotated[str, Field(min_length=1, description="New layer/tag name")],
+) -> str | CallToolResult:
+    """Rename a layer/tag (one undo step). Returns JSON {ok, name}."""
+    return await _call(ctx, "rename_layer", name=name, new_name=new_name)
+
+
+@_tool
+async def delete_layer(
+    ctx: Context,
+    name: Annotated[str, Field(min_length=1, description="Layer/tag name to delete")],
+) -> str | CallToolResult:
+    """Delete a layer/tag except the default Untagged layer (one undo step)."""
+    return await _call(ctx, "delete_layer", name=name)
+
+
+@_tool
+async def set_layer_color(
+    ctx: Context,
+    name: Annotated[str, Field(min_length=1, description="Layer/tag name")],
+    color: Annotated[str, Field(description="Hex color '#rrggbb'")],
+) -> str | CallToolResult:
+    """Set a layer/tag color (one undo step). Returns JSON {ok, name, color}."""
+    return await _call(ctx, "set_layer_color", name=name, color=color)
+
+
+@_tool
+async def set_layer_visible(
+    ctx: Context,
+    name: Annotated[str, Field(min_length=1, description="Layer/tag name")],
+    visible: Annotated[bool, Field(description="Show or hide the layer/tag")],
+) -> str | CallToolResult:
+    """Show or hide a layer/tag (one undo step). Returns JSON {ok, name, visible}."""
+    return await _call(ctx, "set_layer_visible", name=name, visible=visible)
+
+
+@_tool
+async def set_entity_layer(
+    ctx: Context,
+    id: EntityId,
+    layer: Annotated[str, Field(min_length=1, description="Existing target layer/tag name")],
+) -> str | CallToolResult:
+    """Assign an entity to an existing layer/tag (one undo step)."""
+    return await _call(ctx, "set_entity_layer", id=str(id), layer=layer)
+
+
+@_tool
+async def get_attribute(
+    ctx: Context,
+    dictionary: Annotated[str, Field(min_length=1, description="Attribute dictionary name")],
+    key: Annotated[str, Field(min_length=1, description="Attribute key")],
+    entity_id: Annotated[
+        Optional[EntityId],
+        Field(description="Entity ID; omit to read the model's own attribute dictionary"),
+    ] = None,
+) -> str | CallToolResult:
+    """Read one attribute value (read-only). Returns JSON {dictionary, key, found, value}."""
+    args: dict = {"dictionary": dictionary, "key": key}
+    if entity_id is not None:
+        args["entity_id"] = str(entity_id)
+    return await _call(ctx, "get_attribute", **args)
+
+
+@_tool
+async def set_attribute(
+    ctx: Context,
+    dictionary: Annotated[str, Field(min_length=1, description="Attribute dictionary name")],
+    key: Annotated[str, Field(min_length=1, description="Attribute key")],
+    value: Annotated[Any, Field(description="JSON-serializable attribute value")],
+    entity_id: Annotated[
+        Optional[EntityId],
+        Field(description="Entity ID; omit to write to the model"),
+    ] = None,
+) -> str | CallToolResult:
+    """Set an attribute on an entity or the model (one undo step)."""
+    args: dict = {"dictionary": dictionary, "key": key, "value": value}
+    if entity_id is not None:
+        args["entity_id"] = str(entity_id)
+    return await _call(ctx, "set_attribute", **args)
+
+
+@_tool
+async def list_attributes(
+    ctx: Context,
+    entity_id: Annotated[
+        Optional[EntityId],
+        Field(description="Entity ID; omit to list the model's dictionaries"),
+    ] = None,
+    dictionary: Annotated[
+        Optional[str],
+        Field(min_length=1, description="Optional dictionary name filter"),
+    ] = None,
+) -> str | CallToolResult:
+    """List attribute dictionaries and values (read-only). Returns JSON {dictionaries}."""
+    args: dict = {}
+    if entity_id is not None:
+        args["entity_id"] = str(entity_id)
+    if dictionary is not None:
+        args["dictionary"] = dictionary
+    return await _call(ctx, "list_attributes", **args)
+
+
+@_tool
+async def delete_attribute(
+    ctx: Context,
+    dictionary: Annotated[str, Field(min_length=1, description="Attribute dictionary name")],
+    key: Annotated[
+        Optional[str],
+        Field(min_length=1, description="Attribute key; omit to clear the whole dictionary"),
+    ] = None,
+    entity_id: Annotated[
+        Optional[EntityId],
+        Field(description="Entity ID; omit for the model"),
+    ] = None,
+) -> str | CallToolResult:
+    """Delete one attribute or a whole dictionary (one undo step)."""
+    args: dict = {"dictionary": dictionary}
+    if key is not None:
+        args["key"] = key
+    if entity_id is not None:
+        args["entity_id"] = str(entity_id)
+    return await _call(ctx, "delete_attribute", **args)
+
+
+@_tool
+async def add_text(
+    ctx: Context,
+    text: Annotated[str, Field(min_length=1, description="Annotation text")],
+    position: Annotated[
+        Annotated[list[float], Field(min_length=3, max_length=3)],
+        Field(description="Text anchor [x, y, z] in world mm"),
+    ],
+) -> str | CallToolResult:
+    """Add a text annotation to the active editing context (one undo step)."""
+    return await _call(ctx, "add_text", text=text, position=position)
+
+
+@_tool
+async def add_3d_text(
+    ctx: Context,
+    text: Annotated[str, Field(min_length=1, description="3D text string")],
+    height_mm: Annotated[float, Field(gt=0, description="Letter height in mm")],
+    depth_mm: Annotated[float, Field(ge=0, description="Extrusion depth in mm")] = 0.0,
+    alignment: Annotated[
+        Literal["left", "center", "right"],
+        Field(description="Text alignment"),
+    ] = "center",
+    font: Annotated[str, Field(min_length=1, description="Font name")] = "Arial",
+    bold: Annotated[bool, Field(description="Bold text")] = False,
+    italic: Annotated[bool, Field(description="Italic text")] = False,
+) -> str | CallToolResult:
+    """Create filled 3D text in the active editing context (one undo step)."""
+    return await _call(ctx, "add_3d_text", text=text, height_mm=height_mm,
+                       depth_mm=depth_mm, alignment=alignment, font=font,
+                       bold=bold, italic=italic)
+
+
+@_tool
+async def add_dimension_linear(
+    ctx: Context,
+    p1: Annotated[
+        Annotated[list[float], Field(min_length=3, max_length=3)],
+        Field(description="First measured point [x, y, z] in world mm"),
+    ],
+    p2: Annotated[
+        Annotated[list[float], Field(min_length=3, max_length=3)],
+        Field(description="Second measured point [x, y, z] in world mm"),
+    ],
+    offset: Annotated[
+        Annotated[list[float], Field(min_length=3, max_length=3)],
+        Field(description="Dimension line offset vector [x, y, z] in mm"),
+    ],
+) -> str | CallToolResult:
+    """Add a linear dimension between two points (one undo step)."""
+    return await _call(ctx, "add_dimension_linear", p1=p1, p2=p2, offset=offset)
+
+
+@_tool
+async def add_dimension_radial(
+    ctx: Context,
+    arc_id: EntityId,
+    leader_break_point: Annotated[
+        Annotated[list[float], Field(min_length=3, max_length=3)],
+        Field(description="Radial dimension leader break point [x, y, z] in mm"),
+    ],
+) -> str | CallToolResult:
+    """Add a radial dimension to an ArcCurve (one undo step)."""
+    return await _call(ctx, "add_dimension_radial", arc_id=str(arc_id),
+                       leader_break_point=leader_break_point)
+
+
+@_tool
+async def model_settings(
+    ctx: Context,
+    units: Annotated[
+        Optional[Literal["inches", "cm", "mm", "m", "feet"]],
+        Field(description="Length unit to set"),
+    ] = None,
+    precision: Annotated[
+        Optional[int],
+        Field(ge=0, le=6, description="Length display precision 0..6"),
+    ] = None,
+    latitude: Annotated[
+        Optional[float],
+        Field(ge=-90, le=90, description="Georeference latitude in degrees (pass with longitude)"),
+    ] = None,
+    longitude: Annotated[
+        Optional[float],
+        Field(ge=-180, le=180, description="Georeference longitude in degrees (pass with latitude)"),
+    ] = None,
+    north_angle: Annotated[
+        Optional[float],
+        Field(description="North angle in degrees"),
+    ] = None,
+    axes: Annotated[
+        Optional[dict],
+        Field(description="Axes object {origin, x_axis, y_axis, z_axis} in mm/vectors"),
+    ] = None,
+) -> str | CallToolResult:
+    """Read or update model units, precision, geolocation, north angle and axes.
+
+    With no arguments returns JSON {settings}. Otherwise applies the given
+    fields in one undo step and returns {ok, settings}.
+    """
+    args: dict = {}
+    for key, value in (("units", units), ("precision", precision),
+                       ("latitude", latitude), ("longitude", longitude),
+                       ("north_angle", north_angle), ("axes", axes)):
+        if value is not None:
+            args[key] = value
+    return await _call(ctx, "model_settings", **args)
+
+
+@_tool
+async def get_statistics(ctx: Context) -> str | CallToolResult:
+    """Count entities, definitions, materials, layers and scenes (read-only)."""
+    return await _call(ctx, "get_statistics")
+
+
+@_tool
+async def purge_model(ctx: Context) -> str | CallToolResult:
+    """Purge unused definitions, materials and layers (one undo step)."""
+    return await _call(ctx, "purge_model")
+
+
+@_tool
+async def set_visibility(
+    ctx: Context,
+    ids: Annotated[list[EntityId], Field(min_length=1, description="Entity IDs to change")],
+    hidden: Annotated[Optional[bool], Field(description="Hide (true) or show (false)")] = None,
+    locked: Annotated[Optional[bool], Field(description="Lock (true) or unlock (false)")] = None,
+) -> str | CallToolResult:
+    """Set hidden and/or locked flags on entities (one undo step)."""
+    args: dict = {"ids": [str(v) for v in ids]}
+    if hidden is not None:
+        args["hidden"] = hidden
+    if locked is not None:
+        args["locked"] = locked
+    return await _call(ctx, "set_visibility", **args)
+
+
+@_tool
+async def isolate(
+    ctx: Context,
+    ids: Annotated[
+        Optional[list[EntityId]],
+        Field(description="Top-level entities to keep visible; omit to use the current selection"),
+    ] = None,
+) -> str | CallToolResult:
+    """Hide all top-level entities except the given ones or current selection (one undo step)."""
+    args: dict = {}
+    if ids is not None:
+        args["ids"] = [str(v) for v in ids]
+    return await _call(ctx, "isolate", **args)
+
+
+@_tool
+async def show_all(ctx: Context) -> str | CallToolResult:
+    """Unhide all hidden top-level entities (one undo step). Returns JSON {ok, shown}."""
+    return await _call(ctx, "show_all")

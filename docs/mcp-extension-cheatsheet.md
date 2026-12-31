@@ -43,6 +43,8 @@
 
 - `create_material {name, color:"#rrggbb", alpha?, metallic?, roughness?}` — повторное имя с тем же именем отклоняется.
 - `set_material {id, material}` — группа/компонент/грань/ребро; имя материала или цвет.
+- Слои/теги: одиночное или небольшое назначение — `set_entity_layer {id, layer}` (M6, один undo-шаг), плюс `rename_layer`, `delete_layer`, `set_layer_color`, `set_layer_visible`.
+- Массовое назначение слоёв в бенчмарке — `assign_layers_by_prefix` в `scripts/mcp_bench_common.py`: один `eval_ruby` по префиксу имени группы `<Layer>__<tag>__<номер>` (проверено на gazebo: 5208/5208, `missing=[]`). Это ускоряющий обходной путь для генератора, а не общий MCP-контракт; для обычной работы использовать `set_entity_layer`.
 - `get_viewport_screenshot` / `eval_ruby` + `active_view.write_image(filename:, width:, height:, antialias:)` — PNG; для `eval_ruby` возвращать `.to_json`.
 - Камера: `Sketchup::Camera.new(eye, target, up)`, `perspective=true`, `fov=35`; `eye = center + dir_normalized * diag * factor`.
 

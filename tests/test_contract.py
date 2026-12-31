@@ -33,13 +33,13 @@ def _dispatched_wire_names() -> set[str]:
         r"def self\.call_handler\b.*?\bcase tool\b(.*?)^\s*else\b", source, re.S | re.M
     )
     assert m, f"call_handler's `case tool` table not found in {_DISPATCH_RB}"
-    return set(re.findall(r'"([a-z_]+)"', m.group(1)))
+    return set(re.findall(r'"([a-z0-9_]+)"', m.group(1)))
 
 
 def _sent_wire_names() -> list[str]:
     """Wire names tools.py passes to ``_call`` / ``_raw_call``, in source order."""
     source = _TOOLS_PY.read_text(encoding="utf-8")
-    return re.findall(r'_(?:raw_)?call\(\s*ctx,\s*"([a-z_]+)"', source)
+    return re.findall(r'_(?:raw_)?call\(\s*ctx,\s*"([a-z0-9_]+)"', source)
 
 
 def _ruby_read_only_tools() -> set[str]:
@@ -96,7 +96,7 @@ def _ruby_allowed_args() -> dict[str, set[str]]:
     m = re.search(r"^\s*ALLOWED_ARGS\s*=\s*\{(.*?)^\s*\}\.freeze", source, re.S | re.M)
     assert m, f"ALLOWED_ARGS not found in {_DISPATCH_RB}"
     return {name: set(words.split())
-            for name, words in re.findall(r'"([a-z_]+)"\s*=>\s*%w\[([^\]]*)\]', m.group(1))}
+            for name, words in re.findall(r'"([a-z0-9_]+)"\s*=>\s*%w\[([^\]]*)\]', m.group(1))}
 
 
 # MCP parameters a wrapper sends under another argument name.

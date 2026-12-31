@@ -55,6 +55,7 @@ require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/files"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/model"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/joints"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/scene"
+require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/m6"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/dispatch"
 
 class TestHandlerAtomicity < Minitest::Test
@@ -289,6 +290,42 @@ class TestHandlerAtomicity < Minitest::Test
     [H::Files, :import_scene,
      { "path" => File.expand_path("fixtures/atomic_import.obj", __dir__) },
      %i[import], "Import Scene"],
+    [H::M6, :rename_layer, { "name" => "L", "new_name" => "M" },
+     %i[layers each], "Rename Layer (L)"],
+    [H::M6, :delete_layer, { "name" => "L" },
+     %i[layers each], "Delete Layer (L)"],
+    [H::M6, :set_layer_color, { "name" => "L", "color" => "#ff0000" },
+     %i[layers each], "Set Layer Color (L)"],
+    [H::M6, :set_layer_visible, { "name" => "L", "visible" => false },
+     %i[layers each], "Set Layer Visibility (L)"],
+    [H::M6, :set_entity_layer, { "id" => "1", "layer" => "L" },
+     %i[find_entity_by_id], "Set Entity Layer"],
+    [H::M6, :set_attribute,
+     { "entity_id" => "1", "dictionary" => "d", "key" => "k", "value" => 1 },
+     %i[find_entity_by_id], "Set Attribute (d.k)"],
+    [H::M6, :delete_attribute,
+     { "entity_id" => "1", "dictionary" => "d" },
+     %i[find_entity_by_id], "Delete Attribute (d)"],
+    [H::M6, :add_text, { "text" => "hi", "position" => [0, 0, 0] },
+     %i[active_entities], "Add Text"],
+    [H::M6, :add_3d_text, { "text" => "hi", "height_mm" => 100 },
+     %i[active_entities], "Add 3D Text"],
+    [H::M6, :add_dimension_linear,
+     { "p1" => [0, 0, 0], "p2" => [1, 0, 0], "offset" => [0, 0, 1] },
+     %i[active_entities], "Add Linear Dimension"],
+    [H::M6, :add_dimension_radial,
+     { "arc_id" => "1", "leader_break_point" => [0, 0, 0] },
+     %i[active_entities], "Add Radial Dimension"],
+    [H::M6, :model_settings, { "precision" => 4 },
+     %i[options], "Model Settings"],
+    [H::M6, :purge_model, {},
+     %i[definitions], "Purge Model"],
+    [H::M6, :set_visibility, { "ids" => ["1"], "hidden" => true },
+     %i[find_entity_by_id], "Set Visibility"],
+    [H::M6, :isolate, { "ids" => ["1"] },
+     %i[entities], "Isolate"],
+    [H::M6, :show_all, {},
+     %i[entities], "Show All"],
   ].freeze
 
   # The handlers whose row call runs to the end over these fakes.

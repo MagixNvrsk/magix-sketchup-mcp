@@ -109,6 +109,7 @@ module MCPforSketchUp
         measure_distance measure_area measure_angle
         get_camera list_scenes list_section_planes
         read_export_file
+        get_attribute list_attributes get_statistics
       ].freeze
 
       # M-29 (spec §7.4): the arguments each wire name's handler reads. Any
@@ -191,6 +192,25 @@ module MCPforSketchUp
         "save_as"                 => %w[path],
         "open_model"              => %w[path force],
         "import_scene"            => %w[path options],
+        "rename_layer"            => %w[name new_name],
+        "delete_layer"            => %w[name],
+        "set_layer_color"         => %w[name color],
+        "set_layer_visible"       => %w[name visible],
+        "set_entity_layer"        => %w[id layer],
+        "get_attribute"           => %w[entity_id dictionary key],
+        "set_attribute"           => %w[entity_id dictionary key value],
+        "list_attributes"         => %w[entity_id dictionary],
+        "delete_attribute"        => %w[entity_id dictionary key],
+        "add_text"                => %w[text position],
+        "add_3d_text"             => %w[text height_mm depth_mm alignment font bold italic],
+        "add_dimension_linear"    => %w[p1 p2 offset],
+        "add_dimension_radial"    => %w[arc_id leader_break_point],
+        "model_settings"          => %w[units precision latitude longitude north_angle axes],
+        "get_statistics"          => %w[],
+        "purge_model"             => %w[],
+        "set_visibility"          => %w[ids hidden locked],
+        "isolate"                 => %w[ids],
+        "show_all"                => %w[],
       }.freeze
 
       # Names the first unknown argument in the order the client sent them. A
@@ -280,6 +300,25 @@ module MCPforSketchUp
         when "save_as"                 then Handlers::Files.save_as(params)
         when "open_model"              then Handlers::Files.open_model(params)
         when "import_scene"            then Handlers::Files.import_scene(params)
+        when "rename_layer"            then Handlers::M6.rename_layer(params)
+        when "delete_layer"            then Handlers::M6.delete_layer(params)
+        when "set_layer_color"         then Handlers::M6.set_layer_color(params)
+        when "set_layer_visible"       then Handlers::M6.set_layer_visible(params)
+        when "set_entity_layer"        then Handlers::M6.set_entity_layer(params)
+        when "get_attribute"           then Handlers::M6.get_attribute(params)
+        when "set_attribute"           then Handlers::M6.set_attribute(params)
+        when "list_attributes"         then Handlers::M6.list_attributes(params)
+        when "delete_attribute"        then Handlers::M6.delete_attribute(params)
+        when "add_text"                then Handlers::M6.add_text(params)
+        when "add_3d_text"             then Handlers::M6.add_3d_text(params)
+        when "add_dimension_linear"    then Handlers::M6.add_dimension_linear(params)
+        when "add_dimension_radial"    then Handlers::M6.add_dimension_radial(params)
+        when "model_settings"          then Handlers::M6.model_settings(params)
+        when "get_statistics"          then Handlers::M6.get_statistics(params)
+        when "purge_model"             then Handlers::M6.purge_model(params)
+        when "set_visibility"          then Handlers::M6.set_visibility(params)
+        when "isolate"                 then Handlers::M6.isolate(params)
+        when "show_all"                then Handlers::M6.show_all(params)
         else
           raise Core::StructuredError.new(-32601, "unknown tool: #{tool}")
         end

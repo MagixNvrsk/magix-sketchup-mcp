@@ -115,6 +115,26 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "save_as": _hints(False),
     "open_model": _hints(False, destructive=True),
     "import_scene": _hints(False),
+    # M6: tags/layers, attributes, annotations, model settings, visibility.
+    "rename_layer": _hints(False, idempotent=True),
+    "delete_layer": _hints(False, destructive=True, idempotent=True),
+    "set_layer_color": _hints(False, idempotent=True),
+    "set_layer_visible": _hints(False, idempotent=True),
+    "set_entity_layer": _hints(False, idempotent=True),
+    "get_attribute": _READ,
+    "set_attribute": _hints(False, idempotent=True),
+    "list_attributes": _READ,
+    "delete_attribute": _hints(False, destructive=True, idempotent=True),
+    "add_text": _hints(False),
+    "add_3d_text": _hints(False),
+    "add_dimension_linear": _hints(False),
+    "add_dimension_radial": _hints(False),
+    "model_settings": _hints(False, idempotent=True),
+    "get_statistics": _READ,
+    "purge_model": _hints(False, destructive=True),
+    "set_visibility": _hints(False, idempotent=True),
+    "isolate": _hints(False, idempotent=True),
+    "show_all": _hints(False, idempotent=True),
 }
 
 # MCP tool name -> wire name, where they differ.

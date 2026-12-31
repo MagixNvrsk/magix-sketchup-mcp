@@ -368,7 +368,14 @@ async def smooth_curved(b: Bench, conn, created: list[dict], chunk: int = 80) ->
 
 
 async def assign_layers_by_prefix(b: Bench, conn, layer_names: list[str]) -> dict:
-    """Create layers via MCP and assign groups by '<LayerName>__...' name prefix."""
+    """Create layers via MCP and bulk-assign top-level groups by `<Layer>__` name prefix.
+
+    Benchmark-only bulk helper: for 5208 groups one eval_ruby call is much faster
+    than thousands of RPC undo steps. The canonical general-purpose MCP tool is
+    `set_entity_layer` (M6); use it for single/small updates. This helper relies
+    on the generator's naming convention `<Layer>__<tag>__<counter>` and returns
+    {assigned, total_groups, missing, layers} for verification.
+    """
     b.phase = "layers"
     started = time.perf_counter()
     create_t = 0.0

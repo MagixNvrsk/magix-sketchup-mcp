@@ -91,6 +91,25 @@ EXPECTED = {
     "save_as": (False, False, False, False),
     "open_model": (False, True, False, False),
     "import_scene": (False, False, False, False),
+    "rename_layer": (False, False, True, False),
+    "delete_layer": (False, True, True, False),
+    "set_layer_color": (False, False, True, False),
+    "set_layer_visible": (False, False, True, False),
+    "set_entity_layer": (False, False, True, False),
+    "get_attribute": (True, False, True, False),
+    "set_attribute": (False, False, True, False),
+    "list_attributes": (True, False, True, False),
+    "delete_attribute": (False, True, True, False),
+    "add_text": (False, False, False, False),
+    "add_3d_text": (False, False, False, False),
+    "add_dimension_linear": (False, False, False, False),
+    "add_dimension_radial": (False, False, False, False),
+    "model_settings": (False, False, True, False),
+    "get_statistics": (True, False, True, False),
+    "purge_model": (False, True, False, False),
+    "set_visibility": (False, False, True, False),
+    "isolate": (False, False, True, False),
+    "show_all": (False, False, True, False),
 }
 
 
@@ -115,7 +134,8 @@ def test_retry_safe_tools_are_the_read_only_ones():
         "get_face_texture", "get_rendering_options", "list_styles",
         "get_viewport_screenshot", "get_version",
         "measure_distance", "measure_area", "measure_angle",
-        "get_camera", "list_scenes", "list_section_planes", "read_export_file"}
+        "get_camera", "list_scenes", "list_section_planes", "read_export_file",
+        "get_attribute", "list_attributes", "get_statistics"}
 
 
 def test_wire_names_cover_the_renamed_tools_only():
