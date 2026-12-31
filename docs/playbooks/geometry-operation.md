@@ -1,5 +1,5 @@
-# Плейбук: правка геометрии или операции SketchUp
+# Playbook: geometry or SketchUp operation fix
 
-Содержимое перенесено в [`docs/knowledge-base.md`](../knowledge-base.md) — раздел **Playbooks** → «Плейбук: правка геометрии или операции SketchUp».
+Content moved to [`docs/knowledge-base.md`](../knowledge-base.md) — section **Playbooks** -> "Playbook: geometry or SketchUp operation fix".
 
-Обновляй только базу знаний.
+Update only the knowledge base.

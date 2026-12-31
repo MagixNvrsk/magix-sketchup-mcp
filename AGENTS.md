@@ -1,20 +1,20 @@
 # AGENTS.md
 
-Инструкции для ИИ-агентов, работающих с репозиторием `sketchup-mcp2`.
+Instructions for AI agents working in the `sketchup-mcp2` repository.
 
-## Обязательный первый шаг
+## Mandatory first step
 
-Перед любой задачей прочитай [`docs/knowledge-base.md`](docs/knowledge-base.md) — это **единственный канонический источник истины** по проекту: архитектура, ограничения, команды, конфигурация, практическая шпаргалка, Ruby cookbook, плейбуки, живое тестирование, troubleshooting, производительность и MCP-промпт.
+Before any task, read [`docs/knowledge-base.md`](docs/knowledge-base.md) — the single canonical source of truth for the project: architecture, constraints, commands, configuration, complete tool reference, practical cheatsheet, Ruby cookbook, playbooks, live testing, troubleshooting, performance and MCP prompt.
 
-Старые справочники (`docs/project-map.md`, `docs/mcp-extension-cheatsheet.md`, `docs/sketchup-ruby-cookbook.md`, `docs/live-testing.md`, `docs/troubleshooting.md`, `docs/playbooks/*.md`) — тонкие указатели на базу знаний. Исторические отчёты (`docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, бенчмарки) остаются архивом.
+Old reference docs (`docs/project-map.md`, `docs/mcp-extension-cheatsheet.md`, `docs/sketchup-ruby-cookbook.md`, `docs/live-testing.md`, `docs/troubleshooting.md`, `docs/playbooks/*.md`) are thin pointers to the knowledge base. Historical reports (`docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, benchmark reports) stay as archive.
 
-Если знания в базе расходятся с кодом и тестами, источник истины — код и тесты; исправь базу в том же изменении.
+If the knowledge base disagrees with code and tests, the source of truth is code and tests; fix the base in the same change.
 
-## Ключевые правила
+## Key rules
 
-- MCP-аргументы и результаты — в **миллиметрах**, углы — в **градусах**, координаты (`bbox_mm`, `transform_component.position`) — **мировые**; внутри SketchUp Ruby API — дюймы.
-- Сначала типовые MCP-инструменты; `eval_ruby` — только когда типовых инструментов не хватает (он исполняется в дюймах и не создаёт undo-операцию).
-- Каждая мутирующая операция — один undo-шаг через `Helpers::Operation.run`; проверяй `bbox_mm`/результат после изменения.
-- Не логируй и не выводи токен; не сохраняй пользовательскую модель без явного согласия; рабочие `.skp`/PNG держи в ASCII-каталоге.
-- MCP prompt `sketchup_modeling_strategy` генерируется из `docs/knowledge-base.md`; после правки базы выполни `python scripts/knowledge_sync.py --write`.
-- Проверки: `python scripts/knowledge_sync.py --check`, `pytest tests/ -q`, `python scripts/preflight.py`; Ruby-тесты — `ruby test/run_all.rb` (в ASCII-копии при проблемах с кириллицей). Полный живой чек-лист 98 инструментов — [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
+- MCP arguments and results are in **millimeters**, angles in **degrees**, coordinates (`bbox_mm`, `transform_component.position`) are **world coordinates**; SketchUp's internal Ruby API uses inches.
+- Typed MCP tools first; `eval_ruby` only when typed tools cannot express the operation (it runs in inches and creates no undo operation).
+- Every mutating call is one undo step via `Helpers::Operation.run`; verify `bbox_mm`/the result after mutation.
+- Never log or print the token; never save the user's model without explicit consent; keep working `.skp`/PNG files in an ASCII directory.
+- MCP prompt `sketchup_modeling_strategy` is generated from `docs/knowledge-base.md`; after editing the base run `python scripts/knowledge_sync.py --write`.
+- Checks: `python scripts/knowledge_sync.py --check`, `pytest tests/ -q`, `python scripts/preflight.py`; Ruby tests: `ruby test/run_all.rb` (use an ASCII copy if Cyrillic paths cause issues). Full live checklist for all 98 tools: [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).

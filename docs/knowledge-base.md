@@ -1,19 +1,18 @@
-# База знаний `sketchup-mcp2`
+# sketchup-mcp2 Knowledge Base
 
-Канонический источник истины по проекту для ИИ-моделей и разработчиков.  
-Актуально для версии **0.11.0** (сверено 2026-12-31).
+Canonical source of truth for AI agents and developers.  
+Current for version **0.11.0** (verified 2026-12-31).
 
-## Как пользоваться базой
+## How to use this base
 
-- **Точка входа для ИИ:** корневой [`AGENTS.md`](../AGENTS.md). Перед любой задачей прочитай его и этот файл.
-- **Канонические разделы базы:** ниже — обзор проекта, ограничения, команды, конфигурация, архитектура, каталог инструментов, практическая шпаргалка, Ruby cookbook, карта проекта, плейбуки, живые проверки, troubleshooting, производительность и MCP-промпт.
-- **Полный живой чек-лист 98 инструментов:** [`docs/m7-full-checklist.md`](m7-full-checklist.md).
-- **Релизы:** [`docs/release.md`](release.md).
-- **История изменений и отчёты:** `docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, отчёты бенчмарков.
+- **AI entry point:** root [`AGENTS.md`](../AGENTS.md). Read it and this file before any task.
+- **Canonical sections below:** project overview, constraints, commands, configuration, architecture, complete tool reference, practical MCP cheatsheet, project map, Ruby cookbook, playbooks, live checks, troubleshooting, performance and maintenance.
+- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 98 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
+- **Full live acceptance:** [`docs/m7-full-checklist.md`](m7-full-checklist.md) — 98/98 PASS on 2026-12-31.
+- **Release process:** [`docs/release.md`](release.md).
+- **History and reports:** `docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, benchmark reports.
 
-> При изменении поведения проекта обновляй этот файл и связанные с ним документы. Не дублируй знания в нескольких файлах: здесь хранится каноническая версия, остальные документы дают ссылки на неё.
-
-
+> Update this file and related docs whenever behavior changes. Keep the canonical version here; other reference files are thin pointers. The knowledge base is kept in English: English is cheaper and faster for AI models; code identifiers and API names stay as-is.
 
 ## What This Project Does
 
@@ -68,10 +67,11 @@ uv run pytest tests/ -q        # Python (pytest); the wire-contract test runs on
 python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 98-tool checklist)
 ```
 
-- At 2026-12-31: Python `326 passed, 1 skipped`; Ruby `986 runs, 4273 assertions, 3 failures, 5 errors, 1 skip` — только известная Windows-база (4× `TestLogger` EACCES, `TestPackageOutput`, `TestSettingsValidator`, 2× `TestApplicationFileUri`); новых падений быть не должно.
+- Test baseline at 2026-12-31: Python `330 passed, 1 skipped`; Ruby `986 runs, 4273 assertions, 3 failures, 5 errors, 1 skip` — only the known Windows baseline (4× `TestLogger` EACCES, `TestPackageOutput`, `TestSettingsValidator`, 2× `TestApplicationFileUri`); no new failures are acceptable.
 - Other example scripts in `examples/`: `smoke_multi_client.py` (multi-client load check).
-- Unattended live checks on a Windows VM — installing a build over SSH, restarting SketchUp, real clicks in the Settings dialog, Regenerate and a crash after it — are described in [`docs/live-testing.md`](live-testing.md).
-- Полный живой чек-лист по 98 инструментам на копии модели: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS).
+- Unattended live checks on a Windows VM are described in **Live checks on a Windows VM, unattended** below.
+- Full live checklist for all 98 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS).
+- Generate/check the knowledge base: `python scripts/knowledge_sync.py --write` / `--check`; preflight includes this check.
 
 ## Configuration
 
@@ -102,7 +102,7 @@ Log-level changes apply immediately. Enabling Ruby evaluation requires confirmin
 ## Architecture
 
 ```
-AI client → Python MCP (FastMCP) → TCP socket :9876 → Ruby extension → SketchUp model
+AI client -> Python MCP (FastMCP) -> TCP socket :9876 -> Ruby extension -> SketchUp model
 ```
 
 JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSON-RPC payload and sends it over the persistent socket. Ruby dispatches by method name to a handler module.
@@ -114,13 +114,14 @@ JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSO
 | `app.py`, `__main__.py` | FastMCP server entry point |
 | `tools.py` | One MCP tool wrapper per Ruby handler (FastMCP definitions) |
 | `annotations.py` | `TOOL_ANNOTATIONS` (read/destructive flags) and `WIRE_NAMES`; tool registry metadata |
-| `prompts.py` | MCP prompt definitions (`sketchup_modeling_strategy`) |
+| `prompts.py` | MCP prompt definitions (`sketchup_modeling_strategy`; imports generated text) |
+| `strategy_prompt.py` | Generated prompt text from this knowledge base (update with `scripts/knowledge_sync.py --write`) |
 | `connection.py` | Persistent TCP socket, length-prefix framing, `asyncio.Lock` |
 | `config.py` | ENV-driven config |
 | `errors.py` | `SketchUpError` parsed from JSON-RPC error envelopes |
-| `server.py` | CLI entry point (`[project.scripts]` → `sketchup-mcp2`) |
-| `compat.py` | Single source of truth for Python↔Ruby version compatibility (MIN_RUBY, check_ruby_version) |
-| `auth.py` | Client side of the token handshake: the token check, nonces, HMAC proofs, the token messages |
+| `server.py` | CLI entry point (`[project.scripts]` -> `sketchup-mcp2`) |
+| `compat.py` | Single source of truth for Python<->Ruby version compatibility (`MIN_RUBY`, `check_ruby_version`) |
+| `auth.py` | Client side of the token handshake: token check, nonces, HMAC proofs, token messages |
 
 `eval_ruby` is the escape hatch — passes arbitrary Ruby code straight through.
 
@@ -128,7 +129,7 @@ JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSO
 
 | Subtree | Role |
 |---|---|
-| `main.rb` (~75 lines) | Loads modules in order, loads the token, registers the Extensions → MCP Server menu (`UI.menu("Plugins")`) |
+| `main.rb` (~75 lines) | Loads modules in order, loads the token, registers the Extensions -> MCP Server menu (`UI.menu("Plugins")`) |
 | `core/` | `application.rb`, `server.rb`, `client_state.rb`, `framing.rb`, `config.rb`, `compat.rb`, `auth.rb` (token, nonces, HMAC proofs), `net.rb` (the one loopback check), `logger.rb`, `errors.rb` |
 | `handlers/` | One file per tool group: `dispatch.rb`, `geometry.rb`, `operations.rb`, `joints.rb`, `materials.rb`, `export.rb`, `files.rb`, `model.rb`, `scene.rb`, `m6.rb`, `eval.rb`, `view.rb`, `system.rb` |
 | `helpers/` | Shared utilities: `units.rb`, `validation.rb`, `entities.rb`, `geometry.rb`, `operation.rb` (the one undo-step wrapper), `frames.rb` (world matrices, the walk up the parents, shared definitions) |
@@ -136,23 +137,9 @@ JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSO
 
 All created geometry lives inside SketchUp **Groups** so it can be selected/moved/deleted as a unit.
 
-### Tool categories
+The complete per-tool reference (all 98 MCP tools, generated from `tools.py`) is in **Tool reference (all 98 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
 
-Полный перечень из **98** MCP-инструментов и отметок «живьём проверено» — в [`docs/m7-full-checklist.md`](m7-full-checklist.md); машиночитаемый источник — `src/sketchup_mcp/annotations.py::TOOL_ANNOTATIONS`.
-
-- **Geometry / primitives:** `create_component`, `delete_component`, `transform_component`, `draw_entity`, `push_pull`, `follow_me`, `weld_edges`, `soften_smooth`, `outer_shell`, `offset_edges`, `intersect_entities`, `create_guide`, `delete_entities`, `transform_entities`, `copy_entities`, `rename_entity`, `make_unique`, `explode`.
-- **Boolean / edge / joinery:** `boolean_operation`, `chamfer_edge`, `fillet_edge`, `create_mortise_tenon`.
-- **Selection / contexts / introspection:** `get_model_info`, `list_components`, `get_component_info`, `find_components`, `list_layers`, `create_layer`, `get_selection`, `set_selection`, `open_context`, `close_context`, `list_entities`, `undo`, `redo`, `get_version`, `get_statistics`, `eval_ruby`, `batch`.
-- **Measurement:** `measure_distance`, `measure_area`, `measure_angle`.
-- **Materials / textures / rendering:** `list_materials`, `create_material`, `edit_material`, `set_material`, `unpaint`, `purge_materials`, `set_texture`, `position_texture`, `get_face_texture`, `get_rendering_options`, `set_rendering_options`, `list_styles`, `set_style`.
-- **View / camera:** `get_viewport_screenshot`, `get_camera`, `set_camera`, `zoom_to`.
-- **Scenes / sections / shadows (M4):** `list_scenes`, `create_scene`, `update_scene`, `select_scene`, `create_section_plane`, `set_section_plane`, `list_section_planes`, `shadow_info`.
-- **Files / export / import (M5):** `export_scene`, `read_export_file`, `import_scene`, `save_model`, `save_as`, `open_model`.
-- **Tags / attributes / annotations / settings / visibility / hatch (M6):** `rename_layer`, `delete_layer`, `set_layer_color`, `set_layer_visible`, `set_entity_layer`, `get_attribute`, `set_attribute`, `list_attributes`, `delete_attribute`, `add_text`, `add_3d_text`, `add_dimension_linear`, `add_dimension_radial`, `model_settings`, `purge_model`, `set_visibility`, `isolate`, `show_all`, `list_layer_folders`, `create_layer_folder`, `set_layer_folder`, `list_hatch_patterns`, `add_hatch_pattern`, `set_hatch_pattern`, `get_hatch_pattern`.
-
-> **SketchUp version requirement (viewport screenshot only):** the `get_viewport_screenshot` tool was verified on SketchUp 2026 and SketchUp 2027. Only `Sketchup::Camera#is_2d?` is a hard floor (introduced in SU 2018); the behaviors of `view.camera=` (synchronous) and `Sketchup::RenderingOptions["RenderMode"]` (writable enum) were empirically confirmed on 2026/2027 and may differ on earlier versions. Older SketchUp builds are not tested and not officially supported by this tool. All other tools target the same baseline as the rest of the plugin.
-
-All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
+> **SketchUp version requirement (viewport screenshot only):** `get_viewport_screenshot` was verified on SketchUp 2026 and 2027. Only `Sketchup::Camera#is_2d?` is a hard floor (introduced in SU 2018); the behaviors of `view.camera=` (synchronous) and `Sketchup::RenderingOptions["RenderMode"]` (writable enum) were empirically confirmed on 2026/2027 and may differ on earlier versions. Older SketchUp builds are not tested and not officially supported by this tool. All other tools target the same baseline as the rest of the plugin.
 
 ## Working with eval_ruby
 
@@ -160,273 +147,1049 @@ For recipes that drive the SketchUp Ruby API directly — walls, roofs, framing,
 
 ## MCP Prompts
 
-The server exposes one MCP prompt — `sketchup_modeling_strategy` — defined in `src/sketchup_mcp/prompts.py`. It teaches the model the project conventions (pre-flight checks, typed-tools-vs-`eval_ruby`, millimeter/degree units, post-mutation `bbox_mm` verification, known traps). MCP-aware clients (e.g. Claude Desktop) surface it in the slash menu. Важно: это MCP-prompt, а не tool; прямой TCP-клиент (`dev_call.py`) его не получает, если явно не запросит prompt у MCP-клиента.
+The server exposes one MCP prompt — `sketchup_modeling_strategy` — defined in `src/sketchup_mcp/prompts.py`, which imports the generated text from `src/sketchup_mcp/strategy_prompt.py`. It teaches the model the project conventions (pre-flight checks, typed-tools-vs-`eval_ruby`, millimeter/degree units, post-mutation `bbox_mm` verification, known traps). MCP-aware clients (e.g. Claude Desktop) surface it in the slash menu. Important: this is an MCP prompt, not a tool; a direct TCP client (`dev_call.py`) does not receive it unless the MCP client explicitly requests the prompt.
 
 ## Releasing
 
 For the step-by-step PyPI + GitHub release workflow (version bump → build → sign and check live → TestPyPI → PyPI → tag → release), see [`docs/release.md`](release.md).
 
 
-## Tool catalog (98 MCP tools)
+## Tool reference (all 98 MCP tools)
 
-Полный перечень MCP-инструментов (источник — `src/sketchup_mcp/annotations.py::TOOL_ANNOTATIONS`; на 2026-12-31 — 98 инструментов):
+Complete reference for every MCP tool: purpose, arguments, returns, notes/limits, example payload shape, and live-check status. Generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and `docs/m7-full-checklist.md`; refresh with `python scripts/knowledge_sync.py --write`.
 
-- `add_3d_text`
-- `add_dimension_linear`
-- `add_dimension_radial`
-- `add_hatch_pattern`
-- `add_text`
-- `batch`
-- `boolean_operation`
-- `chamfer_edge`
-- `close_context`
-- `copy_entities`
-- `create_component`
-- `create_guide`
-- `create_layer`
-- `create_layer_folder`
-- `create_material`
-- `create_mortise_tenon`
-- `create_scene`
-- `create_section_plane`
-- `delete_attribute`
-- `delete_component`
-- `delete_entities`
-- `delete_layer`
-- `draw_entity`
-- `edit_material`
-- `eval_ruby`
-- `explode`
-- `export_scene`
-- `fillet_edge`
-- `find_components`
-- `follow_me`
-- `get_attribute`
-- `get_camera`
-- `get_component_info`
-- `get_face_texture`
-- `get_hatch_pattern`
-- `get_model_info`
-- `get_rendering_options`
-- `get_selection`
-- `get_statistics`
-- `get_version`
-- `get_viewport_screenshot`
-- `import_scene`
-- `intersect_entities`
-- `isolate`
-- `list_attributes`
-- `list_components`
-- `list_entities`
-- `list_hatch_patterns`
-- `list_layer_folders`
-- `list_layers`
-- `list_materials`
-- `list_scenes`
-- `list_section_planes`
-- `list_styles`
-- `make_unique`
-- `measure_angle`
-- `measure_area`
-- `measure_distance`
-- `model_settings`
-- `offset_edges`
-- `open_context`
-- `open_model`
-- `outer_shell`
-- `position_texture`
-- `purge_materials`
-- `purge_model`
-- `push_pull`
-- `read_export_file`
-- `redo`
-- `rename_entity`
-- `rename_layer`
-- `save_as`
-- `save_model`
-- `select_scene`
-- `set_attribute`
-- `set_camera`
-- `set_entity_layer`
-- `set_hatch_pattern`
-- `set_layer_color`
-- `set_layer_folder`
-- `set_layer_visible`
-- `set_material`
-- `set_rendering_options`
-- `set_section_plane`
-- `set_selection`
-- `set_style`
-- `set_texture`
-- `set_visibility`
-- `shadow_info`
-- `show_all`
-- `soften_smooth`
-- `transform_component`
-- `transform_entities`
-- `undo`
-- `unpaint`
-- `update_scene`
-- `weld_edges`
-- `zoom_to`
+<!-- BEGIN TOOL REFERENCE -->
+### `add_3d_text`
 
+- **Purpose:** Create filled 3D text in the active editing context (one undo step).
+- **Arguments:** `text` (str), required — 3D text string; `height_mm` (float), required — Letter height in mm; `depth_mm` (float), default `0.0` — Extrusion depth in mm; `alignment` (Literal['left', 'center', 'right']), default `'center'` — Text alignment; `font` (str), default `'Arial'` — Font name; `bold` (bool), default `False` — Bold text; `italic` (bool), default `False` — Italic text
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"text": "Text", "height_mm": 0.0}`
+- **Live check:** PASS (2026-12-31)
+
+### `add_dimension_linear`
+
+- **Purpose:** Add a linear dimension between two points (one undo step).
+- **Arguments:** `p1` (list[float]), required — First measured point [x, y, z] in world mm; `p2` (list[float]), required — Second measured point [x, y, z] in world mm; `offset` (list[float]), required — Dimension line offset vector [x, y, z] in mm
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"p1": [0.0, 0.0, 0.0], "p2": [0.0, 0.0, 0.0], "offset": [0.0, 0.0, 0.0]}`
+- **Live check:** PASS (2026-12-31)
+
+### `add_dimension_radial`
+
+- **Purpose:** Add a radial dimension to an ArcCurve (one undo step).
+- **Arguments:** `arc_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `leader_break_point` (list[float]), required — Radial dimension leader break point [x, y, z] in mm
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"arc_id": "<id>", "leader_break_point": "<value>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `add_hatch_pattern`
+
+- **Purpose:** Load a .skh hatch pattern into the model (one undo step).
+- **Arguments:** `name` (str), required — Unique hatch pattern name; `path` (str), required — Path to a .skh hatch pattern file on the SketchUp host
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value", "path": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `add_text`
+
+- **Purpose:** Add a text annotation to the active editing context (one undo step).
+- **Arguments:** `text` (str), required — Annotation text; `position` (list[float]), required — Text anchor [x, y, z] in world mm
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"text": "Text", "position": [0.0, 0.0, 0.0]}`
+- **Live check:** PASS (2026-12-31)
+
+### `batch`
+
+- **Purpose:** Run several tool calls in ONE undo step, all-or-nothing.
+- **Arguments:** `calls` (list[dict]), required — Ordered calls: [{tool: '<MCP tool name>', arguments: {...}}, ...]; undo/redo/batch are refused inside
+- **Returns:** JSON {ok: true, count, results: [{tool, ok: true, result}]}.
+- **Notes / limits:** Each entry names a tool (an MCP tool name such as create_component or set_material) and its arguments object. The whole list runs inside one SketchUp operation: if any call fails, the earlier calls of the batch are rolled back too. undo, redo and batch itself are refused inside. Calls run in order; an id created by an earlier call is not known when writing the later arguments.
+- **Example payload (shape; replace placeholders with real values):** `{"calls": [{"tool": "get_version", "arguments": {}}]}`
+- **Live check:** PASS (2026-12-31)
+
+### `boolean_operation`
+
+- **Purpose:** Perform a boolean operation (union / difference / intersection) on two solids.
+- **Arguments:** `target_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `tool_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `operation` (Literal['union', 'difference', 'intersection']), default `'union'` — union, difference (target minus tool), or intersection; `delete_originals` (bool), default `False` — erase the two source bodies after a successful operation
+- **Returns:** JSON {id, name, type, bbox_mm{min,max}|null}. Read bbox_mm to verify the result; it is null for empty geometry (e.g. a difference that consumed the whole body).
+- **Notes / limits:** difference = target minus tool. Operating on an instance of a shared definition consumes only that instance — the result is a new group, sibling instances are untouched. Unreliable on non-manifold geometry. The result is a new group with a new id. With delete_originals=true it takes the target's name, tag and material; otherwise the target stays and the result keeps SketchUp's name (Union, Difference or Intersection). An operand inside a component or group that is placed more than once is refused with -32602.
+- **Example payload (shape; replace placeholders with real values):** `{"target_id": "<id>", "tool_id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `chamfer_edge`
+
+- **Purpose:** Chamfer (bevel) every feature edge of a group/component by ``distance`` mm.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `distance` (float), default `5.0` — Chamfer distance in mm
+- **Returns:** JSON {id, name, type, bbox_mm|null, edges_chamfered, stats{attempted, succeeded, subtract_failed, skipped_no_match, skipped_seam, skipped_concave, skipped_curved}} — check stats.subtract_failed == 0 (failed cuts) and stats.skipped_no_match == 0 (edges consumed by earlier cuts).
+- **Notes / limits:** Seams of curved surfaces — edges where the surface bends by less than 25° (the two face normals differ by under 25°), such as a cylinder's vertical facet edges or every edge of a sphere — are skipped; the rims of curved surfaces are chamfered segment by segment. Concave (inside-corner) edges, such as the base of a post or the inner corner of an L-shaped block, are skipped too: chamfering them would need added material. A body with no feature edges fails with -32602, as does an inside-out body (faces pointing inward): reverse its faces first. A call starts no new cut after 30 s inside SketchUp and then rolls back, changing nothing. Unreliable on non-manifold geometry. The body comes back as a new group with a new id and keeps its name, tag and material. A body inside a component or group that is placed more than once is refused with -32602.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `close_context`
+
+- **Purpose:** Close one level of the open edit context (a no-op at the model root).
+- **Arguments:** none
+- **Returns:** JSON {editing[]}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `copy_entities`
+
+- **Purpose:** Copy groups and component instances: a linear or a circular array.
+- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Group or component instance IDs to copy; `count` (int), default `1` — Number of copies to create (1..100); `offset` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Linear array step [dx, dy, dz] in mm between copies; copy k is shifted k*offset from its source; `angle_deg` (float | None), default `None` — Circular array angle in degrees between adjacent copies about axis through pivot; `axis` (Literal['x', 'y', 'z']), default `'z'` — Rotation axis for a circular array; `pivot` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Circular array center [x, y, z] in mm world coordinates; default: combined world bbox center of the sources
+- **Returns:** JSON {created: [{id, name, type, bbox_mm|null}], count}.
+- **Notes / limits:** Use offset (world mm step, linear array) or angle_deg (degrees between copies, circular array about axis through pivot) — not both. The whole call is one undo step. A group copy is made unique; component copies share their definition. A source inside a component/group placed more than once is refused with -32602.
+- **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"]}`
+- **Live check:** PASS (2026-12-31)
+
+### `create_component`
+
+- **Purpose:** Create a primitive (cube / cylinder / cone / sphere) in SketchUp.
+- **Arguments:** `type` (Literal['cube', 'cylinder', 'cone', 'sphere']), default `'cube'` — Primitive type to create; `position` (list[float]), default `[0, 0, 0]` — Bounding-box MIN corner [x, y, z] in mm (not the center); `dimensions` (list[float]), default `[100, 100, 100]` — Sizes [x, y, z] in mm; cube uses all three (>=0.1 each); cylinder/cone use [0]=diameter, [2]=height (>=1.0 each; [1] is ignored and may be 0); sphere uses [0]=diameter (>=1.0; [1]/[2] ignored and may be 0); `name` (Annotated[str, FieldInfo(annotation=NoneType, required=True, metadata=[MinLen...), default `None` — Optional name for the new group so find_components can locate it later
+- **Returns:** JSON {id, name, type, bbox_mm{min,max}|null}. Read bbox_mm to verify the result before the next step.
+- **Notes / limits:** All linear values are millimeters (mm). Minimum size per dimension: 0.1 mm for cube (thin stock like veneer is fine), 1.0 mm for sphere / cylinder / cone (tessellated types degenerate earlier). position is the bounding-box MIN corner (not the center), in world (model) coordinates; the same anchor is used by transform_component.position. Per-type dimensions: cube uses [x, y, z]; cylinder and cone use [0]=diameter, [2]=height ([1] is ignored); sphere uses [0]=diameter only. New geometry is wrapped in a SketchUp Group. When the user has a group or component open for editing in SketchUp, the new object goes inside it, as with SketchUp's own tools (get_model_info.editing shows the open path). If that group or component, or one holding it, is placed more than once in the model, the call is refused with -32602: the object would appear in every copy.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `create_guide`
+
+- **Purpose:** Create a construction line (type=line: start/end) or point (type=point: position).
+- **Arguments:** `type` (Literal['line', 'point']), required — line: infinite construction line through start→end; point: construction point at position; `start` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Construction line first point [x, y, z] in mm; `end` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Construction line second point [x, y, z] in mm; `position` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Construction point position [x, y, z] in mm
+- **Returns:** JSON {ok: true, id, type: "cline"|"cpoint"}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"type": "<value>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `create_layer`
+
+- **Purpose:** Create a new layer (tag) with the given name.
+- **Arguments:** `name` (str), required — Name for the new layer
+- **Returns:** JSON {id, name, visible}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `create_layer_folder`
+
+- **Purpose:** Create a tag/layer folder, optionally inside a parent folder (one undo step).
+- **Arguments:** `name` (str), required — Folder name; `parent` (str | None), default `None` — Optional parent folder name
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `create_material`
+
+- **Purpose:** Create a material with optional color, opacity and PBR factors.
+- **Arguments:** `name` (str), required — Unique material name (use edit_material if it exists); `color` (str | None), default `None` — Hex color '#rrggbb' (optional, default white); `alpha` (float | None), default `None` — Opacity 0..1 (optional); `metallic` (float | None), default `None` — PBR metallic factor 0..1 (optional); `roughness` (float | None), default `None` — PBR roughness factor 0..1 (optional)
+- **Returns:** JSON {name, color, rgb[3], alpha, texture|null, metallic|null, roughness|null}.
+- **Notes / limits:** One undo step. An existing material name is refused with -32602 (use edit_material). PBR factors need SketchUp support for metallic_factor / roughness_factor.
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `create_mortise_tenon`
+
+- **Purpose:** Create a mortise-and-tenon joint between two boards that touch face to face.
+- **Arguments:** `mortise_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `tenon_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `width` (float), default `50.0` — Joint width in mm; `height` (float), default `25.0` — Joint height in mm; `depth` (float), default `10.0` — Joint depth in mm; `offset_x` (float), default `0.0` — Joint offset from the center of the contact area along X, mm; `offset_y` (float), default `0.0` — Joint offset from the center of the contact area along Y, mm; `offset_z` (float), default `0.0` — Joint offset from the center of the contact area along Z, mm
+- **Returns:** JSON {mortise: {id, name, type, bbox_mm|null}, tenon: {...}}.
+- **Notes / limits:** All dimensions in millimeters. The boards must be solid groups or component instances in the same parent and touch along one face: no gap and no overlap. Each board's rotation in the model — its own and that of any group or component holding it — must be a multiple of 90°: the joint follows the model's X, Y and Z axes, the same axes bbox_mm uses, whether or not a group is open for editing. A board that is itself open for editing is refused (close it first), and so are boards inside a component or group that is placed more than once. The joint is centred on the area where they touch; offsets move it along the two axes across the joint (the offset along the joint axis is ignored). width runs along the first cross axis and height along the second: for a joint along X, width is along Y and height along Z; along Y, width along X and height along Z; along Z, width along X and height along Y. depth is how far the tenon reaches into the mortise board; a depth beyond its thickness makes a through mortise, and the tenon then sticks out past the mortise board's far face by depth minus the thickness. The joint must fit inside the contact area and may reach its edge. A depth equal to the mortise board's thickness, or a joint that reaches the edge of the contact area, puts a face of the cut in a face of the board, which SketchUp's solid operations can fail on (-32603): avoid both when pos...
+- **Example payload (shape; replace placeholders with real values):** `{"mortise_id": "<id>", "tenon_id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `create_scene`
+
+- **Purpose:** Create a scene capturing the current view and style (one undo step).
+- **Arguments:** `name` (str), required — New scene name (must be unique); `description` (str | None), default `None` — Optional scene description; `select` (bool), default `True` — Select the new scene after creating it
+- **Returns:** JSON {ok: true, scene{index, name, description, selected}}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `create_section_plane`
+
+- **Purpose:** Create a section plane through origin with the given normal (one undo step).
+- **Arguments:** `origin` (list[float]), required — A point on the section plane [x, y, z] in world mm; `normal` (list[float]), required — Section plane normal direction [x, y, z] (non-zero); `name` (str | None), default `None` — Optional section plane name; `activate` (bool), default `True` — Make the new section plane active
+- **Returns:** JSON {ok: true, section_plane{id, name, active, origin[3], normal[3]}}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"origin": [0.0, 0.0, 0.0], "normal": "<value>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `delete_attribute`
+
+- **Purpose:** Delete one attribute or a whole dictionary (one undo step).
+- **Arguments:** `dictionary` (str), required — Attribute dictionary name; `key` (str | None), default `None` — Attribute key; omit to clear the whole dictionary; `entity_id` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Entity ID; omit for the model
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"dictionary": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `delete_component`
+
+- **Purpose:** Delete a group or component instance by entity ID. Raw faces, edges and other entities fail with -32602.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** JSON {ok: true}.
+- **Notes / limits:** An entity inside a component or group that is placed more than once is refused with -32602: deleting it would delete it from every copy. A top-level copy itself can be deleted.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `delete_entities`
+
+- **Purpose:** Delete entities by id (SketchUp erase!).
+- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Entity ids to delete (groups, components, faces, edges); `ignore_missing` (bool), default `False` — Skip ids that no longer exist and return them in missing[] (default false: any missing id refuses the whole call)
+- **Returns:** JSON {ok: true, deleted, missing[]}.
+- **Notes / limits:** Faces and edges that belong to a shared definition are refused with -32602. With ignore_missing=true, absent ids are skipped and reported in missing[].
+- **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"]}`
+- **Live check:** PASS (2026-12-31)
+
+### `delete_layer`
+
+- **Purpose:** Delete a layer/tag except the default Untagged layer (one undo step).
+- **Arguments:** `name` (str), required — Layer/tag name to delete
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `draw_entity`
+
+- **Purpose:** Draw a shape as a new group in the current edit context (mm, world coordinates).
+- **Arguments:** `type` (Literal['line', 'polyline', 'rectangle', 'circle', 'arc', 'polygon']), required — Shape to draw: line (start/end), polyline (points), rectangle (origin/width/height), circle/arc (center/radius), polygon (center/radius/sides); `start` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Line start point [x, y, z] in mm, world coordinates; `end` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Line end point [x, y, z] in mm, world coordinates; `points` (list[list[float]] | None), default `None` — Polyline vertices: at least 2 [x, y, z] points in mm; `origin` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Rectangle lower-left corner [x, y, z] in mm (default [0, 0, 0]); `width` (float | None), default `None` — Rectangle width in mm along the first in-plane axis; `height` (float | None), default `None` — Rectangle height in mm along the second in-plane axis; `center` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Circle / arc / polygon center [x, y, z] in mm; `radius` (float | None), default `None` — Circle / arc / polygon radius in mm; `sides` (int | None), default `None` — Polygon number of sides (3..64, default 6); `segments` (int | None), default `None` — Circle/a...
+- **Returns:** JSON {id, name, type: "group", bbox_mm{min,max}|null}.
+- **Notes / limits:** Types: line (start, end), polyline (points), rectangle (origin, width, height), circle (center, radius, segments), arc (center, radius, start_angle_deg, end_angle_deg, segments), polygon (center, radius, sides). rectangle, circle and polygon add a face; line/polyline/arc add edges. axis selects the plane for the in-plane shapes (default z → XY plane). Everything is created in one undo step inside a new group named `name` when given.
+- **Example payload (shape; replace placeholders with real values):** `{"type": "<value>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `edit_material`
+
+- **Purpose:** Edit color, opacity and/or PBR factors of an existing material.
+- **Arguments:** `name` (str), required — Name of an existing material; `color` (str | None), default `None` — New hex color '#rrggbb' (optional); `alpha` (float | None), default `None` — New opacity 0..1 (optional); `metallic` (float | None), default `None` — New PBR metallic factor 0..1 (optional); `roughness` (float | None), default `None` — New PBR roughness factor 0..1 (optional)
+- **Returns:** JSON {name, color, rgb[3], alpha, texture|null, metallic|null, roughness|null}.
+- **Notes / limits:** Only the given fields change. One undo step. -32602 when the material does not exist or a value is out of range.
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `eval_ruby`
+
+- **Purpose:** Evaluate arbitrary Ruby code in SketchUp.
+- **Arguments:** `code` (str), required — Ruby code to evaluate inside SketchUp
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Enabled by default; the user can close the gate in the SketchUp extension's Settings. When closed, the SketchUp side returns JSON-RPC code -32010 with a user-facing message explaining how to re-enable it. This tool returns that message as an error result, verbatim — without the `[code]` prefix that other errors carry — so the LLM can repeat it to the user. Code works in inches (SketchUp's internal unit), not mm, and opens no undo operation of its own: wrap edits in model.start_operation(...) / model.commit_operation to make them one undo step. Its def and constant definitions become global in SketchUp's Ruby session and stay there. Returns the .to_s of the LAST evaluated expression; stdout (puts) is NOT captured. End scripts with an explicit expression — e.g. a final `result.to_json` — to get structured data back. Other errors come back as error results with the text "[code] message", carrying the Ruby exception class and message.
+- **Example payload (shape; replace placeholders with real values):** `{"code": "<value>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `explode`
+
+- **Purpose:** Explode (ungroup) a group or component instance into its contents.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** JSON {ok: true, id, type, name, new_entity_ids[]}.
+- **Notes / limits:** The instance is removed and its children are moved into its parent. An entity inside a component/group placed more than once is refused (-32602).
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `export_scene`
+
+- **Purpose:** Export the current scene to a temp file on the SketchUp host.
+- **Arguments:** `format` (Literal['skp', 'obj', 'dae', 'stl', 'png', 'jpg', 'dwg', 'dxf', 'pdf']), default `'skp'` — skp (native), obj / dae / stl (geometry), dwg / dxf / pdf (CAD and 2D CAD/PDF), png / jpg (viewport render); `scope` (Literal['all', 'selection']), default `'all'` — all (default) or selection (obj, dae, stl, dwg, dxf, pdf only)
+- **Returns:** JSON {path, format}.
+- **Notes / limits:** Formats: skp (native), obj / dae / stl (geometry), dwg / dxf / pdf (CAD and 2D), png / jpg (viewport render, default 1920×1080). scope=selection exports only selected entities and is supported for obj, dae, stl, dwg, dxf and pdf; it is refused for skp, png and jpg (-32602). The file is written on the machine running SketchUp — on a split-host setup the path is not directly readable here (use read_export_file). An untitled model cannot be exported to skp (-32602) — the user must save it first; other formats work.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `fillet_edge`
+
+- **Purpose:** Round (fillet) every straight feature edge of a group/component by ``radius`` mm with ``segments`` arc segments.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `radius` (float), default `5.0` — Fillet radius in mm; `segments` (int), default `8` — Arc segments per rounded edge, 1–32
+- **Returns:** JSON {id, name, type, bbox_mm|null, edges_filleted, stats{attempted, succeeded, subtract_failed, skipped_no_match, skipped_seam, skipped_concave, skipped_curved}} — check stats.subtract_failed == 0 (failed cuts) and stats.skipped_no_match == 0 (edges consumed by earlier cuts).
+- **Notes / limits:** Skips seams of curved surfaces (edges where the surface bends by less than 25°: the two face normals differ by under 25°) and the rims of curved surfaces, such as a cylinder's top and bottom circles: fillet cannot round a tessellated curve. Also skips concave (inside-corner) edges, such as the base of a post or the inner corner of an L-shaped block: rounding them would need added material. A body with no straight feature edges (cylinder, cone, sphere) fails with -32602, as does an inside-out body (faces pointing inward): reverse its faces first. A call starts no new cut after 30 s inside SketchUp and then rolls back, changing nothing. Unreliable on non-manifold geometry. The body comes back as a new group with a new id and keeps its name, tag and material. A body inside a component or group that is placed more than once is refused with -32602.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `find_components`
+
+- **Purpose:** Find components matching name substring, layer, and/or type.
+- **Arguments:** `name` (Annotated[str, FieldInfo(annotation=NoneType, required=True, metadata=[MinLen...), default `None` — Case-insensitive substring to match against the instance name or a component's definition name; `layer` (Annotated[str, FieldInfo(annotation=NoneType, required=True, metadata=[MinLen...), default `None` — Exact layer (tag) name to filter by; `type` (Literal['group', 'component'] | None), default `None` — Restrict results to groups or component instances; `max_depth` (int), default `3` — Maximum nesting depth to search; `limit` (int), default `50` — Page size — maximum components per response; `offset` (int), default `0` — How many components to skip (pagination); `response_format` (Literal['concise', 'detailed']), default `'detailed'` — detailed includes bbox_mm per component; concise omits it
+- **Returns:** JSON {components[], total, offset, truncated} — if truncated, request the next page with offset += limit.
+- **Notes / limits:** Name matching is a case-insensitive substring of the instance name or, for component instances, the definition name — the name the Outliner shows for components from the 3D Warehouse or an import; layer must match exactly. Searches recursively (bounded by max_depth). With no filters it returns all components up to max_depth (paginated) — same traversal and rows as list_components: world-coordinate bounds, shared, definition.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `follow_me`
+
+- **Purpose:** Follow Me: extrude a profile face along a path of edges (SketchUp Follow Me).
+- **Arguments:** `face_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `edge_ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Path edge ids (from list_entities) the profile face is extruded along
+- **Returns:** JSON {id, type: "face", valid, bbox_mm{min,max}|null}.
+- **Notes / limits:** The face and every path edge must be in the same group/definition; shared definitions are refused with -32602. One undo step.
+- **Example payload (shape; replace placeholders with real values):** `{"face_id": "<id>", "edge_ids": ["<id>"]}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_attribute`
+
+- **Purpose:** Read one attribute value (read-only). Returns JSON {dictionary, key, found, value}.
+- **Arguments:** `dictionary` (str), required — Attribute dictionary name; `key` (str), required — Attribute key; `entity_id` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Entity ID; omit to read the model's own attribute dictionary
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"dictionary": "Value", "key": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_camera`
+
+- **Purpose:** Read the active view camera (read-only).
+- **Arguments:** none
+- **Returns:** JSON {camera: {eye[3], target[3], up[3], perspective, fov|null, height_mm|null}}. Eye and target are world millimetres; fov is degrees; height_mm is the visible vertical extent for an orthographic camera.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_component_info`
+
+- **Purpose:** Detailed info for a single group or component instance by entity ID.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** JSON {id, name, type, layer, depth, shared, definition (components only), bbox_mm|null}.
+- **Notes / limits:** bbox_mm is in world coordinates, worked out through the entity's parents, whether or not a group is open for editing. For an entity inside a component or group placed more than once, shared is true and bbox_mm is that of the copy open for editing when there is one, else of the first placed copy (list_components lists every copy).
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_face_texture`
+
+- **Purpose:** Read the front material and texture mapping of a face (read-only).
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** JSON {id, type: "face", material|null, texture|null, positioned, projected}; texture is {filename, width_mm, height_mm, image_width, image_height}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_hatch_pattern`
+
+- **Purpose:** Read the hatch pattern assigned to a material (read-only).
+- **Arguments:** `material` (str), required — Existing material name
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"material": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_model_info`
+
+- **Purpose:** Get current SketchUp model info: file path, title, units, bounding box, entity count, layer list, open edit path.
+- **Arguments:** none
+- **Returns:** JSON {path, title, units: "mm", bounding_box_mm|null, entity_count, layers[], editing[]}.
+- **Notes / limits:** entity_count counts top-level entities only. editing lists the groups and components open for editing in SketchUp, outermost first, as [{id, name, shared}]; create_component puts new objects into the last one. shared is true when the contents of that group or component are shared — it, or one holding it, is placed more than once — so the entities inside it are listed with shared: true as well, and create_component refuses while the last one is shared: the new object would appear in every copy.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_rendering_options`
+
+- **Purpose:** Read SketchUp rendering_options (read-only).
+- **Arguments:** `keys` (list[str] | None), default `None` — Optional list of rendering_options keys; all keys when omitted
+- **Returns:** JSON {options: {key: value, ...}}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_selection`
+
+- **Purpose:** Get the entities currently selected in the SketchUp UI.
+- **Arguments:** none
+- **Returns:** JSON {entities: [...]} — groups/components are {id, name, type, layer, depth, shared, definition (components only), bbox_mm|null}, as get_component_info reports them, with bbox_mm in world coordinates; other selected entities (edges, faces, ...) are {id, type} only.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_statistics`
+
+- **Purpose:** Count entities, definitions, materials, layers and scenes (read-only).
+- **Arguments:** none
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_version`
+
+- **Purpose:** Return the server version and Python↔Ruby compatibility verdict.
+- **Arguments:** none
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Useful as a runtime sanity probe — always returns a payload, even when the connection or other tools surface errors. The result is a JSON string with fields: python_version, ruby_version, min_compatible_ruby, ruby_min_compatible_python, compatible (bool), error (string | null).
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `get_viewport_screenshot`
+
+- **Purpose:** Capture the current SketchUp viewport; returns the PNG image plus a JSON text block {width, height, preset_used, style_used}.
+- **Arguments:** `max_size` (int), default `800` — Largest side of the returned PNG in pixels (at most 2000); the other side follows the viewport aspect ratio; `view_preset` (Literal['current', 'front', 'back', 'left', 'right', 'top', 'bottom', 'iso']), default `'current'` — Camera preset to switch to before snapping; 'current' leaves the camera alone; `zoom_extents` (bool), default `False` — Zoom to fit the whole model before snapping; `style` (Literal['default', 'shaded', 'hidden_line', 'wireframe']), default `'default'` — Temporary rendering style for the shot; 'default' leaves rendering options alone; `restore_view` (bool), default `True` — Restore the camera and rendering options after the shot, leaving the user's viewport unchanged
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Useful for letting Claude visually verify the scene between steps. Parameters - max_size: largest side of the returned PNG (64..2000). Aspect ratio is taken from the current viewport; the smaller side is scaled proportionally. - view_preset: switch the camera to a standard view before snapping. ``current`` leaves the camera alone. - zoom_extents: call view.zoom_extents before snapping. - style: temporarily flip a small set of rendering_options keys. ``default`` leaves them alone. - restore_view: when true (default), camera and rendering_options are snapshotted before mutation and restored after the snapshot, so the user's viewport is unchanged. If the connection drops mid-response the call is retried automatically; the viewport may briefly flicker in that rare case. Errors come back as error results with the text "[code] message", as for every tool.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `import_scene`
+
+- **Purpose:** Import a model or image into the active model as one undo step.
+- **Arguments:** `path` (str), required — Path to a file to import on the SketchUp host; `options` (dict | None), default `None` — Optional SketchUp import options object (provider-specific)
+- **Returns:** JSON {ok: true, path, format}.
+- **Notes / limits:** Allowed extensions: skp, dae, dwg, dxf, stl, obj, png, jpg, jpeg. The file must exist on the SketchUp host.
+- **Example payload (shape; replace placeholders with real values):** `{"path": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `intersect_entities`
+
+- **Purpose:** Solid Tools → Intersect of two overlapping manifold solid groups.
+- **Arguments:** `target_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `tool_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** JSON {id, name, type, bbox_mm{min,max}|null, originals_deleted: true, consumed_ids[2]}.
+- **Notes / limits:** Consumes target and tool: the original groups are removed (originals_deleted: true, consumed_ids lists both input ids).
+- **Example payload (shape; replace placeholders with real values):** `{"target_id": "<id>", "tool_id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `isolate`
+
+- **Purpose:** Hide all top-level entities except the given ones or current selection (one undo step).
+- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), default `None` — Top-level entities to keep visible; omit to use the current selection
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `list_attributes`
+
+- **Purpose:** List attribute dictionaries and values (read-only). Returns JSON {dictionaries}.
+- **Arguments:** `entity_id` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Entity ID; omit to list the model's dictionaries; `dictionary` (str | None), default `None` — Optional dictionary name filter
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `list_components`
+
+- **Purpose:** List groups and component instances in the model (paginated).
+- **Arguments:** `recursive` (bool), default `False` — Descend into nested groups/components; `max_depth` (int), default `3` — Maximum nesting depth to descend when recursive; `limit` (int), default `50` — Page size — maximum components per response; `offset` (int), default `0` — How many components to skip (pagination); `response_format` (Literal['concise', 'detailed']), default `'detailed'` — detailed includes bbox_mm per component; concise omits it
+- **Returns:** JSON {components[], total, offset, truncated} — if truncated, request the next page with offset += limit.
+- **Notes / limits:** Each component is {id, name, type, layer, depth, shared, definition, bbox_mm} (detailed) or the same without bbox_mm (concise); bounds are world-coordinate mm. shared is true for an entity inside a component or group placed more than once: typed edits to it are refused. definition, on component rows only, is the component's definition name. Set recursive=true to descend into nested components (bounded by max_depth, default 3); a component placed several times lists its contents once per placement.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `list_entities`
+
+- **Purpose:** List the entities inside a container: faces, edges, vertices, groups, components.
+- **Arguments:** `entity_id` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Group or component instance whose contents to list; omit to list the current edit context (model root or open group); `types` (list[Literal['face', 'edge', 'vertex', 'group', 'component']] | None), default `None` — Only these entity types; omit for all five; `limit` (int), default `100` — Max rows per page (1..500); `offset` (int), default `0` — Row offset for pagination; `response_format` (Literal['concise', 'detailed']), default `'detailed'` — concise: id/type/name/bbox_mm; detailed adds length_mm, depth, shared, definition
+- **Returns:** JSON {entities[], total, offset, truncated} — if truncated, request the next page with offset += limit.
+- **Notes / limits:** Read-only. With entity_id (a group or component instance) lists that container's contents; without it lists the current edit context (the model root, or the group/component open for editing). Rows are in WORLD coordinates: bbox_mm is the world bounding box, edges also have length_mm, groups/components carry the same row as get_component_info (depth, shared, definition, bbox_mm); vertices are {id, type} only. Use the ids with set_selection, transform_entities and set_material.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `list_hatch_patterns`
+
+- **Purpose:** List hatch patterns in the model (read-only). Returns JSON {patterns, selected}.
+- **Arguments:** none
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `list_layer_folders`
+
+- **Purpose:** List tag/layer folders as a tree (read-only). Returns JSON {folders}.
+- **Arguments:** none
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `list_layers`
+
+- **Purpose:** List all model layers (tags).
+- **Arguments:** none
+- **Returns:** JSON {layers: [{name, visible, color, id}]}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `list_materials`
+
+- **Purpose:** List all materials in the model (read-only).
+- **Arguments:** none
+- **Returns:** JSON {materials: [{name, color, rgb[3], alpha, texture|null, metallic|null, roughness|null}]}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `list_scenes`
+
+- **Purpose:** List model scenes/pages (read-only).
+- **Arguments:** none
+- **Returns:** JSON {scenes: [{index, name, description, selected}], selected: name|null}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `list_section_planes`
+
+- **Purpose:** List section planes in the model (read-only).
+- **Arguments:** none
+- **Returns:** JSON {section_planes: [{id, name, active, origin[3], normal[3]}], active_id: id|null}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `list_styles`
+
+- **Purpose:** List styles in the model and the selected one (read-only).
+- **Arguments:** none
+- **Returns:** JSON {styles: [{index, name, description, selected}], selected: name|null}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `make_unique`
+
+- **Purpose:** Make this group/component instance independent of its copies.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** JSON {id, name, type, layer, depth, shared, definition?, bbox_mm|null}.
+- **Notes / limits:** The instance gets its own definition (SketchUp's Make Unique); edits to it no longer affect the other instances. Refused (-32602) for entities inside a shared definition (make the outer copy unique first) and non-group ids.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `measure_angle`
+
+- **Purpose:** Measure an angle in degrees (0..180), read-only (no undo step).
+- **Arguments:** `p1` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — First ray point [x, y, z] in world mm (apex mode); `apex` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Vertex point [x, y, z] in world mm (apex mode); `p2` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Second ray point [x, y, z] in world mm (apex mode); `edge_id1` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — First edge id (edge mode); `edge_id2` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Second edge id (edge mode)
+- **Returns:** angle in degrees as a JSON number.
+- **Notes / limits:** Two modes, not combinable: - Points p1, apex, p2 (world mm): angle at apex between the rays to p1 and p2. - Two edges edge_id1, edge_id2: angle between their world directions.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `measure_area`
+
+- **Purpose:** Measure the area of a face, in world mm².
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** area in mm² as a JSON number.
+- **Notes / limits:** Read-only: changes nothing and adds no undo step. id must be a face (from list_entities or get_selection); any other entity fails with -32602. The area is computed in world coordinates from the face's loops mapped through its parents' transformations; inner loops (holes) are subtracted.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `measure_distance`
+
+- **Purpose:** Measure the straight-line distance between two world points, in mm.
+- **Arguments:** `p1` (list[float]), required — First point [x, y, z] in world (model) coordinates, mm; `p2` (list[float]), required — Second point [x, y, z] in world (model) coordinates, mm
+- **Returns:** distance in mm as a JSON number.
+- **Notes / limits:** Read-only: changes nothing and adds no undo step. Points are [x, y, z] in world (model) coordinates, in mm — the same frame as bbox_mm from get_component_info / list_entities.
+- **Example payload (shape; replace placeholders with real values):** `{"p1": [0.0, 0.0, 0.0], "p2": [0.0, 0.0, 0.0]}`
+- **Live check:** PASS (2026-12-31)
+
+### `model_settings`
+
+- **Purpose:** Read or update model units, precision, geolocation, north angle and axes.
+- **Arguments:** `units` (Literal['inches', 'cm', 'mm', 'm', 'feet'] | None), default `None` — Length unit to set; `precision` (int | None), default `None` — Length display precision 0..6; `latitude` (float | None), default `None` — Georeference latitude in degrees (pass with longitude); `longitude` (float | None), default `None` — Georeference longitude in degrees (pass with latitude); `north_angle` (float | None), default `None` — North angle in degrees; `axes` (dict | None), default `None` — Axes object {origin, x_axis, y_axis, z_axis} in mm/vectors
+- **Returns:** See handler response and tests.
+- **Notes / limits:** With no arguments returns JSON {settings}. Otherwise applies the given fields in one undo step and returns {ok, settings}.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `offset_edges`
+
+- **Purpose:** Offset a closed planar loop of straight edges by distance mm (spike).
+- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Edge ids forming one closed planar loop (from list_entities); `distance` (float), required — Offset in mm: positive grows the loop outward, negative shrinks it; non-zero
+- **Returns:** JSON {ok: true, edge_ids[]}.
+- **Notes / limits:** The edges must form a single simple closed loop in one group/definition. Positive distance grows the loop outward, negative shrinks it. Curved edges, non-planar loops and non-closed sets are refused. One undo step; the new loop is added to the same entities collection.
+- **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"], "distance": 10.0}`
+- **Live check:** PASS (2026-12-31)
+
+### `open_context`
+
+- **Purpose:** Open a group or component instance for editing (Model#active_path=).
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** JSON {editing[], opened_id}.
+- **Notes / limits:** The entity becomes the open edit context, as double-clicking it in SketchUp does; get_model_info.editing then lists it. A shared instance can be opened; mutating tools still refuse edits shared by several copies.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `open_model`
+
+- **Purpose:** Open a .skp model in SketchUp with protection for unsaved changes.
+- **Arguments:** `path` (str), required — Path to an existing .skp model on the SketchUp host; `force` (bool), default `False` — Open even when the active model has unsaved changes
+- **Returns:** JSON {ok: true, path, note}.
+- **Notes / limits:** Refused with -32602 when the active model has unsaved changes unless force=true. Entity IDs change after opening; re-read the model.
+- **Example payload (shape; replace placeholders with real values):** `{"path": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `outer_shell`
+
+- **Purpose:** Outer Shell of two groups: the union of their shells as a new group.
+- **Arguments:** `target_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `tool_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** JSON {id, name, type, bbox_mm{min,max}|null, originals_deleted: true, consumed_ids[2]}.
+- **Notes / limits:** Both entities must be manifold solid Groups and not shared; otherwise -32602 / -32603. Consumes target and tool: the original groups are removed (originals_deleted: true, consumed_ids lists both input ids).
+- **Example payload (shape; replace placeholders with real values):** `{"target_id": "<id>", "tool_id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `position_texture`
+
+- **Purpose:** Place a textured material on a face with a flat projection (one undo step).
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `material` (str | None), default `None` — Textured material name (default: the face's front material); `origin` (list[float] | None), default `None` — World [x, y, z] mm where the texture origin (UV 0,0) sits (optional); `rotation_deg` (float), default `0.0` — Texture rotation in degrees in the face plane about the face normal; `front` (bool), default `True` — Position the texture on the front side (true) or the back side (false)
+- **Returns:** JSON {id, type: "face", material, texture|null, positioned, projected}.
+- **Notes / limits:** Uses the face plane and its first outer edge as the texture U axis; V is the normal cross U. Textures are tiled at the material's physical tile size (see set_texture width_mm/height_mm).
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `purge_materials`
+
+- **Purpose:** Remove unused materials from the model (Materials#purge_unused).
+- **Arguments:** none
+- **Returns:** JSON {ok: true, removed, remaining}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `purge_model`
+
+- **Purpose:** Purge unused definitions, materials and layers (one undo step).
+- **Arguments:** none
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `push_pull`
+
+- **Purpose:** Push/pull a face along its normal by distance mm (SketchUp Push/Pull).
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `distance` (float), required — Extrusion distance in mm along the face normal; negative cuts inward, non-zero
+- **Returns:** JSON {id, type: "face", valid, bbox_mm{min,max}|null}.
+- **Notes / limits:** `id` is a face id from list_entities; a face inside a component/group placed more than once is refused with -32602. One undo step.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>", "distance": 10.0}`
+- **Live check:** PASS (2026-12-31)
+
+### `read_export_file`
+
+- **Purpose:** Read an exported file from the SketchUp host as base64 (read-only).
+- **Arguments:** `path` (str), required — Path to an exported file on the SketchUp host; `max_bytes` (int | None), default `None` — Maximum bytes to read (default 5 MiB, cap 20 MiB)
+- **Returns:** JSON {path, format, size, encoding: "base64", base64}.
+- **Notes / limits:** Only files with an export extension (skp, obj, dae, stl, png, jpg, jpeg, dwg, dxf, pdf) and up to max_bytes are readable. For split-host setups.
+- **Example payload (shape; replace placeholders with real values):** `{"path": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `redo`
+
+- **Purpose:** Redo the last undone step of SketchUp's shared undo stack.
+- **Arguments:** none
+- **Returns:** JSON {ok: true}.
+- **Notes / limits:** Runs Edit → Redo through Sketchup.send_action("editRedo:"); like undo it answers before SketchUp processes it, so check the model afterwards.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `rename_entity`
+
+- **Purpose:** Rename a group/component and/or set its description.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `name` (str | None), default `None` — New name for the group/component instance; `description` (str | None), default `None` — New description; for a component instance it belongs to the definition and is refused when that definition has other copies
+- **Returns:** JSON {id, name, type, layer, depth, shared, definition?, bbox_mm|null, description}.
+- **Notes / limits:** For a component instance the description lives on the ComponentDefinition; a definition placed more than once is refused with -32602 — make the copy unique first (make_unique). Groups have no description, so setting one on a group fails with -32602.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `rename_layer`
+
+- **Purpose:** Rename a layer/tag (one undo step). Returns JSON {ok, name}.
+- **Arguments:** `name` (str), required — Existing layer/tag name; `new_name` (str), required — New layer/tag name
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value", "new_name": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `save_as`
+
+- **Purpose:** Save the active model under a new explicit path, without overwriting.
+- **Arguments:** `path` (str), required — Explicit destination path ending with .skp
+- **Returns:** JSON {ok: true, path}.
+- **Notes / limits:** Refused with -32602 when the file already exists, the directory is missing, or the path does not end with .skp.
+- **Example payload (shape; replace placeholders with real values):** `{"path": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `save_model`
+
+- **Purpose:** Save the active model to its current path (no overwrite prompt).
+- **Arguments:** none
+- **Returns:** JSON {ok: true, path}.
+- **Notes / limits:** Refused with -32602 when the model has never been saved (no path); use save_as for an untitled model.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `select_scene`
+
+- **Purpose:** Make an existing scene the selected scene (no undo step; UI state).
+- **Arguments:** `index` (int | None), default `None` — Scene index from list_scenes; `name` (str | None), default `None` — Scene name
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Pass exactly one of index or name. Returns: JSON {ok: true, scene{...}}.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_attribute`
+
+- **Purpose:** Set an attribute on an entity or the model (one undo step).
+- **Arguments:** `dictionary` (str), required — Attribute dictionary name; `key` (str), required — Attribute key; `value` (Any), required — Attribute value: string, number, boolean, time or array; objects must be stored as a JSON string; `entity_id` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Entity ID; omit to write to the model
+- **Returns:** See handler response and tests.
+- **Notes / limits:** SketchUp attribute dictionaries do not support Hash values; such values are refused with -32602 instead of being silently ignored.
+- **Example payload (shape; replace placeholders with real values):** `{"dictionary": "Value", "key": "Value", "value": "value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_camera`
+
+- **Purpose:** Change the active view camera (no undo step; UI state).
+- **Arguments:** `eye` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Camera eye position [x, y, z] in world mm; `target` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Camera look-at target [x, y, z] in world mm; `up` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Camera up direction vector [x, y, z], not parallel to eye-target; `perspective` (bool | None), default `None` — true for perspective camera, false for orthographic; `fov` (float | None), default `None` — Field of view in degrees for a perspective camera; `height_mm` (float | None), default `None` — Visible vertical extent in mm for an orthographic camera
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Only the given fields change; the rest are kept from the current camera. At least one field is required. Returns: JSON {ok: true, camera{...}}.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_entity_layer`
+
+- **Purpose:** Assign an entity to an existing layer/tag (one undo step).
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `layer` (str), required — Existing target layer/tag name
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>", "layer": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_hatch_pattern`
+
+- **Purpose:** Assign or clear a hatch pattern on a material (one undo step).
+- **Arguments:** `material` (str), required — Existing material name; `pattern` (str | None), default `None` — Hatch pattern name; omit or null to clear
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"material": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_layer_color`
+
+- **Purpose:** Set a layer/tag color (one undo step). Returns JSON {ok, name, color}.
+- **Arguments:** `name` (str), required — Layer/tag name; `color` (str), required — Hex color '#rrggbb'
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value", "color": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_layer_folder`
+
+- **Purpose:** Put a tag/layer into a folder or remove it from one (one undo step).
+- **Arguments:** `name` (str), required — Layer/tag name; `folder` (str | None), default `None` — Folder name; omit or null to move the layer to the root
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_layer_visible`
+
+- **Purpose:** Show or hide a layer/tag (one undo step). Returns JSON {ok, name, visible}.
+- **Arguments:** `name` (str), required — Layer/tag name; `visible` (bool), required — Show or hide the layer/tag
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"name": "Value", "visible": "<value>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_material`
+
+- **Purpose:** Assign a material (color) to a group, component instance, face or edge.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `material` (str), required — Name of a material already in the model, named color, or 6-digit hex string like #a05030
+- **Returns:** JSON {id, name, type, bbox_mm{min,max}|null}, bbox_mm in world coordinates. For a face or edge, type is "face" or "edge" and name is null.
+- **Notes / limits:** material: a material already in the model, matched by name without regard to case, is used as is (so an existing "Red" is used for "red"). Otherwise a named color — red, green, blue, yellow, cyan, turquoise, magenta, purple, white, black, brown, wood, orange, gray, grey — or a 6-digit hex string like "#a05030" (#rrggbb), in any case, maps to one lower-case material, found or created. Anything else fails with -32602. Painting a group/component affects only this instance (it is made unique first). A face or edge (an id from get_selection) is painted where it is; one inside a component or group that is placed more than once is refused with -32602, since every copy would change.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>", "material": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_rendering_options`
+
+- **Purpose:** Set SketchUp rendering_options keys (no undo step; UI state).
+- **Arguments:** `options` (dict), required — Object of rendering_options key -> value pairs, e.g. {"RenderMode": 3}
+- **Returns:** JSON {ok: true, options: {key: applied_value, ...}}.
+- **Notes / limits:** Unknown keys and read-only options are refused with -32602; a failure leaves the earlier keys of the same call restored.
+- **Example payload (shape; replace placeholders with real values):** `{"options": "<value>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_section_plane`
+
+- **Purpose:** Update a section plane's plane, name or active state (one undo step).
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `origin` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — New point on the section plane [x, y, z] in world mm; `normal` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — New section plane normal direction [x, y, z]; `name` (str | None), default `None` — New section plane name; `active` (bool | None), default `None` — Activate or deactivate the section plane
+- **Returns:** JSON {ok: true, section_plane{id, name, active, origin, normal}}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_selection`
+
+- **Purpose:** Change the SketchUp UI selection to the given entity IDs.
+- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), default `None` — Entity IDs to select (from list_entities / get_selection / list_components); omit or empty with mode=replace to clear; `mode` (Literal['replace', 'add', 'remove', 'toggle']), default `'replace'` — How to apply ids to the current selection
+- **Returns:** JSON {count, ids[]}.
+- **Notes / limits:** Accepts any entity ID: groups, components, faces, edges. mode=replace clears first; add, remove and toggle update the existing selection. Works in the current edit context only. Not a model edit, so it adds no undo step.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_style`
+
+- **Purpose:** Select an existing style in the model (no undo step; UI state).
+- **Arguments:** `name` (str | None), default `None` — Style name to select (case-insensitive); `index` (int | None), default `None` — Style index from list_styles (0-based)
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Pass exactly one of name or index. Returns: JSON {ok: true, selected{index, name, description, selected}}.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_texture`
+
+- **Purpose:** Load an image as a material texture and paint a face, group or component.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `texture` (str), required — Path to an image file on the SketchUp host (png/jpg/bmp/tif...); `material` (str | None), default `None` — Material name to create or reuse (default: image file name without extension); `width_mm` (float | None), default `None` — Physical tile width in mm (optional; height keeps aspect ratio if omitted); `height_mm` (float | None), default `None` — Physical tile height in mm (optional; width keeps aspect ratio if omitted)
+- **Returns:** JSON {entity{id,name,type,bbox_mm|null}, material{name,color,rgb, alpha,texture,metallic,roughness}, texture{filename,width_mm,height_mm, image_width,image_height}|null}.
+- **Notes / limits:** One undo step. The texture file must exist on the SketchUp host. Without material, the material is named after the image file (without extension). width_mm/height_mm set the physical tile size in millimetres.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>", "texture": "Value"}`
+- **Live check:** PASS (2026-12-31)
+
+### `set_visibility`
+
+- **Purpose:** Set hidden and/or locked flags on entities (one undo step).
+- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Entity IDs to change; `hidden` (bool | None), default `None` — Hide (true) or show (false); `locked` (bool | None), default `None` — Lock (true) or unlock (false)
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"]}`
+- **Live check:** PASS (2026-12-31)
+
+### `shadow_info`
+
+- **Purpose:** Read or update SketchUp shadow info (no undo step; UI state).
+- **Arguments:** `options` (dict | None), default `None` — Optional shadow_info key -> value map to update; omit to read all
+- **Returns:** JSON {options: {key: value, ...}} (read) or {ok: true, options: {key: applied_value, ...}} (write).
+- **Notes / limits:** Unknown keys are refused with -32602; a failure restores earlier keys set by the same call. ShadowTime accepts an ISO 8601 string.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `show_all`
+
+- **Purpose:** Unhide all hidden top-level entities (one undo step). Returns JSON {ok, shown}.
+- **Arguments:** none
+- **Returns:** See handler response and tests.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `soften_smooth`
+
+- **Purpose:** Soften and/or smooth edges of a group/component by dihedral angle.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `angle_deg` (float), default `20.0` — Soften/smooth edges whose adjacent faces bend by at most this many degrees; `soft` (bool), default `True` — Set edge soft flag; `smooth` (bool), default `True` — Set edge smooth flag
+- **Returns:** JSON {ok: true, edges}.
+- **Notes / limits:** Edges with exactly two adjacent faces whose normals differ by at most angle_deg get soft = soft and smooth = smooth. A shared copy is made unique first; an entity inside a shared definition is refused with -32602.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `transform_component`
+
+- **Purpose:** Move, rotate and/or scale a group or component (mm / degrees).
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `position` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — ABSOLUTE world target for the bbox-min corner, mm; `rotation` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — relative degrees about the world axes through the world bbox center, applied X then Y then Z; `scale` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — relative factors along the world axes about the world bbox center, each |s| > 1e-9
+- **Returns:** JSON {id, name, type, bbox_mm{min,max}|null}. Read bbox_mm to verify the result; it is null for empty geometry.
+- **Notes / limits:** Groups and component instances only; other entities fail with -32602. - position: ABSOLUTE target for the entity's bounding-box MIN corner, in world (model) coordinates, in mm — the same anchor create_component uses and the same frame bbox_mm reports, for nested entities too. Applied LAST (after rotation/scale), so the final bbox-min lands exactly at [x, y, z] even in combined calls. It is NOT a relative offset: repeating the same position is idempotent. - rotation: RELATIVE rotation in degrees about the world X, then Y, then Z axis, through the center of the world bbox. - scale: RELATIVE scale factors along the world axes, about the center of the world bbox. An entity inside a component or group that is placed more than once is refused with -32602: moving it would move it in every copy. These validations (3-element lists, non-zero scale) apply only to this typed tool — raw Ruby driven through eval_ruby bypasses them.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `transform_entities`
+
+- **Purpose:** Move, rotate, scale or mirror entities — whole objects or raw faces and edges.
+- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Entity IDs: groups, components, faces or edges (from list_entities / get_selection); `move` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — World translation [dx, dy, dz] in mm, relative; `rotation` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Relative degrees about world X, then Y, then Z axes through the combined world bbox center; `scale` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Relative scale factors along world axes about the combined world bbox center, each |s| > 1e-9; `mirror` (Literal['x', 'y', 'z'] | None), default `None` — Mirror about the world X, Y or Z axis through the combined world bbox center (equivalent to scale -1 on that axis)
+- **Returns:** JSON {entities: [{id, name, type, bbox_mm|null}]} in world coordinates; read bbox_mm to verify the result.
+- **Notes / limits:** Targets: groups and component instances, faces and edges (ids from list_entities). The action is one world-space transform about the combined world bbox center of the targets, in mm and degrees: rotation first, then scale/mirror, then move. Vertices cannot be transformed on their own — transform the edge or face that owns them. Editing a face or edge inside a component/group placed more than once is refused with -32602 (it would change every copy); moving a shared instance itself is allowed.
+- **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"]}`
+- **Live check:** PASS (2026-12-31)
+
+### `undo`
+
+- **Purpose:** Undo the last step of SketchUp's shared undo stack.
+- **Arguments:** none
+- **Returns:** JSON {ok: true}.
+- **Notes / limits:** One MCP tool-call is one undo step, but the stack is shared with the user: the last step may be the user's own edit rather than the last MCP call. undo answers before SketchUp has processed it, so check the model afterwards (get_component_info / list_components).
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `unpaint`
+
+- **Purpose:** Remove the material from a group, component instance, face or edge.
+- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** JSON {id, name, type, bbox_mm{min,max}|null}.
+- **Notes / limits:** Direct faces of a group/component are cleared too (the copy is made unique first); an entity inside a shared definition is refused with -32602.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PASS (2026-12-31)
+
+### `update_scene`
+
+- **Purpose:** Rename, describe or recapture an existing scene (one undo step).
+- **Arguments:** `index` (int | None), default `None` — Scene index from list_scenes; `name` (str | None), default `None` — Existing scene name; `new_name` (str | None), default `None` — New scene name; `description` (str | None), default `None` — New scene description; `recapture` (bool), default `True` — Update the scene snapshot from the current view
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Identify the scene by index or current name (not both). Returns: JSON {ok: true, scene{index, name, description, selected}}.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+
+### `weld_edges`
+
+- **Purpose:** Weld edges into curves (SketchUp Entities#weld).
+- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — At least 2 edge ids from the same group/definition to weld into curves
+- **Returns:** JSON {ok: true, curves}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"]}`
+- **Live check:** PASS (2026-12-31)
+
+### `zoom_to`
+
+- **Purpose:** Frame given entities, the current selection, or the whole model (no undo step).
+- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), default `None` — Entity IDs to frame; when omitted, frames the selection or whole model
+- **Returns:** JSON {ok: true, mode: "entities"|"selection"|"extents", count, camera{...}}.
+- **Notes / limits:** —
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (2026-12-31)
+<!-- END TOOL REFERENCE -->
 
 ## Practical MCP cheatsheet
 
-Одна страница для быстрой подготовки бенчмарков и скриптов. Проверено на `sketchup-mcp2` v0.11.0 / SketchUp 2027.
+### Connection and launch
 
-- Карта проекта и команды: [project-map.md](project-map.md)
-- Плейбуки задач: [playbooks/README.md](playbooks/README.md)
-- Общая MCP-обвязка: `scripts/mcp_common.py`; бенчмарк-хелперы: `scripts/mcp_bench_common.py`; единый префлайт: `scripts/preflight.py`.
+- Bridge: TCP `127.0.0.1:9876`; token from `%APPDATA%\MCPforSketchUp\auth_token` passed via `SKETCHUP_MCP_TOKEN`.
+- Python: `src/sketchup_mcp/connection.py`, `get_connection()` / `close_connection()`; one persistent connection per run.
+- `python scripts/dev_call.py --list` — list MCP tools.
+- `python scripts/dev_call.py --doctor` — client/installed/live versions.
+- `python scripts/mcp_probe.py` — one summary `eval_ruby` probe about the model/API.
+- `python scripts/bench_colosseum.py --dry-run` / `python scripts/bench_taj_mahal.py --dry-run` — offline plan validation without SketchUp (also run by `preflight.py`).
 
-### Подключение и запуск
+### Units and primitives
 
-- Мост: TCP `127.0.0.1:9876`; токен берётся из `%APPDATA%\MCPforSketchUp\auth_token` и передаётся в `SKETCHUP_MCP_TOKEN`.
-- В Python: `src/sketchup_mcp/connection.py`, `get_connection()` / `close_connection()`; один постоянный connection на весь прогон.
-- `python scripts/dev_call.py --list` — список инструментов.
-- `python scripts/dev_call.py --doctor` — версии client/installed/live.
-- `python scripts/mcp_probe.py` — один сводный `eval_ruby`-запрос о модели/API.
-- `python scripts/bench_colosseum.py --dry-run` / `python scripts/bench_taj_mahal.py --dry-run` — офлайн-проверка плана без SketchUp (их же запускает `preflight.py`).
-
-### Единицы и примитивы
-
-- **Все аргументы MCP — в миллиметрах**; внутри SketchUp дюймы (конвертация в хендлерах).
+- **All MCP arguments are millimeters**; inside SketchUp Ruby API uses inches (handlers convert).
 - `create_component`:
   - `type`: `cube | cylinder | cone | sphere`;
-  - `position` — **min corner** [x, y, z], не центр;
-  - `cube`: `dimensions=[sx, sy, sz]`, каждое `>= 0.1`;
-  - `cylinder`: `[diameter, 0, height]`, `>= 1.0` (dims[1] игнорируется);
+  - `position`: **min corner** `[x, y, z]`, not the center;
+  - `cube`: `dimensions=[sx, sy, sz]`, each `>= 0.1`;
+  - `cylinder`: `[diameter, 0, height]`, `>= 1.0` (`dims[1]` ignored);
   - `cone`: `[diameter, 0, height]`, `>= 1.0`;
-  - `sphere`: `[diameter, 0, 0]`, диаметр `>= 1.0`;
-  - `segments` 3..128; `name` — имя группы.
-- `transform_entities`: `ids` (строки id или `{"$ref":"name.id"}`), плюс хотя бы одно из `move` (мм), `rotation` (градусы), `scale` (без нулей), `mirror`.
-  - Порядок поворотов: `R = Rz(rz) · Ry(ry) · Rx(rx)` вокруг центра общего bbox.
-  - Балка вдоль локальной X из p1 в p2: `ry = asin(-dz/L)`, `rz = atan2(dy, dx)`, поворот вокруг середины.
-  - Ориентированный бокс: создать `cube` с центром в нужной точке и повернуть `rotation [0,0,rz]`.
-- `ellipse` из цилиндра: `create_component cylinder` диаметром `2a`, затем `transform_entities scale [1, b/a, 1]` (масштаб вокруг центра bbox).
+  - `sphere`: `[diameter, 0, 0]`, diameter `>= 1.0`;
+  - `segments` 3..128; `name` — group name.
+- `transform_entities`: `ids` (string ids or `{"$ref":"name.id"}`), plus at least one of `move` (mm), `rotation` (degrees), `scale` (no zeros), `mirror`.
+  - Rotation order: `R = Rz(rz) · Ry(ry) · Rx(rx)` around the combined bbox center.
+  - Beam along local X from p1 to p2: `ry = asin(-dz/L)`, `rz = atan2(dy, dx)`, rotate around the midpoint.
+  - Oriented box: create a `cube` centered at the target point and rotate with `rotation [0, 0, rz]`.
+- Ellipse from a cylinder: `create_component cylinder` with diameter `2a`, then `transform_entities scale [1, b/a, 1]` (scale around bbox center).
 
-### Batch и ссылки
+### Batch and references
 
-- `batch {calls:[{tool, arguments, as?}, ...]}` — одна undo-операция, всё-или-ничего.
-- `as` даёт имя результату; ссылка `{"$ref":"name.id"}` или `${name.field}` работает в аргументах последующих вызовов того же batch.
-- Вложенные `undo/redo/batch` запрещены.
-- Рекомендуемый размер пакета: ~140 записей (create+transform считаются двумя).
+- `batch {calls:[{tool, arguments, as?}, ...]}` — one undo operation, all-or-nothing.
+- `as` names a result; `{"$ref":"name.id"}` or `${name.field}` works in arguments of later calls in the same batch.
+- Nested `undo`/`redo`/`batch` are refused.
+- Recommended batch size: ~140 entries (`create` + `transform` counts as two).
 
-### Материалы, слои, камера
+### Materials, layers, camera
 
-- `create_material {name, color:"#rrggbb", alpha?, metallic?, roughness?}` — повторное имя с тем же именем отклоняется.
-- `set_material {id, material}` — группа/компонент/грань/ребро; имя материала или цвет.
-- Слои/теги: одиночное или небольшое назначение — `set_entity_layer {id, layer}` (M6, один undo-шаг), плюс `rename_layer`, `delete_layer`, `set_layer_color`, `set_layer_visible`.
-- Массовое назначение слоёв в бенчмарке — `assign_layers_by_prefix` в `scripts/mcp_bench_common.py`: один `eval_ruby` по префиксу имени группы `<Layer>__<tag>__<номер>` (проверено на gazebo: 5208/5208, `missing=[]`). Это ускоряющий обходной путь для генератора, а не общий MCP-контракт; для обычной работы использовать `set_entity_layer`.
-- `get_viewport_screenshot` / `eval_ruby` + `active_view.write_image(filename:, width:, height:, antialias:)` — PNG; для `eval_ruby` возвращать `.to_json`.
-- Камера: `Sketchup::Camera.new(eye, target, up)`, `perspective=true`, `fov=35`; `eye = center + dir_normalized * diag * factor`.
+- `create_material {name, color:"#rrggbb", alpha?, metallic?, roughness?}` — reusing an existing name is refused.
+- `set_material {id, material}` — group/component/face/edge; material name or color.
+- Layers/tags: single or small assignment via `set_entity_layer {id, layer}` (M6, one undo step), plus `rename_layer`, `delete_layer`, `set_layer_color`, `set_layer_visible`.
+- Mass layer assignment in benchmarks: `assign_layers_by_prefix` in `scripts/mcp_bench_common.py` — one `eval_ruby` by group-name prefix `<Layer>__<tag>__<number>` (verified on gazebo: 5208/5208, `missing=[]`). This is a benchmark-only shortcut, not the general MCP contract; use `set_entity_layer` for normal work.
+- `get_viewport_screenshot` / `eval_ruby` + `active_view.write_image(filename:, width:, height:, antialias:)` — PNG; for `eval_ruby` return `.to_json`.
+- Camera: `Sketchup::Camera.new(eye, target, up)`, `perspective=true`, `fov=35`; `eye = center + dir_normalized * diag * factor`.
 
-### Lifecycle через `eval_ruby` (вне времени геометрии)
+### Lifecycle via eval_ruby (outside geometry timing)
 
-- Новая пустая модель: `Sketchup.file_new`; затем очистить шаблон:
-  `m=Sketchup.active_model; m.start_operation("Clear template", true); m.entities.clear!; m.commit_operation`.
-  Перед `file_new` активная модель должна быть сохранена (`modified? == false`), иначе возможен диалог сохранения и зависание автоматизации; при необходимости сохрани её в scratch-файл.
-- Сохранение: `m.save("C:/path/file.skp")` возвращает `true/false`; после успеха `modified? == false`. **Всегда проверяй `ok == true` и совпадение `m.path` с целевым путём** — при попытке перезаписать `.skp`, открытый в другой вкладке, `save` вернёт `false` и путь может уйти в `Documents`.
-- Рабочий каталог для `.skp` и PNG лучше ASCII (`C:/skwork/...`), затем копировать в репозиторий.
-- `eval_ruby` возвращает `.to_s` последнего выражения; `puts` не перехватывается.
+- New empty model: `Sketchup.file_new`; then clear the template: `m=Sketchup.active_model; m.start_operation("Clear template", true); m.entities.clear!; m.commit_operation`. Before `file_new` the active model must be saved (`modified? == false`), otherwise a save dialog may block automation; save it to a scratch file if needed.
+- Saving: `m.save("C:/path/file.skp")` returns `true/false`; after success `modified? == false`. **Always check `ok == true` and that `m.path` matches the target path** — trying to overwrite a `.skp` already open in another SketchUp tab returns `false` and the path may fall back to `Documents`.
+- Use an ASCII working directory for `.skp` and PNG (`C:/skwork/...`), then copy into the repository.
+- `eval_ruby` returns `.to_s` of the last expression; `puts` is not captured.
 
-### Инварианты для бенчмарков
+### Benchmark invariants
 
-- Геометрия — только MCP-инструменты; `eval_ruby` — только новая модель/сохранение/камера.
-- Перед живым запуском: `--dry-run` должен вернуть `ok: true`; затем один smoke-batch (create → rotate → get → delete) в пустой модели, потом полный прогон.
-- В отчёте разделять: время геометрии, время сглаживания/материалов/текстур, lifecycle/save/screenshot.
-- Известные особенности: у наклонных балок скошенные торцы, поэтому bbox может немного выходить ниже z=0; `eval_ruby`-код работает в дюймах, если использовать геометрию напрямую.
+- Geometry only through MCP tools; `eval_ruby` only for new model/save/camera.
+- Before a live run: `--dry-run` must return `ok: true`; then one smoke batch (`create -> rotate -> get -> delete`) in an empty model, then the full run.
+- Report separately: geometry time, smoothing/materials/textures time, lifecycle/save/screenshot time.
+- Known details: oblique-cut beams can have bbox slightly below z=0; direct `eval_ruby` geometry works in inches unless converted.
 
-### Как не переделывать: общие правила проверки результата
+### How not to redo work: general verification rules
 
-Основано на разборе переделок при сборке Тадж-Махала (2026-12-31): сначала не было сглаживания сфер, затем повторный запуск не смог перезаписать `.skp`, открытые в старых вкладках.
+Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed first, then a rerun could not overwrite `.skp` files open in old tabs.
 
-1. **Сначала минимальный вертикальный срез, потом массовая сборка.** Для новых визуальных или lifecycle-особенностей (сферы, текстуры, сглаживание, сохранение) проверь один представительный объект или один уровень (обычно `low`), открой PNG и убедись в результате. Только после визуальной приёмки запускай `medium`/`high`. `--dry-run` проверяет только структуру (типы, размеры, `$ref`), но не визуал, не сохранение и не диалоги SketchUp.
-2. **Криволинейные примитивы (`sphere`, `cylinder`, `cone`) сглаживай сразу.** Плотная сетка рёбер UV-сферы/цилиндра выглядит как чёрная сетка. После создания группы применяй `soften_smooth {id, angle_deg: 35–45, soft: true, smooth: true}` (или помечай часть `smooth: true` в общем раннере) до скриншота; проверяй на одном шаре.
-3. **Новый запуск — новый каталог.** Не сохраняй `.skp` поверх путей, уже открытых в других вкладках SketchUp: `model.save(path)` вернёт `false`, а `path`/`title` могут уйти в `Documents`. Используй `C:/skwork/<task>-<run-id>/` (или timestamp), либо закрывай/сохраняй старую вкладку перед повторным запуском; финальные файлы копируй в репозиторий после успешного сохранения.
-4. **Проверяй postconditions сохранения и не считай `errors: []` успехом.** После `m.save(path)` проверь `ok == true`, `model.path` совпадает с целевым, `modified? == false`, файл существует и имеет ненулевой размер. При `ok == false` немедленно останавливай прогон с ошибкой; отдельно проверяй `entities`, `parts_created == parts_planned` и наличие PNG.
-5. **Материалы и текстуры — сначала на одном объекте.** До массового `set_texture` убедись, что файл текстуры существует (ASCII-путь), материал создаётся, и посмотри результат; в отчёте считай текстуры/сглаживание/материалы отдельными фазами.
-6. **После любого изменения визуальных свойств пересобирай в чистый каталог и проверяй PNG.** Не полагайся на старый `.skp`/PNG: проверяй `save.ok`, время изменения и сам снимок.
-7. **Порядок приёмки:** `--dry-run` → smoke (create/rotate/delete) → один уровень + PNG → визуальная проверка → все уровни → `preflight.py`/тесты → отчёт. Ошибки и переделки фиксируй в отчёте честно: что сломалось, почему, какой финальный запуск успешен.
+1. **Minimal vertical slice first, then bulk build.** For new visual or lifecycle behavior (spheres, textures, smoothing, saving), test one representative object or one level (usually `low`), open the PNG and verify visually. Only then run `medium`/`high`. `--dry-run` checks structure (types, sizes, `$ref`) but not visuals, saving, or SketchUp dialogs.
+2. **Smooth curved primitives (`sphere`, `cylinder`, `cone`) immediately.** Dense UV-sphere/cylinder wireframes look like a black mesh. After creating a group apply `soften_smooth {id, angle_deg: 35-45, soft: true, smooth: true}` (or mark smooth during creation) before the screenshot; verify on one sphere.
+3. **New run — new directory.** Do not overwrite `.skp` files open in other SketchUp tabs: `model.save(path)` returns `false`, and `path`/`title` may fall back to `Documents`. Use `C:/skwork/<task>-<run-id>/` (or a timestamp), or close/save the old tab before rerunning; copy final files into the repository after a successful save.
+4. **Check save postconditions; do not treat `errors: []` as success.** After `m.save(path)` verify `ok == true`, `model.path` matches the target, `modified? == false`, the file exists and has non-zero size. On `ok == false` stop the run immediately with an error; also check `entities`, `parts_created == parts_planned`, and PNG presence.
+5. **Materials and textures first on one object.** Before bulk `set_texture`, ensure the texture file exists (ASCII path), the material is created, and inspect the result; report textures/smoothing/materials as separate phases.
+6. **After any visual change rebuild in a clean directory and verify the PNG.** Do not rely on old `.skp`/PNG; verify `save.ok`, file modification time, and the screenshot itself.
+7. **Acceptance order:** `--dry-run` -> smoke (create/rotate/delete) -> one level + PNG -> visual verification -> all levels -> `preflight.py`/tests -> report. Record failures and rework honestly: what broke, why, and which final run succeeded.
 
 ## Project map and workflow
 
-Версия **0.11.0**. Форк `MagixNvrsk/sketchup-mcp2`: MCP-сервер (Python) + расширение SketchUp (Ruby).
+Version **0.11.0**. Fork `MagixNvrsk/sketchup-mcp2`: MCP server (Python) + SketchUp extension (Ruby).
 
-### Быстрая навигация
+### Quick navigation
 
-- **Python MCP-сервер:** `src/sketchup_mcp/`
-  - `tools.py` — MCP-обёртки, схемы аргументов, валидация;
+- **Python MCP server:** `src/sketchup_mcp/`
+  - `tools.py` — MCP wrappers, argument schemas, validation;
   - `connection.py` — TCP JSON-RPC, handshake/auth; `auth.py`, `config.py`, `compat.py`, `errors.py`;
-  - `server.py`, `app.py`, `prompts.py`, `annotations.py` (`WIRE_NAMES`, `TOOL_ANNOTATIONS`).
-- **Ruby-расширение:** `mcp_for_sketchup/mcp_for_sketchup/`
-  - `main.rb` — загрузка модулей и меню;
-  - `handlers/` — `dispatch.rb`, `geometry.rb`, `operations.rb`, `model.rb`, `materials.rb`, `view.rb`, `eval.rb`, `system.rb`, `joints.rb`, `export.rb`;
+  - `server.py`, `app.py`, `prompts.py`, `strategy_prompt.py`, `annotations.py` (`WIRE_NAMES`, `TOOL_ANNOTATIONS`).
+- **Ruby extension:** `mcp_for_sketchup/mcp_for_sketchup/`
+  - `main.rb` — module loading and menu;
+  - `handlers/` — `dispatch.rb`, `geometry.rb`, `operations.rb`, `model.rb`, `materials.rb`, `view.rb`, `eval.rb`, `system.rb`, `joints.rb`, `export.rb`, `files.rb`, `scene.rb`, `m6.rb`;
   - `core/` — `server.rb`, `config.rb`, `compat.rb`, `application.rb`, `auth.rb`, `logger.rb`;
   - `helpers/`, `ui/`.
-- **Сборка/версия:** `VERSION`, `Rakefile`, `mcp_for_sketchup/package.rb`, `mcp_for_sketchup/mcp_for_sketchup.rb`.
-- **Тесты:** `tests/` (Python, pytest), `test/test_*.rb` + `test/run_all.rb` (Ruby).
-- **Документация:** `AGENTS.md` (вход для ИИ), `docs/knowledge-base.md` (каноническая база знаний), `docs/roadmap.md`, `docs/mcp-extension-cheatsheet.md`, `docs/sketchup-ruby-cookbook.md`, `docs/live-testing.md`, `docs/troubleshooting.md`, `docs/test-results-2026-12-31.md`, отчёты бенчмарков.
-- **Скрипты:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/mcp_common.py`, `scripts/mcp_bench_common.py`, `scripts/bench_scene.py`, `scripts/bench_landmark.py`, `scripts/bench_colosseum.py`.
-- **Бенчмарки/артефакты:** `benchmarks/eiffel/`, `benchmarks/colosseum/`.
-- **Плейбуки:** `docs/playbooks/`.
+- **Build/version:** `VERSION`, `Rakefile`, `mcp_for_sketchup/package.rb`, `mcp_for_sketchup/mcp_for_sketchup.rb`.
+- **Tests:** `tests/` (Python, pytest), `test/test_*.rb` + `test/run_all.rb` (Ruby).
+- **Documentation:** `AGENTS.md` (AI entry point), `docs/knowledge-base.md` (this canonical base), `docs/roadmap.md`, `docs/release.md`, `docs/test-results-2026-12-31.md`, benchmark reports; old docs are thin pointers to this base.
+- **Scripts:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/knowledge_sync.py`, `scripts/mcp_common.py`, `scripts/mcp_bench_common.py`, `scripts/bench_scene.py`, `scripts/bench_landmark.py`, `scripts/bench_colosseum.py`.
+- **Benchmarks/artifacts:** `benchmarks/eiffel/`, `benchmarks/colosseum/`.
+- **Playbooks:** see **Playbooks** below (old files are thin pointers).
 
-### Основные команды
+### Core commands
 
-Из корня репозитория (PowerShell):
+From the repository root (PowerShell):
 
 ```powershell
-# Python-тесты (в этом окружении uv может отсутствовать в PATH)
+# Python tests (uv may not be on PATH in this environment)
 .\.venv\Scripts\python.exe -m pytest tests/ -q
-# или: uv run --no-sync pytest tests/ -q
+# or: uv run --no-sync pytest tests/ -q
 
-# Ruby-тесты
+# Ruby tests
 C:\Ruby34-x64\bin\ruby.exe test/run_all.rb
 
-# Сборка и установка плагина в SketchUp
+# Build and install the plugin into SketchUp
 C:\Ruby34-x64\bin\rake.bat plugin:build plugin:install
-# затем перезапустить SketchUp
+# then restart SketchUp
 
-# Токен и проверка живого моста
+# Token and live bridge check
 $env:SKETCHUP_MCP_TOKEN = (Get-Content "$env:APPDATA\MCPforSketchUp\auth_token" -Raw).Trim()
 .\.venv\Scripts\python.exe scripts\dev_call.py --doctor
 .\.venv\Scripts\python.exe scripts\mcp_probe.py --active-model-only
 
-# Единый префлайт
-.\.venv\Scripts\python.exe scripts\preflight.py          # офлайн: версии, compile, dry-run
+# Unified preflight
+.\.venv\Scripts\python.exe scripts\preflight.py          # offline: versions, knowledge sync, compile, dry-run
 .\.venv\Scripts\python.exe scripts\preflight.py --tests  # + pytest
-.\.venv\Scripts\python.exe scripts\preflight.py --live   # + живой probe
-.\.venv\Scripts\python.exe scripts\preflight.py --full   # всё
+.\.venv\Scripts\python.exe scripts\preflight.py --live   # + live probe
+.\.venv\Scripts\python.exe scripts\preflight.py --full   # everything
 
-# Офлайн-валидация бенчмарка
+# Offline benchmark validation
 .\.venv\Scripts\python.exe scripts\bench_colosseum.py --dry-run
 
-# Живой бенчмарк Колизея
+# Live Colosseum benchmark
 .\.venv\Scripts\python.exe scripts\bench_colosseum.py --levels low,medium,high --smoke `
   --out-dir C:/skwork/colosseum --results C:/skwork/colosseum/results.json `
   --task-start-file C:/skwork/colosseum_task_start.txt
 ```
 
-### Инварианты и известные грабли
+### Invariants and known pitfalls
 
-- **Единицы MCP — мм**, `create_component.position` — min corner; см. `docs/mcp-extension-cheatsheet.md`.
-- **Повороты:** `R = Rz·Ry·Rx` вокруг центра bbox; балка вдоль локальной X: `ry = asin(-dz/L)`, `rz = atan2(dy,dx)`.
-- **Batch:** `as` + `{"$ref":"name.id"}`; один пакет — одна undo-операция, всё-или-ничего; ~140 записей на пакет.
-- **`eval_ruby`** — только lifecycle/камера/диагностика; он исполняется в дюймах, если работать с геометрией напрямую, и не создаёт undo-операцию.
-- **Новая модель:** `Sketchup.file_new`, затем очистить шаблон (`start_operation` + `entities.clear!` + `commit_operation`).
-- **Сохранение:** `m.save("C:/skwork/.../file.skp")`; рабочие `.skp`/PNG — в ASCII-каталоге (`C:/skwork/...`), затем копировать в репозиторий.
-- **Не сохранять пользовательскую модель** без согласования; тестовые модели — отдельные файлы.
-- **Версия** синхронно в `VERSION`, `pyproject.toml`, `src/sketchup_mcp/__init__.py`, loader/`package.rb`; `preflight.py` проверяет это.
-- **Ruby-базовая линия на Windows:** `3 failures, 5 errors, 1 skip` (известные падения); новые падения недопустимы. При проблемах с кириллицей в пути использовать ASCII-копию `C:\skwork\sk_mcp2`.
-- **Токен** не выводить в чат/логи; брать из `%APPDATA%\MCPforSketchUp\auth_token` или `SKETCHUP_MCP_TOKEN`.
+- **MCP units are mm**; `create_component.position` is the min corner; see **Practical MCP cheatsheet**.
+- **Rotations:** `R = Rz·Ry·Rx` around bbox center; beam along local X: `ry = asin(-dz/L)`, `rz = atan2(dy, dx)`.
+- **Batch:** `as` + `{"$ref":"name.id"}`; one batch is one undo step, all-or-nothing; ~140 entries per batch.
+- **`eval_ruby`** — only lifecycle/camera/diagnostics; it works in inches when using geometry directly and does not create an undo operation.
+- **New model:** `Sketchup.file_new`, then clear the template (`start_operation` + `entities.clear!` + `commit_operation`).
+- **Saving:** `m.save("C:/skwork/.../file.skp")`; work `.skp`/PNG files live in an ASCII directory (`C:/skwork/...`), then copy to the repository.
+- **Do not save the user's model** without consent; test models are separate files.
+- **Version** is synchronized in `VERSION`, `pyproject.toml`, `src/sketchup_mcp/__init__.py`, loader/`package.rb`; `preflight.py` checks this.
+- **Ruby baseline on Windows:** `3 failures, 5 errors, 1 skip` as of 2026-12-31 (known baseline); new failures are not acceptable. If Cyrillic paths cause problems, use an ASCII copy `C:\skwork\sk_mcp2`.
+- **Token** must never be printed to chat/logs; take it from `%APPDATA%\MCPforSketchUp\auth_token` or `SKETCHUP_MCP_TOKEN`.
 
-### Рабочий процесс
+### Workflow
 
-1. Прочитать `docs/project-map.md` и релевантный плейбук из `docs/playbooks/`.
-2. Разведка одним пакетом: `git status`, точечный `grep`, `mcp_probe.py` / `preflight.py`, без чтения всех хендлеров подряд.
-3. Сделать минимальный вертикальный срез; сначала офлайн-проверка (`--dry-run`, unit-тесты), затем один живой smoke, затем полный прогон.
-4. После задачи обновить шпаргалку/плейбук/тест и запустить `scripts/preflight.py` (при необходимости `--tests`, `--live`).
-5. Зафиксировать результат в отчёте/README и закоммитить артефакты.
+1. Read `docs/knowledge-base.md` (this canonical base) and the relevant playbook section below.
+2. Reconnaissance in one batch: `git status`, targeted `grep`, `mcp_probe.py` / `preflight.py`; avoid reading all handlers.
+3. Build a minimal vertical slice; start with offline checks (`--dry-run`, unit tests), then one live smoke, then a full run.
+4. After the task, update this knowledge base/tests and run `scripts/preflight.py` (with `--tests`/`--live` as needed).
+5. Record the result in a report/README and commit artifacts.
 
 ## SketchUp Ruby Cookbook (eval_ruby)
 
@@ -483,7 +1246,7 @@ model.layers.map(&:name)
 
 ```ruby
 # All groups on a specific layer
-grps = model.entities.grep(Sketchup::Group).select{|g| g.layer.name == "Стены"}
+grps = model.entities.grep(Sketchup::Group).select{|g| g.layer.name == "Walls"}
 
 # Find by entity ID (model level, not entities level!)
 grp = model.find_entity_by_id(12345)   # correct
@@ -533,7 +1296,7 @@ model.start_operation("Build", true)
 
 grp = make_box(model.entities, 0, 0, 0, 150, 150, 75)   # bottom plate
 grp.name  = "bottom_plate"
-grp.layer = model.layers["Обвязка"]
+grp.layer = model.layers["Mauerlat"]
 
 model.commit_operation
 # grp.entityID is the stable integer ID for future lookups
@@ -561,7 +1324,7 @@ wall_l = 3000.0; wall_d = 150.0; stud_h = 2850.0; plate_h = 75.0; stud_w = 50.0
 
 wall = model.entities.add_group
 wall.name = "wall_section"
-wall.layer = model.layers["Стены"]
+wall.layer = model.layers["Walls"]
 
 make_box(wall.entities, 0, 0, 0,              wall_l, wall_d, plate_h).name = "bottom_plate"
 make_box(wall.entities, 0, 0, plate_h+stud_h, wall_l, wall_d, plate_h).name = "top_plate"
@@ -588,7 +1351,7 @@ wall_l = 3000.0; wall_t = 150.0; wall_h = 3000.0
 op_x = 1000.0; op_w = 1000.0; op_z = 800.0; op_h = 1200.0
 
 grp = model.entities.add_group
-grp.layer = model.layers["Стены"]
+grp.layer = model.layers["Walls"]
 e = grp.entities
 
 # Outer wall face
@@ -613,7 +1376,7 @@ model.commit_operation
 # Verify: outer face should have face.loops.count == 2
 ```
 
-### Gable roof (двускатная)
+### Gable roof
 
 ```ruby
 MM = 25.4
@@ -621,7 +1384,7 @@ bld_w = 4000.0; bld_l = 6000.0; ridge_h = 1500.0; z0 = 3000.0
 
 model.start_operation("Gable roof", true)
 grp = model.entities.add_group
-grp.layer = model.layers["Кровля"]
+grp.layer = model.layers["Roof"]
 e = grp.entities
 
 # Left slope
@@ -645,7 +1408,7 @@ e.add_face([0,            bld_l/MM, z0/MM], [(bld_w/2)/MM, bld_l/MM, (z0+ridge_h
 model.commit_operation
 ```
 
-### Hip roof (вальмовая)
+### Hip roof
 
 ```ruby
 MM = 25.4
@@ -657,7 +1420,7 @@ ry   = bld_l / 2.0; rz   = z0 + ridge_h
 
 model.start_operation("Hip roof", true)
 grp = model.entities.add_group
-grp.layer = model.layers["Кровля"]
+grp.layer = model.layers["Roof"]
 e = grp.entities
 
 e.add_face([0,       0,        z0/MM], [bld_w/MM,  0,       z0/MM], [re_x/MM, ry/MM, rz/MM], [rs_x/MM, ry/MM, rz/MM])  # front
@@ -703,7 +1466,7 @@ angle     = Math.atan2(ridge_h, bld_w / 2)   # radians
 
 model.start_operation("Rafter", true)
 grp = model.entities.add_group
-grp.layer = model.layers["Стропила"]
+grp.layer = model.layers["Rafters"]
 e = grp.entities
 face = e.add_face(
   [0,            0,            0],
@@ -729,7 +1492,7 @@ span = 6000.0; width = 4000.0; joist_w = 50.0; joist_h = 200.0; step = 600.0
 
 model.start_operation("Floor joists", true)
 parent = model.entities.add_group
-parent.layer = model.layers["Лаги пола"]
+parent.layer = model.layers["FloorJoists"]
 
 y = 0.0; i = 0
 while y <= width
@@ -748,7 +1511,7 @@ bld_w = 6000.0; bld_l = 4000.0; beam_w = 150.0; beam_h = 100.0; z0 = 3000.0
 
 model.start_operation("Mauerlat", true)
 grp = model.entities.add_group
-grp.layer = model.layers["Обвязка"]
+grp.layer = model.layers["Mauerlat"]
 e = grp.entities
 
 path = e.add_edges(
@@ -827,8 +1590,8 @@ grp.material = nil   # remove
 
 ```ruby
 model.layers.add("NewLayer")             # create
-model.layers["Кровля"].visible = false   # hide
-grp.layer = model.layers["Стены"]        # assign group to layer
+model.layers["Roof"].visible = false   # hide
+grp.layer = model.layers["Walls"]        # assign group to layer
 model.layers.purge_unused                # clean up after erasing objects
 ```
 
@@ -1124,106 +1887,103 @@ The `uvx sketchup-mcp2` setup from the README isn't affected — `uvx` already k
 
 ## Playbooks
 
-### Индекс плейбуков
+### Playbook index
 
-Короткие сценарии для типовых работ. Перед началом — `docs/project-map.md` и `docs/mcp-extension-cheatsheet.md`.
+Short scenarios for common work. Before starting — `docs/knowledge-base.md` (canonical base).
 
-- [Новый или изменённый MCP-инструмент](playbooks/new-mcp-tool.md)
-- [Правка геометрии/операции SketchUp](playbooks/geometry-operation.md)
-- [Бенчмарк или исследование в живом SketchUp](playbooks/benchmark-research.md)
-- [Отчёт и публикация результата](playbooks/report-document.md)
+- **New or changed MCP tool** — see below.
+- **Geometry / SketchUp operation fix** — see below.
+- **Benchmark or research in live SketchUp** — see below.
+- **Report and publication** — see below.
 
-Общий принцип: сначала минимальный вертикальный срез и офлайн-проверка, потом один живой smoke, затем полный прогон и отчёт.
+Common principle: first a minimal vertical slice and offline check, then one live smoke, then the full run and report.
 
-### Плейбук: бенчмарк или исследование в живом SketchUp
+### Playbook: new or changed MCP tool
 
-1. **Зафиксировать старт.** Записать время начала задачи (например, в `C:/skwork/<name>_task_start.txt`); в отчёт войдёт время от старта до запуска скрипта в SketchUp.
-2. **Выбрать масштаб.** Объект, уровни детализации (low/medium/high), единицы (мм), ориентир габаритов, материалы, состав фаз (ноги/арки/трибуны/...).
-3. **Использовать общие модули.**
-   - `scripts/mcp_common.py` — соединение, таймированные вызовы, валидация batch, новая модель, сохранение, камера, smoke;
-   - `scripts/mcp_bench_common.py` — части геометрии (`beam_part`, `oriented_box_part`, цилиндры/конусы, эллипсы), `plan_dry_run`, `build_scene_level`.
-   - Не копировать `Bench`, подключение и lifecycle в новый скрипт.
-4. **Офлайн-валидация.** Новый скрипт должен поддерживать `--dry-run`: проверить типы, размеры, `$ref`, количество батчей и оценить bbox без SketchUp. Без `ok: true` живой запуск не делать.
-5. **Smoke.** Запустить `--smoke` или один batch create → rotate → delete в новой пустой модели; убедиться, что `entities_after = 0`.
-6. **Живой прогон.** Одно постоянное соединение; каждая версия — в новой пустой модели, отдельный `.skp` и PNG в ASCII-каталоге (`C:/skwork/...`); время геометрии и материалов считать раздельно, lifecycle/save/screenshot в время геометрии не включать.
-7. **Проверка.** Сверить `parts_created == parts_planned`, `entity_count`, bbox, отсутствие ошибок, визуально проверить PNG. При необходимости повторить только проблемный уровень.
-8. **Публикация.** Скопировать `.skp`, `.png`, `results.json` в `benchmarks/<name>/`, написать отчёт в `docs/<name>-benchmark-<date>.md` по плейбуку отчёта; закоммитить и запушить.
-
-### Плейбук: правка геометрии или операции SketchUp
-
-1. **Определить инвариант.** Что именно должно измениться: геометрия, bbox, рёбра, материалы, статистика операции или поведение при отказе. Проверить соответствующий хендлер (`handlers/geometry.rb`, `operations.rb`, `materials.rb`) точечным поиском.
-2. **Посчитать офлайн.** Размеры/координаты в мм перевести в дюймы для Ruby API при необходимости; проверить математику на Python или небольшом Ruby-тесте. Учесть, что `create_component.position` — min corner, а не центр.
-3. **Подготовить тесты.**
-   - Ruby-тест на успешный случай, граничный случай и ошибку;
-   - Python-тест, если меняется MCP-обёртка или контракт.
-4. **Smoke в изолированной модели.** Не работать в пользовательской модели: через `eval_ruby` создать новую `Sketchup.file_new`, очистить шаблон, построить минимальный объект, выполнить операцию, проверить `get_component_info`/bbox/`list_entities`; при необходимости вернуть `undo`.
-5. **Полный сценарий.** Если нужен сложный объект — собрать его через `mcp_common.py`/`mcp_bench_common.py`, предварительно прогнав `--dry-run`. Сохранять только в ASCII-рабочий каталог (`C:/skwork/...`) и при необходимости делать скриншот через `render_png`.
-6. **QA.** Python- и Ruby-тесты; после правки Ruby — собрать/установить `.rbz` и перезапустить SketchUp, затем `scripts/mcp_probe.py`.
-7. **Отчёт.** Зафиксировать, что проверено, какие ограничения остались; приложить пути к скриншотам/файлам. Удалять/сохранять тестовые объекты только по согласованию.
-
-### Плейбук: новый или изменённый MCP-инструмент
-
-1. **Разведка одним пакетом.** `git status`, найти аналогичный инструмент в `src/sketchup_mcp/tools.py` и его Ruby-обработчик в `mcp_for_sketchup/mcp_for_sketchup/handlers/`; проверить `handlers/dispatch.rb` (имя wire-инструмента и `ALLOWED_ARGS`).
-2. **Контракт.** Определить имя MCP-обёртки (`tools.py`), wire-имя, аргументы, единицы (мм наружу, внутри Ruby дюймы), коды ошибок (`-32602` — неверные параметры) и возвращаемую структуру.
-3. **Минимальный срез.** Реализовать сначала основной успешный путь, затем отказы и граничные случаи. Не менять несвязанные хендлеры.
-4. **Тесты.**
-   - Python: `tests/test_*` на схему/валидацию аргументов обёртки.
-   - Ruby: `test/test_*.rb` на логику хендлера (включая ошибки и откат операции).
-   - Для контрактных изменений — проверить `test/test_dispatch_strict_args.rb` и wire-тесты.
+1. **Reconnaissance in one batch.** `git status`; find an analogous tool in `src/sketchup_mcp/tools.py` and its Ruby handler in `mcp_for_sketchup/mcp_for_sketchup/handlers/`; check `handlers/dispatch.rb` (wire name and `ALLOWED_ARGS`).
+2. **Contract.** Define the MCP wrapper name (`tools.py`), wire name, arguments, units (mm outside, inches inside Ruby), error codes (`-32602` for invalid arguments), and return structure.
+3. **Minimal slice.** Implement the main success path first, then refusals and edge cases. Do not change unrelated handlers.
+4. **Tests.**
+   - Python: `tests/test_*` for schema/validation of the wrapper.
+   - Ruby: `test/test_*.rb` for handler logic (including errors and operation rollback).
+   - For contract changes, verify `test/test_dispatch_strict_args.rb` and wire tests.
 5. **QA.**
    - `.venv\Scripts\python.exe scripts\preflight.py --tests`
-   - Ruby: `C:\Ruby34-x64\bin\ruby.exe test/run_all.rb` — допустима только известная база `4 failures, 4 errors, 1 skips` на Windows; новых падений быть не должно.
-   - Если менялся Ruby-плагин: `rake plugin:build plugin:install` и перезапуск SketchUp.
-6. **Живой smoke.** `scripts\dev_call.py --doctor`, затем один вызов нового/изменённого инструмента на тестовой модели; проверить результат и откат/ошибку.
-7. **Документация.** При изменении контракта обновить `docs/mcp-extension-cheatsheet.md` или профильную документацию; при необходимости — `CHANGELOG.md`.
-8. **Коммит.** Только после зелёных проверок; запушить в `master` согласно правилам проекта.
+   - Ruby: `C:\Ruby34-x64\bin\ruby.exe test/run_all.rb` — Windows baseline `3 failures, 5 errors, 1 skip` as of 2026-12-31; no new failures.
+   - If the Ruby plugin changed: `rake plugin:build plugin:install` and restart SketchUp.
+6. **Live smoke.** `scripts\dev_call.py --doctor`, then one call of the new/changed tool on a test model; check result and rollback/error.
+7. **Documentation.** On contract changes update `docs/knowledge-base.md` (and `docs/m7-full-checklist.md` when acceptance coverage changes); update `CHANGELOG.md` if needed.
+8. **Commit.** Only after green checks; push to `master` according to project rules.
 
-### Плейбук: отчёт и публикация результата
+### Playbook: geometry or SketchUp operation fix
 
-### Структура отчёта
+1. **Define the invariant.** What exactly must change: geometry, bbox, edges, materials, operation statistics, or refusal behavior. Find the corresponding handler (`handlers/geometry.rb`, `operations.rb`, `materials.rb`) with a targeted search.
+2. **Offline math.** Convert dimensions/coordinates from mm to inches for Ruby API when needed; verify math in Python or a small Ruby test. Remember `create_component.position` is the min corner, not the center.
+3. **Prepare tests.**
+   - Ruby test for success, boundary case, and error;
+   - Python test if the MCP wrapper or contract changes.
+4. **Smoke in an isolated model.** Do not work in the user's model: through `eval_ruby` create a new `Sketchup.file_new`, clear the template, build a minimal object, run the operation, verify `get_component_info`/bbox/`list_entities`; call `undo` if needed.
+5. **Full scenario.** If a complex object is needed, build it via `mcp_common.py`/`mcp_bench_common.py`, after `--dry-run`. Save only in an ASCII working directory (`C:/skwork/...`) and take a screenshot via `render_png` when needed.
+6. **QA.** Python and Ruby tests; after Ruby changes build/install `.rbz` and restart SketchUp, then `scripts/mcp_probe.py`.
+7. **Report.** Record what was verified and what limitations remain; attach screenshot/file paths. Remove/save test objects only with consent.
 
-1. **Заголовок и дата**, объект/задача, версия плагина и SketchUp, ОС, единицы и масштаб.
-2. **Цель и границы** — что именно проверялось и что не входило.
-3. **Время** — если есть замер подготовки: старт задачи, запуск скрипта, готовность, длительность этапов.
-4. **Методика** — какие инструменты использовались, что таймилось отдельно, что исключено (например, `eval_ruby` lifecycle).
-5. **Результаты** — сводная таблица, таблица фаз, проверки (dry-run, smoke, entity_count, bbox, ошибки).
-6. **Ограничения и примечания** — известные особенности, незакрытые вопросы.
-7. **Изображения** — встроенные PNG из `benchmarks/<name>/` с относительными ссылками.
-8. **Файлы** — ссылки на `.skp`, PNG, `results.json` и скрипты.
+### Playbook: benchmark or research in live SketchUp
 
-### Чек-лист перед финалом
+1. **Record start.** Write the task start time (e.g. `C:/skwork/<name>_task_start.txt`); the report includes time from start until the script runs in SketchUp.
+2. **Choose scale.** Object, detail levels (`low/medium/high`), units (mm), approximate dimensions, materials, part list (legs/arches/trusses/...).
+3. **Use shared modules.** `scripts/mcp_common.py` — connection, timed calls, batch validation, new model, saving, camera, smoke; `scripts/mcp_bench_common.py` — geometry parts (`beam_part`, `oriented_box_part`, cylinders/cones, ellipses), `plan_dry_run`, `build_scene_level`. Do not copy `Bench`, connection, or lifecycle into a new script.
+4. **Offline validation.** New script must support `--dry-run`: check types, sizes, `$ref`, batch counts, and estimate bbox without SketchUp. Do not run live without `ok: true`.
+5. **Smoke.** Run `--smoke` or one batch `create -> rotate -> delete` in a new empty model; ensure `entities_after = 0`.
+6. **Live run.** One persistent connection; each version in a new empty model, separate `.skp` and PNG in an ASCII directory (`C:/skwork/...`); time geometry and materials separately; exclude lifecycle/save/screenshot from geometry time.
+7. **Verify.** Check `parts_created == parts_planned`, `entity_count`, bbox, no errors, inspect PNG visually. Rerun only the failing level if needed.
+8. **Publish.** Copy `.skp`, `.png`, `results.json` into `benchmarks/<name>/`, write report in `docs/<name>-benchmark-<date>.md` per the report playbook; commit and push.
 
-- [ ] Все упомянутые файлы реально существуют в репозитории и имеют актуальные размеры.
-- [ ] Ссылки в Markdown ведут на существующие пути; изображения открываются.
-- [ ] Нет токенов, паролей и приватных ключей в тексте и логах.
-- [ ] `scripts/preflight.py` (при необходимости `--tests`/`--live`) прошёл.
-- [ ] Для изменений плагина выполнены сборка/установка и проверка `--doctor`, если это требовалось.
-- [ ] Коммит с осмысленным сообщением; при публикации — `git status --short --branch` и `git log -2` подтверждают push.
-- [ ] В финальном ответе — короткие итоги, абсолютные/репозиторные пути и реальные ограничения.
+### Playbook: report and publication
+
+#### Report structure
+
+1. **Title and date**, object/task, plugin version and SketchUp version, OS, units and scale.
+2. **Goal and scope** — what was checked and what was not included.
+3. **Timing** — if preparation was measured: task start, script launch, ready, phase durations.
+4. **Method** — which tools were used, what was timed separately, what was excluded (e.g. `eval_ruby` lifecycle).
+5. **Results** — summary table, phase table, checks (`dry-run`, smoke, `entity_count`, bbox, errors).
+6. **Limitations and notes** — known specifics, open questions.
+7. **Images** — embedded PNGs from `benchmarks/<name>/` with relative links.
+8. **Files** — links to `.skp`, PNG, `results.json`, and scripts.
+
+#### Pre-final checklist
+
+- [ ] All referenced files exist in the repository with actual sizes.
+- [ ] Markdown links resolve; images open.
+- [ ] No tokens, passwords, or private keys in text or logs.
+- [ ] `scripts/preflight.py` (with `--tests`/`--live` if needed) passed.
+- [ ] For plugin changes, build/install and `--doctor` check were done if required.
+- [ ] Commit has a meaningful message; for publication `git status --short --branch` and `git log -2` confirm the push.
+- [ ] Final reply contains short results, absolute/repository paths, and real limitations.
 
 ## Performance and call budget
 
-- **Одно постоянное соединение на прогон:** `get_connection()` / `close_connection()`; не пересоздавать процесс/соединение на каждый вызов. Сервер отвечает по таймеру с шагом 0.1 с, поэтому лишние handshake-циклы заметны.
-- **Один сводный probe вместо серии:** `scripts/mcp_probe.py` (один `eval_ruby`) для модели/API; короткий smoke-before-full на 1–2 вызова.
-- **`batch` для нескольких мутаций:** одна RPC-операция и один undo-шаг, всё-или-ничего; `as` + `{"$ref":"name.id"}` / `${name.field}` работают внутри batch. Держи разумный размер пакета (~140 записей).
-- **Лимиты дорогих вызовов:** `get_viewport_screenshot` — только по необходимости (для промежуточных проверок `max_size` 800–1200); `zoom_extents` — только когда нужно перекадрировать; `get_model_info` — в конце этапа; для рёбер использовать существующий `edge_indices`, а не перебирать все.
-- **Контроль регрессий скорости:** периодически замерять 100 `get_model_info` на одном соединении (среднее), 20 `create_component` одним batch против 20 отдельных вызовов и полный эталонный сценарий; сравнивать с предыдущим замером.
-
+- **One persistent connection per run:** `get_connection()` / `close_connection()`; do not recreate the process/connection on every call. The Ruby server ticks on a 0.1 s timer, so extra handshake cycles are noticeable.
+- **One summary probe instead of a series:** `scripts/mcp_probe.py` (one `eval_ruby`) for model/API facts; a short smoke check (1-2 calls) before the full run.
+- **`batch` for multiple mutations:** one RPC call and one undo step, all-or-nothing; `as` + `{"$ref":"name.id"}` / `${name.field}` work inside the same batch. Keep batches reasonable (~140 entries).
+- **Limit expensive calls:** `get_viewport_screenshot` only when needed (intermediate checks: `max_size` 800-1200); `zoom_extents` only when reframing is really needed; `get_model_info` at the end of a stage; use existing `edge_indices` instead of scanning all edges.
+- **Speed regression control:** periodically measure 100 `get_model_info` calls on one connection (average), 20 `create_component` calls in one batch vs 20 separate calls, and the full reference scenario; compare with the previous measurement.
 
 ## Knowledge base maintenance and sync
 
-- **Единственный источник истины:** этот файл. Старые справочники (`project-map.md`, `mcp-extension-cheatsheet.md`, `sketchup-ruby-cookbook.md`, `live-testing.md`, `troubleshooting.md`, `playbooks/*.md`) оставлены тонкими указателями на соответствующие разделы; не дублируй в них знания.
-- **MCP prompt `sketchup_modeling_strategy`** генерируется из секции с маркерами `<!-- BEGIN PROMPT:sketchup_modeling_strategy -->` / `<!-- END PROMPT:sketchup_modeling_strategy -->` в этом файле:
-  - `python scripts/knowledge_sync.py --write` — обновить `src/sketchup_mcp/strategy_prompt.py`;
-  - `python scripts/knowledge_sync.py --check` — проверить синхронизацию, версию, каталог инструментов и ссылки;
-  - проверка также входит в `scripts/preflight.py` и `pytest`.
-- **При изменении API/версии:** обновить разделы базы, сгенерировать prompt, обновить тесты и выполнить `scripts/preflight.py --tests`.
-- **История и отчёты** (`roadmap.md`, `bugs.md`, `test-results-*.md`, бенчмарки) остаются вне ядра базы как архив; актуальные правила живут здесь.
-
+- **Single source of truth:** this file. Old reference docs are thin pointers to the corresponding sections here; do not duplicate knowledge there.
+- **MCP prompt `sketchup_modeling_strategy`** is generated from the section with markers `<!-- BEGIN PROMPT:sketchup_modeling_strategy -->` / `<!-- END PROMPT:sketchup_modeling_strategy -->` in this file:
+  - `python scripts/knowledge_sync.py --write` — update `src/sketchup_mcp/strategy_prompt.py` and the generated tool reference;
+  - `python scripts/knowledge_sync.py --check` — verify prompt sync, tool reference, version, tool catalog, English-only language and links;
+  - the check is also part of `scripts/preflight.py` and `pytest`.
+- **Tool reference** is generated from `src/sketchup_mcp/tools.py`, `src/sketchup_mcp/annotations.py::TOOL_ANNOTATIONS`, and live status from `docs/m7-full-checklist.md`; never edit the generated section by hand.
+- **Language:** this knowledge base is kept in English — cheaper and faster for AI models; API names and code identifiers are unchanged.
+- **On API/version changes:** update this base, run `python scripts/knowledge_sync.py --write`, update tests, and run `scripts/preflight.py --tests`.
+- **History and reports** (`roadmap.md`, `bugs.md`, `test-results-*.md`, benchmarks) stay outside the core base as an archive; current rules live here.
 
 ## MCP Prompt: `sketchup_modeling_strategy`
 
-Текст MCP-промпта (генерируется в `src/sketchup_mcp/strategy_prompt.py`; не редактировать сгенерированный файл вручную).
+Generated MCP prompt text (written to `src/sketchup_mcp/strategy_prompt.py`; do not edit the generated file by hand).
 
 <!-- BEGIN PROMPT:sketchup_modeling_strategy -->
 ```text

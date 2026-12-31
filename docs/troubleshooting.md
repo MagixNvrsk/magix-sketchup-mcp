@@ -1,5 +1,5 @@
 # Troubleshooting
 
-Содержимое перенесено в единую каноническую базу знаний: [`docs/knowledge-base.md`](knowledge-base.md) — раздел **Troubleshooting**.
+Content moved into the canonical knowledge base: [`docs/knowledge-base.md`](knowledge-base.md) — section **Troubleshooting**.
 
-Обновляй только `docs/knowledge-base.md`; этот файл оставлен как тонкий указатель для старых ссылок.
+Update only `docs/knowledge-base.md`; this file is kept as a thin pointer for old links.

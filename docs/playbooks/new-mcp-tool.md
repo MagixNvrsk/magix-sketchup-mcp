@@ -1,5 +1,5 @@
-# Плейбук: новый или изменённый MCP-инструмент
+# Playbook: new or changed MCP tool
 
-Содержимое перенесено в [`docs/knowledge-base.md`](../knowledge-base.md) — раздел **Playbooks** → «Плейбук: новый или изменённый MCP-инструмент».
+Content moved to [`docs/knowledge-base.md`](../knowledge-base.md) — section **Playbooks** -> "Playbook: new or changed MCP tool".
 
-Обновляй только базу знаний.
+Update only the knowledge base.

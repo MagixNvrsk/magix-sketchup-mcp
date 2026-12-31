@@ -1,5 +1,5 @@
-# Плейбук: отчёт и публикация результата
+# Playbook: report and publication
 
-Содержимое перенесено в [`docs/knowledge-base.md`](../knowledge-base.md) — раздел **Playbooks** → «Плейбук: отчёт и публикация результата».
+Content moved to [`docs/knowledge-base.md`](../knowledge-base.md) — section **Playbooks** -> "Playbook: report and publication".
 
-Обновляй только базу знаний.
+Update only the knowledge base.

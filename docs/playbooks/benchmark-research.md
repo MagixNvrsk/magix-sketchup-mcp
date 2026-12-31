@@ -1,5 +1,5 @@
-# Плейбук: бенчмарк или исследование в живом SketchUp
+# Playbook: benchmark or research in live SketchUp
 
-Содержимое перенесено в [`docs/knowledge-base.md`](../knowledge-base.md) — раздел **Playbooks** → «Плейбук: бенчмарк или исследование в живом SketchUp».
+Content moved to [`docs/knowledge-base.md`](../knowledge-base.md) — section **Playbooks** -> "Playbook: benchmark or research in live SketchUp".
 
-Обновляй только базу знаний.
+Update only the knowledge base.

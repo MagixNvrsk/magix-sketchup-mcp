@@ -1,5 +1,5 @@
-# Плейбуки задач `sketchup-mcp2`
+# Playbooks for `sketchup-mcp2`
 
-Содержимое всех плейбуков перенесено в единую каноническую базу знаний: [`docs/knowledge-base.md`](../knowledge-base.md) — раздел **Playbooks**.
+All playbook content moved into the canonical knowledge base: [`docs/knowledge-base.md`](../knowledge-base.md) — section **Playbooks**.
 
-Прежние файлы (`new-mcp-tool.md`, `geometry-operation.md`, `benchmark-research.md`, `report-document.md`) оставлены тонкими указателями на соответствующие подразделы базы.
+Old files (`new-mcp-tool.md`, `geometry-operation.md`, `benchmark-research.md`, `report-document.md`) are kept as thin pointers to the corresponding subsections of the knowledge base.
