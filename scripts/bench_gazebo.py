@@ -797,6 +797,8 @@ async def main_async(args, launch_time: datetime):
         res = await build_scene_level(
             conn, "max", phases, MATERIALS, out_dir, prefix="gazebo",
             smoke=args.smoke, layers=LAYERS,
+            transparent_back_material=True,
+            rendering_options={"MaterialTransparency": True, "ModelTransparency": True},
             camera_vec=(0.9, -1.45, 0.78), camera_distance_factor=1.55,
             camera_fov=36.0, width=1800, height=1200,
         )

@@ -406,6 +406,8 @@ async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]
                             materials: list[tuple], out_dir: Path,
                             prefix: str, smoke: bool = False,
                             layers: list[str] | None = None,
+                            transparent_back_material: bool = False,
+                            rendering_options: dict | None = None,
                             camera_vec=(0.8, -1.7, 0.45), camera_distance_factor: float = 1.95,
                             camera_fov: float = 35.0, width: int = 1400,
                             height: int = 1000) -> dict:
@@ -433,6 +435,34 @@ async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]
     smooth_stats = await smooth_curved(b, conn, created)
     material_stats = await paint_materials(b, conn, created, materials)
     texture_stats = await paint_textures(b, conn, created)
+    transparency_stats = None
+    if transparent_back_material or rendering_options:
+        transparency_stats = {}
+        if transparent_back_material:
+            b.phase = "transparency"
+            code = r'''
+require 'json'
+m = Sketchup.active_model
+count = 0
+m.entities.grep(Sketchup::Group).each do |g|
+  g.entities.grep(Sketchup::Face).each do |f|
+    mat = f.material
+    if mat && mat.alpha < 0.999
+      f.back_material = mat
+      count += 1
+    end
+  end
+end
+{faces: count}.to_json
+'''
+            res, _ = await b.call(conn, "eval_ruby", {"code": code})
+            transparency_stats["back_faces"] = json_from_ruby(res)
+        if rendering_options:
+            b.phase = "rendering_options"
+            res, _ = await b.call(conn, "set_rendering_options", {"options": rendering_options})
+            transparency_stats["rendering_options"] = res
+            await b.call(conn, "eval_ruby", {
+                "code": "m=Sketchup.active_model; m.styles.update_selected_style if m.styles.respond_to?(:update_selected_style); {ok: true}.to_json"})
     info2, _ = await b.call(conn, "get_model_info", {})
 
     skp_path = out_dir / f"{prefix}-{level}.skp"
@@ -457,6 +487,7 @@ async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]
         "smoothing": smooth_stats,
         "materials": material_stats,
         "textures": texture_stats,
+        "transparency": transparency_stats,
         "smoke": smoke_info,
         "new_model": new_info,
         "model_before": {"path": info0.get("path"), "entities": info0.get("entity_count")},
