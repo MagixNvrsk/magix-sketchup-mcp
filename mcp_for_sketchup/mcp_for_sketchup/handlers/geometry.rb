@@ -346,6 +346,44 @@ module MCPforSketchUp
         w
       end
 
+      # Resolved transform targets with duplicates and descendants removed:
+      # exact repeats by entityID keep the first occurrence, and a face/edge
+      # or nested group whose holding/container definition belongs to another
+      # target group/component is dropped, because transforming the whole
+      # container already moves it (applying both would move it twice).
+      def self.dedup_transform_targets(entities)
+        seen = {}
+        unique = entities.reject do |entity|
+          id = entity.entityID
+          if seen[id]
+            true
+          else
+            seen[id] = true
+            false
+          end
+        end
+        target_defs = unique.select do |entity|
+          entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+        end.map(&:definition)
+        return unique if target_defs.empty?
+
+        unique.reject do |entity|
+          holder = entity.respond_to?(:parent) ? entity.parent : nil
+          inside = false
+          64.times do
+            break unless holder.is_a?(Sketchup::ComponentDefinition)
+            if target_defs.any? { |definition| definition.equal?(holder) || definition == holder }
+              inside = true
+              break
+            end
+            instance = holder.instances.first
+            break if instance.nil?
+            holder = instance.parent
+          end
+          inside
+        end
+      end
+
       # Move / rotate / scale / mirror several entities at once, whole objects
       # or raw faces and edges. The action is one world-space transform about
       # the centre of their combined world bbox; mm and degrees at the boundary.
@@ -369,7 +407,7 @@ module MCPforSketchUp
         end
         model = E.active_model!
         O.run(model, "Transform Entities") do
-          targets = raw_ids.map { |raw| E.find_deep!(raw) }
+          targets = dedup_transform_targets(raw_ids.map { |raw| E.find_deep!(raw) })
           targets.each do |entity|
             unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance) ||
                    entity.is_a?(Sketchup::Face) || entity.is_a?(Sketchup::Edge)
