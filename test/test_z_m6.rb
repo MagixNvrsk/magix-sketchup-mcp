@@ -228,8 +228,11 @@ class TestZ_M6 < Minitest::Test
     def <<(item)
       @items << item
     end
+    def coords(obj)
+      [obj.x, obj.y, obj.z]
+    end
     def add_text(text, point)
-      @calls << [:add_text, text, point.to_a]
+      @calls << [:add_text, text, coords(point)]
       item = FakeItem.new(@next_id)
       @next_id += 1
       item
@@ -239,11 +242,11 @@ class TestZ_M6 < Minitest::Test
       true
     end
     def add_dimension_linear(p1, p2, offset)
-      @calls << [:add_dimension_linear, p1.to_a, p2.to_a, offset.to_a]
+      @calls << [:add_dimension_linear, coords(p1), coords(p2), coords(offset)]
       FakeItem.new(@next_id, "DimensionLinear")
     end
     def add_dimension_radial(arc, point)
-      @calls << [:add_dimension_radial, arc, point.to_a]
+      @calls << [:add_dimension_radial, arc, coords(point)]
       FakeItem.new(@next_id, "DimensionRadial")
     end
   end
