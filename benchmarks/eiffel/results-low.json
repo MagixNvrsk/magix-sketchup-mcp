@@ -1,0 +1,220 @@
+{
+  "generated_at": "2026-12-31 07:26:46",
+  "results": [
+    {
+      "level": "low",
+      "parts_planned": 27,
+      "parts_created": 27,
+      "geometry_seconds": 0.164,
+      "ms_per_part": 6.08,
+      "batches": 4,
+      "inner_calls": 43,
+      "phase_seconds": {
+        "legs": 0.061,
+        "pedestals": 0.04,
+        "platforms": 0.033,
+        "spire": 0.03
+      },
+      "phase_parts": {
+        "legs": 16,
+        "pedestals": 4,
+        "platforms": 4,
+        "spire": 3
+      },
+      "materials": {
+        "seconds": 0.1911253999987821,
+        "create_seconds": 0.1561108999994758,
+        "paint_seconds": 0.03481209999881685,
+        "painted": 27,
+        "materials": [
+          "Eiffel_Iron",
+          "Eiffel_Bracing",
+          "Eiffel_Deck",
+          "Eiffel_Stone",
+          "Eiffel_Gold"
+        ]
+      },
+      "new_model": {
+        "ok": "Sketchup",
+        "title": "",
+        "path": "",
+        "entities": 0
+      },
+      "model_before": {
+        "path": "",
+        "entities": 0
+      },
+      "model_after_geometry": {
+        "entities": 27
+      },
+      "model_after_materials": {
+        "entities": 27
+      },
+      "save": {
+        "ok": true,
+        "path": "C:\\skwork\\landmarks\\eiffel-low.skp",
+        "modified": false,
+        "entities": 27
+      },
+      "screenshot": {
+        "ok": true,
+        "width": 1400,
+        "height": 1000,
+        "entities": 27,
+        "bbox_min": [
+          -6475.0,
+          -6475.0,
+          -207.51729613021186
+        ],
+        "bbox_max": [
+          6475.0,
+          6475.0,
+          33000.0
+        ]
+      },
+      "model_final": {
+        "path": "C:\\skwork\\landmarks\\eiffel-low.skp",
+        "title": "eiffel-low",
+        "entities": 27,
+        "bbox_mm": {
+          "min": [
+            -6475.0,
+            -6475.0,
+            -207.51729613021186
+          ],
+          "max": [
+            6475.0,
+            6475.0,
+            33000.0
+          ]
+        }
+      },
+      "skp_path": "C:\\skwork\\landmarks\\eiffel-low.skp",
+      "png_path": "C:\\skwork\\landmarks\\eiffel-low.png",
+      "skp_bytes": 238521,
+      "png_bytes": 59621,
+      "errors": [],
+      "calls": [
+        {
+          "phase": "lifecycle",
+          "tool": "eval_ruby",
+          "seconds": 0.297,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "lifecycle",
+          "tool": "get_model_info",
+          "seconds": 0.113,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.061,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "pedestals",
+          "tool": "batch",
+          "seconds": 0.04,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "platforms",
+          "tool": "batch",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "spire",
+          "tool": "batch",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "spire",
+          "tool": "get_model_info",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "get_model_info",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "save",
+          "tool": "eval_ruby",
+          "seconds": 0.301,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "eval_ruby",
+          "seconds": 0.408,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "get_model_info",
+          "seconds": 0.04,
+          "ok": true,
+          "error": null
+        }
+      ]
+    }
+  ]
+}

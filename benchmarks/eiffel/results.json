@@ -1,0 +1,98 @@
+{
+  "benchmark": "Eiffel Tower landmark build speed",
+  "date": "2026-12-31",
+  "environment": {
+    "sketchup": "2027 (27.0.267)",
+    "plugin": "sketchup-mcp2 0.7.0",
+    "platform": "Windows",
+    "connection": "one persistent MCP TCP connection",
+    "units": "mm",
+    "scale": "1:10 of the real tower (base 12500 mm, height 33000 mm)"
+  },
+  "methodology": {
+    "geometry": "create_component + transform_entities inside batch calls; eval_ruby used only for new model, save and camera/screenshot and excluded from geometry timing",
+    "timing": "client-side wall clock per level, from first geometry batch to last geometry batch; material assignment timed separately",
+    "materials": "5 materials created after geometry and assigned in batched set_material calls",
+    "batch_entry_limit": 140,
+    "paint_chunk": 250
+  },
+  "levels": [
+    {
+      "level": "low",
+      "parts": 27,
+      "geometry_seconds": 0.164,
+      "ms_per_part": 6.08,
+      "batches": 4,
+      "inner_calls": 43,
+      "materials_seconds": 0.191,
+      "total_build_seconds": 0.355,
+      "entities": 27,
+      "skp": "eiffel-low.skp",
+      "skp_bytes": 238521,
+      "png": "eiffel-low.png",
+      "bbox_mm": {"min": [-6475.0, -6475.0, -207.517], "max": [6475.0, 6475.0, 33000.0]},
+      "phases": {
+        "legs": {"parts": 16, "seconds": 0.061},
+        "pedestals": {"parts": 4, "seconds": 0.04},
+        "platforms": {"parts": 4, "seconds": 0.033},
+        "spire": {"parts": 3, "seconds": 0.03}
+      },
+      "raw_results": "results-low.json"
+    },
+    {
+      "level": "medium",
+      "parts": 727,
+      "geometry_seconds": 1.844,
+      "ms_per_part": 2.54,
+      "batches": 13,
+      "inner_calls": 1347,
+      "materials_seconds": 0.419,
+      "total_build_seconds": 2.263,
+      "entities": 727,
+      "skp": "eiffel-medium.skp",
+      "skp_bytes": 602015,
+      "png": "eiffel-medium.png",
+      "bbox_mm": {"min": [-6675.0, -6675.0, -27.704], "max": [6675.0, 6675.0, 33000.0]},
+      "phases": {
+        "legs": {"parts": 576, "seconds": 1.455},
+        "pedestals": {"parts": 8, "seconds": 0.039},
+        "arches": {"parts": 40, "seconds": 0.105},
+        "platforms": {"parts": 100, "seconds": 0.207},
+        "spire": {"parts": 3, "seconds": 0.038}
+      },
+      "raw_results": "results-medium.json"
+    },
+    {
+      "level": "high",
+      "parts": 1719,
+      "geometry_seconds": 4.336,
+      "ms_per_part": 2.52,
+      "batches": 27,
+      "inner_calls": 3267,
+      "materials_seconds": 0.821,
+      "total_build_seconds": 5.157,
+      "entities": 1719,
+      "skp": "eiffel-high.skp",
+      "skp_bytes": 1209316,
+      "png": "eiffel-high.png",
+      "bbox_mm": {"min": [-6675.0, -6675.0, -27.703], "max": [6675.0, 6675.0, 33000.0]},
+      "phases": {
+        "legs": {"parts": 1408, "seconds": 3.406},
+        "pedestals": {"parts": 8, "seconds": 0.044},
+        "arches": {"parts": 128, "seconds": 0.402},
+        "platforms": {"parts": 164, "seconds": 0.419},
+        "spire": {"parts": 11, "seconds": 0.065}
+      },
+      "raw_results": "results-high.json"
+    }
+  ],
+  "totals": {
+    "parts": 2473,
+    "geometry_seconds": 6.344,
+    "materials_seconds": 1.43,
+    "total_build_seconds": 7.774,
+    "batches": 44,
+    "inner_calls": 4657,
+    "skp_bytes": 2049852
+  }
+}

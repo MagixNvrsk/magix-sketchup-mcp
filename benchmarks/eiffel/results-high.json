@@ -1,0 +1,425 @@
+{
+  "generated_at": "2026-12-31 07:27:19",
+  "results": [
+    {
+      "level": "high",
+      "parts_planned": 1719,
+      "parts_created": 1719,
+      "geometry_seconds": 4.336,
+      "ms_per_part": 2.52,
+      "batches": 27,
+      "inner_calls": 3267,
+      "phase_seconds": {
+        "legs": 3.406,
+        "pedestals": 0.044,
+        "arches": 0.402,
+        "platforms": 0.419,
+        "spire": 0.065
+      },
+      "phase_parts": {
+        "legs": 1408,
+        "pedestals": 8,
+        "arches": 128,
+        "platforms": 164,
+        "spire": 11
+      },
+      "materials": {
+        "seconds": 0.8205323000001954,
+        "create_seconds": 0.14875589999792282,
+        "paint_seconds": 0.6619475000006787,
+        "painted": 1719,
+        "materials": [
+          "Eiffel_Iron",
+          "Eiffel_Bracing",
+          "Eiffel_Deck",
+          "Eiffel_Stone",
+          "Eiffel_Gold"
+        ]
+      },
+      "new_model": {
+        "ok": "Sketchup",
+        "title": "",
+        "path": "",
+        "entities": 0
+      },
+      "model_before": {
+        "path": "",
+        "entities": 0
+      },
+      "model_after_geometry": {
+        "entities": 1719
+      },
+      "model_after_materials": {
+        "entities": 1719
+      },
+      "save": {
+        "ok": true,
+        "path": "C:\\skwork\\landmarks\\eiffel-high.skp",
+        "modified": false,
+        "entities": 1719
+      },
+      "screenshot": {
+        "ok": true,
+        "width": 1400,
+        "height": 1000,
+        "entities": 1719,
+        "bbox_min": [
+          -6674.999999999999,
+          -6674.999999999999,
+          -27.703266859592937
+        ],
+        "bbox_max": [
+          6674.999999999999,
+          6674.999999999999,
+          33000.0
+        ]
+      },
+      "model_final": {
+        "path": "C:\\skwork\\landmarks\\eiffel-high.skp",
+        "title": "eiffel-high",
+        "entities": 1719,
+        "bbox_mm": {
+          "min": [
+            -6674.999999999999,
+            -6674.999999999999,
+            -27.703266859592937
+          ],
+          "max": [
+            6674.999999999999,
+            6674.999999999999,
+            33000.0
+          ]
+        }
+      },
+      "skp_path": "C:\\skwork\\landmarks\\eiffel-high.skp",
+      "png_path": "C:\\skwork\\landmarks\\eiffel-high.png",
+      "skp_bytes": 1209316,
+      "png_bytes": 78659,
+      "errors": [],
+      "calls": [
+        {
+          "phase": "lifecycle",
+          "tool": "eval_ruby",
+          "seconds": 0.307,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "lifecycle",
+          "tool": "get_model_info",
+          "seconds": 0.092,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.129,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.112,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.142,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.122,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.13,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.129,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.173,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.152,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.163,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.169,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.192,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.165,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.168,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.177,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.181,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.192,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.193,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.22,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.207,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.21,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "legs",
+          "tool": "batch",
+          "seconds": 0.055,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "pedestals",
+          "tool": "batch",
+          "seconds": 0.044,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arches",
+          "tool": "batch",
+          "seconds": 0.209,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "arches",
+          "tool": "batch",
+          "seconds": 0.191,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "platforms",
+          "tool": "batch",
+          "seconds": 0.307,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "platforms",
+          "tool": "batch",
+          "seconds": 0.11,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "spire",
+          "tool": "batch",
+          "seconds": 0.065,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "spire",
+          "tool": "get_model_info",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.02,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.036,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.085,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.099,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.101,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.082,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.098,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.104,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.094,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "get_model_info",
+          "seconds": 0.041,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "save",
+          "tool": "eval_ruby",
+          "seconds": 0.415,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "eval_ruby",
+          "seconds": 0.617,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "get_model_info",
+          "seconds": 0.014,
+          "ok": true,
+          "error": null
+        }
+      ]
+    }
+  ]
+}
