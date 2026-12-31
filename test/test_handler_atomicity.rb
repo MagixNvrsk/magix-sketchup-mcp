@@ -240,6 +240,10 @@ class TestHandlerAtomicity < Minitest::Test
      %i[find_entity_by_id], "Unpaint"],
     [H::Materials, :purge_materials, {},
      %i[materials purge_unused], "Purge Materials"],
+    [H::Materials, :set_texture, { "id" => "1", "texture" => File.expand_path(__FILE__), "material" => "red" },
+     %i[find_entity_by_id], "Set Texture (Red)"],
+    [H::Materials, :position_texture, { "id" => "1" },
+     %i[find_entity_by_id], "Position Texture"],
   ].freeze
 
   # The handlers whose row call runs to the end over these fakes.

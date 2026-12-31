@@ -1622,6 +1622,172 @@ async def purge_materials(ctx: Context) -> str | CallToolResult:
 
 
 # ---------------------------------------------------------------------------
+# M3b: textures, rendering options and styles
+# ---------------------------------------------------------------------------
+
+@_tool
+async def set_texture(
+    ctx: Context,
+    id: EntityId,
+    texture: Annotated[
+        str,
+        Field(min_length=1, description="Path to an image file on the SketchUp host (png/jpg/bmp/tif...)"),
+    ],
+    material: Annotated[
+        Optional[str],
+        Field(description="Material name to create or reuse (default: image file name without extension)"),
+    ] = None,
+    width_mm: Annotated[
+        Optional[float],
+        Field(gt=0, description="Physical tile width in mm (optional; height keeps aspect ratio if omitted)"),
+    ] = None,
+    height_mm: Annotated[
+        Optional[float],
+        Field(gt=0, description="Physical tile height in mm (optional; width keeps aspect ratio if omitted)"),
+    ] = None,
+) -> str | CallToolResult:
+    """Load an image as a material texture and paint a face, group or component.
+
+    One undo step. The texture file must exist on the SketchUp host. Without
+    material, the material is named after the image file (without extension).
+    width_mm/height_mm set the physical tile size in millimetres.
+
+    Returns: JSON {entity{id,name,type,bbox_mm|null}, material{name,color,rgb,
+    alpha,texture,metallic,roughness}, texture{filename,width_mm,height_mm,
+    image_width,image_height}|null}.
+    """
+    args: dict = {"id": str(id), "texture": texture}
+    if material is not None:
+        args["material"] = material
+    if width_mm is not None:
+        args["width_mm"] = width_mm
+    if height_mm is not None:
+        args["height_mm"] = height_mm
+    return await _call(ctx, "set_texture", **args)
+
+
+@_tool
+async def position_texture(
+    ctx: Context,
+    id: EntityId,
+    material: Annotated[
+        Optional[str],
+        Field(description="Textured material name (default: the face's front material)"),
+    ] = None,
+    origin: Annotated[
+        Optional[list[float]],
+        Field(min_length=3, max_length=3,
+              description="World [x, y, z] mm where the texture origin (UV 0,0) sits (optional)"),
+    ] = None,
+    rotation_deg: Annotated[
+        float,
+        Field(description="Texture rotation in degrees in the face plane about the face normal"),
+    ] = 0.0,
+    front: Annotated[
+        bool,
+        Field(description="Position the texture on the front side (true) or the back side (false)"),
+    ] = True,
+) -> str | CallToolResult:
+    """Place a textured material on a face with a flat projection (one undo step).
+
+    Uses the face plane and its first outer edge as the texture U axis;
+    V is the normal cross U. Textures are tiled at the material's physical tile
+    size (see set_texture width_mm/height_mm).
+
+    Returns: JSON {id, type: "face", material, texture|null, positioned, projected}.
+    """
+    args: dict = {"id": str(id), "rotation_deg": rotation_deg, "front": front}
+    if material is not None:
+        args["material"] = material
+    if origin is not None:
+        args["origin"] = origin
+    return await _call(ctx, "position_texture", **args)
+
+
+@_tool
+async def get_face_texture(
+    ctx: Context,
+    id: EntityId,
+) -> str | CallToolResult:
+    """Read the front material and texture mapping of a face (read-only).
+
+    Returns: JSON {id, type: "face", material|null, texture|null, positioned, projected};
+    texture is {filename, width_mm, height_mm, image_width, image_height}.
+    """
+    return await _call(ctx, "get_face_texture", id=str(id))
+
+
+@_tool
+async def get_rendering_options(
+    ctx: Context,
+    keys: Annotated[
+        Optional[list[str]],
+        Field(description="Optional list of rendering_options keys; all keys when omitted"),
+    ] = None,
+) -> str | CallToolResult:
+    """Read SketchUp rendering_options (read-only).
+
+    Returns: JSON {options: {key: value, ...}}.
+    """
+    args: dict = {}
+    if keys is not None:
+        args["keys"] = keys
+    return await _call(ctx, "get_rendering_options", **args)
+
+
+@_tool
+async def set_rendering_options(
+    ctx: Context,
+    options: Annotated[
+        dict,
+        Field(description="Object of rendering_options key -> value pairs, e.g. {\"RenderMode\": 3}"),
+    ],
+) -> str | CallToolResult:
+    """Set SketchUp rendering_options keys (no undo step; UI state).
+
+    Unknown keys and read-only options are refused with -32602; a failure
+    leaves the earlier keys of the same call restored.
+
+    Returns: JSON {ok: true, options: {key: applied_value, ...}}.
+    """
+    return await _call(ctx, "set_rendering_options", options=options)
+
+
+@_tool
+async def list_styles(ctx: Context) -> str | CallToolResult:
+    """List styles in the model and the selected one (read-only).
+
+    Returns: JSON {styles: [{index, name, description, selected}], selected: name|null}.
+    """
+    return await _call(ctx, "list_styles")
+
+
+@_tool
+async def set_style(
+    ctx: Context,
+    name: Annotated[
+        Optional[str],
+        Field(description="Style name to select (case-insensitive)"),
+    ] = None,
+    index: Annotated[
+        Optional[int],
+        Field(description="Style index from list_styles (0-based)"),
+    ] = None,
+) -> str | CallToolResult:
+    """Select an existing style in the model (no undo step; UI state).
+
+    Pass exactly one of name or index. Returns: JSON {ok: true, selected{index,
+    name, description, selected}}.
+    """
+    args: dict = {}
+    if name is not None:
+        args["name"] = name
+    if index is not None:
+        args["index"] = index
+    return await _call(ctx, "set_style", **args)
+
+
+# ---------------------------------------------------------------------------
 # M2 finish: read-only measuring tools (no undo step)
 # ---------------------------------------------------------------------------
 

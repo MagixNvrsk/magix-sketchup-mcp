@@ -104,6 +104,7 @@ module MCPforSketchUp
       READ_ONLY_TOOLS = %w[
         get_model_info list_components get_component_info find_components
         list_layers list_entities list_materials get_selection
+        get_face_texture get_rendering_options list_styles
         get_viewport_screenshot get_version
         measure_distance measure_area measure_angle
       ].freeze
@@ -165,6 +166,13 @@ module MCPforSketchUp
         "measure_distance"        => %w[p1 p2],
         "measure_area"            => %w[id],
         "measure_angle"           => %w[p1 apex p2 edge_id1 edge_id2],
+        "set_texture"             => %w[id texture material width_mm height_mm],
+        "position_texture"        => %w[id material origin rotation_deg front],
+        "get_face_texture"        => %w[id],
+        "get_rendering_options"   => %w[keys],
+        "set_rendering_options"   => %w[options],
+        "list_styles"             => %w[],
+        "set_style"               => %w[name index],
       }.freeze
 
       # Names the first unknown argument in the order the client sent them. A
@@ -229,6 +237,13 @@ module MCPforSketchUp
         when "measure_distance"        then Handlers::Geometry.measure_distance(params)
         when "measure_area"            then Handlers::Geometry.measure_area(params)
         when "measure_angle"           then Handlers::Geometry.measure_angle(params)
+        when "set_texture"             then Handlers::Materials.set_texture(params)
+        when "position_texture"        then Handlers::Materials.position_texture(params)
+        when "get_face_texture"        then Handlers::Materials.get_face_texture(params)
+        when "get_rendering_options"   then Handlers::View.get_rendering_options(params)
+        when "set_rendering_options"   then Handlers::View.set_rendering_options(params)
+        when "list_styles"             then Handlers::View.list_styles(params)
+        when "set_style"               then Handlers::View.set_style(params)
         else
           raise Core::StructuredError.new(-32601, "unknown tool: #{tool}")
         end

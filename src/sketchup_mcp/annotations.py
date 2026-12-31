@@ -89,6 +89,14 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "measure_distance": _READ,
     "measure_area": _READ,
     "measure_angle": _READ,
+    # M3b: textures, rendering options and styles.
+    "set_texture": _hints(False, destructive=True, idempotent=True),
+    "position_texture": _hints(False, destructive=True, idempotent=True),
+    "get_face_texture": _READ,
+    "get_rendering_options": _READ,
+    "set_rendering_options": _hints(False, idempotent=True),
+    "list_styles": _READ,
+    "set_style": _hints(False, idempotent=True),
 }
 
 # MCP tool name -> wire name, where they differ.

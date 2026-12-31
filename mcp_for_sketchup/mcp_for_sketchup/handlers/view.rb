@@ -226,6 +226,127 @@ module MCPforSketchUp
         end
         v
       end
+
+      # ===== M3b: rendering options and styles ================================
+
+      def self.get_rendering_options(params)
+        model = EH.active_model!
+        ro = model.rendering_options
+        keys = params["keys"]
+        if keys.nil?
+          keys = ro.keys
+        else
+          unless keys.is_a?(Array) && keys.all? { |k| k.is_a?(String) }
+            raise E.new(-32602, "field keys must be an array of strings")
+          end
+          known = ro.keys
+          unknown = keys.find { |k| !known.include?(k) }
+          unless unknown.nil?
+            raise E.new(-32602, "unknown rendering_options key: #{unknown}")
+          end
+        end
+        options = {}
+        keys.each { |k| options[k] = ro[k] }
+        { "options" => options }
+      end
+
+      def self.set_rendering_options(params)
+        options = params["options"]
+        unless options.is_a?(Hash) && !options.empty?
+          raise E.new(-32602, "field options must be a non-empty object")
+        end
+        model = EH.active_model!
+        ro = model.rendering_options
+        known = ro.keys
+        unknown = options.keys.find { |k| !known.include?(k) }
+        unless unknown.nil?
+          raise E.new(-32602, "unknown rendering_options key: #{unknown}")
+        end
+        applied = {}
+        changed = []
+        options.each do |key, value|
+          begin
+            previous = ro[key]
+            ro[key] = value
+            changed << [key, previous]
+            applied[key] = ro[key]
+          rescue StandardError => e
+            changed.reverse_each do |k, prev|
+              begin
+                ro[k] = prev
+              rescue StandardError
+                nil
+              end
+            end
+            raise E.new(-32602,
+              "rendering_options['#{key}'] cannot be set to #{value.inspect}: #{e.message}")
+          end
+        end
+        { "ok" => true, "options" => applied }
+      end
+
+      def self.style_entries(styles)
+        entries = []
+        i = 0
+        styles.each do |style|
+          entries << [i, style]
+          i += 1
+        end
+        entries
+      end
+
+      def self.describe_style(style, index, selected_name)
+        {
+          "index" => index,
+          "name" => style.name,
+          "description" => (style.respond_to?(:description) ? style.description : nil),
+          "selected" => style.name == selected_name
+        }
+      end
+
+      def self.list_styles(_params)
+        model = EH.active_model!
+        styles = model.styles
+        selected = styles.selected_style
+        selected_name = selected ? selected.name : nil
+        items = style_entries(styles).map { |i, s| describe_style(s, i, selected_name) }
+        { "styles" => items, "selected" => selected_name }
+      end
+
+      def self.set_style(params)
+        name = V.optional_string(params, "name")
+        index = params.key?("index") ? params["index"] : nil
+        if name.nil? && index.nil?
+          raise E.new(-32602, "pass either name or index")
+        end
+        if !name.nil? && !index.nil?
+          raise E.new(-32602, "pass either name or index, not both")
+        end
+        model = EH.active_model!
+        styles = model.styles
+        entries = style_entries(styles)
+        if !index.nil?
+          unless index.is_a?(Integer)
+            raise E.new(-32602, "field index must be an integer")
+          end
+          if index < 0 || index >= entries.length
+            raise E.new(-32602,
+              "style index #{index} out of range 0..#{entries.length - 1}")
+          end
+          chosen_index, chosen = entries[index]
+        else
+          match = entries.find { |_i, s| s.name == name } ||
+                  entries.find { |_i, s| s.name.casecmp?(name) }
+          if match.nil?
+            available = entries.map { |_i, s| s.name }.join(", ")
+            raise E.new(-32602,
+              "style '#{name}' not found (available: #{available})")
+          end
+          chosen_index, chosen = match
+        end
+        styles.selected_style = chosen
+        { "ok" => true, "selected" => describe_style(chosen, chosen_index, chosen.name) }
+      end
     end
   end
 end
