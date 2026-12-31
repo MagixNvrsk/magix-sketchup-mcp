@@ -78,7 +78,7 @@ LAYERS = [
 ]
 
 MATERIALS = [
-    ("Gazebo_Glass", "#BFE4EE", 0.28),
+    ("Gazebo_Glass", "#BFE4EE", 0.10),  # 90% transparent
     ("Gazebo_Metal", "#4E5358"),
     ("Stainless_Steel", "#C6CBD0"),
     ("Firebox_Dark", "#1C1814"),
