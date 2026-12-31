@@ -71,6 +71,22 @@ def check_knowledge() -> tuple[bool, str]:
     return True, detail or "knowledge base synced"
 
 
+def check_kb() -> tuple[bool, str]:
+    """Lazy file-based knowledge: index links, metadata, checked rules, AGENTS core."""
+    script = SCRIPTS / "kb.py"
+    if not script.exists():
+        return False, "scripts/kb.py not found"
+    proc = subprocess.run([sys.executable, str(script), "check"], cwd=ROOT,
+                          capture_output=True, text=True, encoding="utf-8")
+    detail = (proc.stdout or proc.stderr or "").strip()
+    if proc.returncode != 0:
+        return False, detail[-400:] or f"exited {proc.returncode}"
+    prefix = "[OK] kb: "
+    if detail.startswith(prefix):
+        detail = detail[len(prefix):]
+    return True, detail or "lazy knowledge base ok"
+
+
 def check_compile() -> tuple[bool, str]:
     errors = []
     files = sorted(SCRIPTS.glob("*.py"))
@@ -173,14 +189,31 @@ def main() -> int:
     parser.add_argument("--tests", action="store_true", help="run Python pytest suite")
     parser.add_argument("--live", action="store_true", help="run live SketchUp probe")
     parser.add_argument("--full", action="store_true", help="same as --tests --live")
+    parser.add_argument("--geometry", action="store_true",
+                        help="run live geometry_check on --geometry-profile (may FAIL on a model with defects)")
+    parser.add_argument("--geometry-profile", default="winter-pavilion")
     args = parser.parse_args()
 
     checks = [("versions", check_versions), ("knowledge", check_knowledge),
-              ("compile", check_compile), ("dry-run", check_dry_run)]
+              ("kb", check_kb), ("compile", check_compile), ("dry-run", check_dry_run)]
     if args.tests or args.full:
         checks.append(("pytest", check_tests))
     if args.live or args.full:
         checks.append(("live", check_live))
+    if args.geometry:
+        def check_geometry() -> tuple[bool, str]:
+            script = SCRIPTS / "geometry_check.py"
+            if not script.exists():
+                return False, "scripts/geometry_check.py not found"
+            env, err = _token_env()
+            if err:
+                return False, err
+            proc = subprocess.run([sys.executable, str(script), "--profile", args.geometry_profile],
+                                  cwd=ROOT, capture_output=True, text=True, encoding="utf-8", env=env)
+            tail = (proc.stdout or proc.stderr or "").strip().splitlines()
+            summary = tail[-1] if tail else f"exited {proc.returncode}"
+            return proc.returncode == 0, summary[-400:]
+        checks.append(("geometry", check_geometry))
 
     failed = 0
     for name, fn in checks:

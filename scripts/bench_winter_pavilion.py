@@ -461,7 +461,7 @@ def add_roof(b: Builder):
             y_top = sy * max(0.0, ROOF_B - (ROOF_A - ax))
             z_top = EAVE_Z + (ZR - EAVE_Z) * (1.0 - abs(y_top) / ROOF_B)
             parts.append(b.beam("Roof_Rafters", "rafter", "Tex",
-                                (x, sy * (ROOF_B - 50.0), EAVE_Z - 30.0),
+                                (x, sy * (ROOF_B - 50.0), EAVE_Z + 50.0 * PITCH - 30.0),
                                 (x, y_top, z_top - 30.0), 70.0,
                                 tex=T("wood_dark", 500, 400)))
         x += 560.0
