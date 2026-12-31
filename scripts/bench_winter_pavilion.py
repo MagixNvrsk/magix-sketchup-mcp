@@ -33,6 +33,7 @@ from mcp_bench_common import (  # noqa: E402
     Bench,
     build_scene_level,
     close_connection,
+    cylinder_part,
     get_connection,
     plan_dry_run,
     SketchUpError,
@@ -51,12 +52,16 @@ FLOOR_T = 80.0
 FZ = PLINTH_H + FLOOR_T          # 530 floor top
 WALL_H = 2900.0
 TOP_Z = FZ + WALL_H              # 3430
-EAVE_Z = TOP_Z + 20.0            # 3450
 OVER = 500.0
 ROOF_A = HX + OVER               # 4100
 ROOF_B = HY + OVER               # 3000
 PITCH_DEG = 26.0
 PITCH = math.tan(math.radians(PITCH_DEG))
+PLATE_H = 80.0
+WALL_TOP = TOP_Z + PLATE_H       # top of wall plates
+# Common rafter is 70 mm thick, its underside sits 65 mm below the roof plane.
+# At the wall line (y = HY) the rafter underside meets the wall-plate top.
+EAVE_Z = WALL_TOP + 65.0 - OVER * PITCH
 ZR = EAVE_Z + ROOF_B * PITCH
 RIDGE_HALF = ROOF_A - ROOF_B
 ROOF_SLOPE = math.hypot(ROOF_B, ZR - EAVE_Z)
@@ -70,8 +75,8 @@ BASE_H = 900.0
 COUNTER_Z = FZ + BASE_H
 COUNTER_T = 70.0
 UP_Z0 = COUNTER_Z + COUNTER_T
-UP_COURSES = 11
-UP_H = UP_COURSES * (65.0 + 10.0)  # 825
+UP_COURSES = 12
+UP_H = UP_COURSES * (65.0 + 10.0)  # 900, includes continuous solid top courses
 UP_TOP = UP_Z0 + UP_H
 OPEN_L = (-250.0, 560.0)
 OPEN_R = (1040.0, 1850.0)
@@ -82,6 +87,13 @@ FLUE2_TOP = 5200.0
 ROOF_HOLES = [
     (CH_CX - 340.0, CH_CX + 340.0, CH_CY - 340.0, CH_CY + 340.0),
     (FLUE2_CX - 245.0, FLUE2_CX + 245.0, FLUE2_CY - 245.0, FLUE2_CY + 245.0),
+]
+# Solid cutters are sized exactly to the pipe outer dimensions: 510 mm square
+# brick chimney and 320 mm square stainless flue. They are used by MCP
+# boolean_operation(difference) against each roof layer after geometry build.
+ROOF_CUTTERS = [
+    (CH_CX, CH_CY, 510.0, 510.0, "chimney"),
+    (FLUE2_CX, FLUE2_CY, 320.0, 320.0, "flue2"),
 ]
 
 EXTRA_TEX_SPECS = {
@@ -122,6 +134,18 @@ def T(key: str, w: float | None = None, h: float | None = None) -> dict:
 
 Builder = gz.Builder
 add_brick_wall = gz.add_brick_wall
+
+
+def log_y(b: Builder, layer: str, tag: str, cx: float, cy: float, cz: float,
+          diameter: float, length: float, segments: int = 10, tex: dict | None = None):
+    """Horizontal log: cylinder along Y, centered at (cx, cy, cz)."""
+    p = cylinder_part(b._name(layer, tag), "Tex", cx, cy, cz - length / 2.0,
+                      diameter, length, segments)
+    p["rotation"] = [90.0, 0.0, 0.0]  # local Z -> world Y
+    if tex:
+        p["tex"] = tex
+    p["smooth"] = True
+    return p
 
 
 def bbq_pattern(ci: int, idx: int):
@@ -245,32 +269,46 @@ def add_pavilion_shell(b: Builder):
     ]:
         parts.append(b.box("Pavilion_Plinth", "plinth", "Tex", x0, y0, 0.0, sx, sy, PLINTH_H,
                            tex=T("stone_wall", 800, 600)))
-    # wood floor boards
+    # corner posts stand on stone foundation footings; floor boards are notched around them
+    post = 220.0
+    pcx = HX - post / 2.0 - 50.0
+    pcy = HY - post / 2.0 - 50.0
+    posts_xy = [(sx * pcx, sy * pcy) for sx in (-1, 1) for sy in (-1, 1)]
+    for px, py in posts_xy:
+        parts.append(b.box("Pavilion_Plinth", "post_footing", "Tex", px - 180.0,
+                           py - 180.0, 0.0, 360.0, 360.0, PLINTH_H,
+                           tex=T("stone_wall", 800, 600)))
+    # wood floor boards with real notches around the four posts
     fx0, fx1 = -HX + pt, HX - pt
     fy0, fy1 = -HY + pt, HY - pt
     nb = 24
     bw = (fy1 - fy0) / nb
     for i in range(nb):
-        parts.append(b.box("Pavilion_Floor", "floorboard", "Tex", fx0, fy0 + i * bw,
-                           PLINTH_H, fx1 - fx0, bw - 5.0, FLOOR_T,
-                           tex=T("cabinet_wood", 700, 700)))
+        ya = fy0 + i * bw
+        yb = ya + bw - 5.0
+        blocked_x = []
+        for px, py in posts_xy:
+            if not (yb <= py - post / 2.0 - 1.0 or ya >= py + post / 2.0 + 1.0):
+                blocked_x.append((px - post / 2.0 - 1.0, px + post / 2.0 + 1.0))
+        for xa, xb in gz.subtract_intervals(fx0, fx1, blocked_x):
+            if xb - xa > 5.0:
+                parts.append(b.box("Pavilion_Floor", "floorboard", "Tex", xa, ya,
+                                   PLINTH_H, xb - xa, bw - 5.0, FLOOR_T,
+                                   tex=T("cabinet_wood", 700, 700)))
     # front stone steps (3 risers)
     for z0, y0, y1, halfw in [(0.0, -3650.0, -3250.0, 1850.0),
                               (175.0, -3250.0, -2870.0, 1700.0),
                               (350.0, -2870.0, -2500.0, 1550.0)]:
         parts.append(b.box("Pavilion_Steps", "step", "Tex", -halfw, y0, z0, 2 * halfw,
                            y1 - y0, 175.0, tex=T("path_stone", 600, 600)))
-    # corner posts and ring beams
-    post = 220.0
+    # posts start on foundation top (PLINTH_H) and rise to TOP_Z
     for sx in (-1, 1):
         for sy in (-1, 1):
-            px = sx * (HX - post / 2.0 - 40.0)
-            py = sy * (HY - post / 2.0 - 40.0)
+            px = sx * pcx
+            py = sy * pcy
             parts.append(b.box("Pavilion_Frame", "post", "Tex", px - post / 2.0,
-                               py - post / 2.0, FZ, post, post, WALL_H,
+                               py - post / 2.0, PLINTH_H, post, post, TOP_Z - PLINTH_H,
                                tex=T("wood_dark", 500, 500)))
-            parts.append(b.box("Pavilion_Frame", "postbase", "Cap_Stone_Plain",
-                               px - 145.0, py - 145.0, FZ, 290.0, 290.0, 80.0))
     # ring beams at top and bottom
     for y in (-HY + 110.0, HY - 110.0):
         parts.append(b.box("Pavilion_Frame", "topbeam", "Tex", -HX + 40.0, y - 110.0,
@@ -280,6 +318,15 @@ def add_pavilion_shell(b: Builder):
         parts.append(b.box("Pavilion_Frame", "topbeam", "Tex", x - 110.0, -HY + 40.0,
                            TOP_Z - 240.0, 220.0, 2 * (HY - 40.0), 240.0,
                            tex=T("wood_dark", 600, 500)))
+    # wall plates on top of the ring beams: roof rafters bear directly on them
+    for y in (-HY + 110.0, HY - 110.0):
+        parts.append(b.box("Pavilion_Frame", "wallplate", "Tex", -HX + 40.0, y - 110.0,
+                           TOP_Z, 2 * (HX - 40.0), 220.0, PLATE_H,
+                           tex=T("wood_dark", 600, 450)))
+    for x in (-HX + 110.0, HX - 110.0):
+        parts.append(b.box("Pavilion_Frame", "wallplate", "Tex", x - 110.0, -HY + 40.0,
+                           TOP_Z, 220.0, 2 * (HY - 40.0), PLATE_H,
+                           tex=T("wood_dark", 600, 450)))
     # horizontal plank cladding: north (back) wall and most of east wall
     plank_h, gap = 178.0, 8.0
     n_planks = int((WALL_H - 260.0) // (plank_h + gap))
@@ -373,7 +420,7 @@ def add_pavilion_shell(b: Builder):
     for lx in (tx0 + 120.0, tx1 - 120.0):
         for ly in (ty0 + 120.0, ty1 - 120.0):
             parts.append(b.box("Pavilion_Furniture", "tableleg", "Tex", lx - 45.0, ly - 45.0,
-                               FZ, 90.0, 90.0, 720.0, tex=T("wood_dark", 400, 400)))
+                               FZ, 90.0, 90.0, ttop - FZ, tex=T("wood_dark", 400, 400)))
     for by, side in [(-1580.0, "a"), (-270.0, "b")]:
         parts.append(b.box("Pavilion_Furniture", "benchseat", "Tex", -2550.0, by, FZ + 440.0,
                            1800.0, 330.0, 65.0, tex=T("wood_frame", 600, 600)))
@@ -418,7 +465,7 @@ def add_roof(b: Builder):
                                 (x, y_top, z_top - 30.0), 70.0,
                                 tex=T("wood_dark", 500, 400)))
         x += 560.0
-    # lathing battens at 7 levels
+    # lathing battens at 7 levels: continuous, holes are cut later by booleans
     n_lat = 7
     for sy in (-1, 1):
         for i in range(n_lat):
@@ -426,47 +473,39 @@ def add_roof(b: Builder):
             y = sy * ROOF_B * (1.0 - s)
             z = EAVE_Z + (ZR - EAVE_Z) * s + 55.0
             half_x = RIDGE_HALF + ROOF_B * (1.0 - s)
-            blocked = []
-            if sy > 0:
-                for hx0, hx1, hy0, hy1 in ROOF_HOLES:
-                    if not (y + 30.0 < hy0 or y - 30.0 > hy1):
-                        blocked.append((hx0, hx1))
-            for a, be in gz.subtract_intervals(-half_x, half_x, blocked):
-                if be - a > 20.0:
-                    parts.append(b.box("Roof_Lathing", "batten", "Tex", a, y - 25.0, z,
-                                       be - a, 50.0, 40.0, tex=T("wood_frame", 600, 450)))
-    # roof finish bands with holes (8 bands per slope)
+            parts.append(b.box("Roof_Lathing", "batten", "Tex", -half_x, y - 25.0, z,
+                               2.0 * half_x, 50.0, 40.0, tex=T("wood_frame", 600, 450)))
+    # roof finish bands (8 per slope): top band stops before the ridge;
+    # the two flue openings are cut later with boolean operations.
     n_bands = 8
-    band_len = ROOF_SLOPE / n_bands * 1.08
+    seg_len = ROOF_SLOPE / n_bands
     for sy in (-1, 1):
+        rot = (PITCH_DEG if sy < 0 else 180.0 - PITCH_DEG, 0.0, 0.0)
         for i in range(n_bands):
-            s = (i + 0.5) / n_bands
+            s0 = i / n_bands
+            s1 = (i + 1) / n_bands
+            s = (s0 + s1) / 2.0
+            blen = (s1 - s0) * ROOF_SLOPE * (1.03 if i < n_bands - 1 else 0.98)
             y = sy * ROOF_B * (1.0 - s)
             z = EAVE_Z + (ZR - EAVE_Z) * s + 120.0
             half_x = RIDGE_HALF + ROOF_B * (1.0 - s)
-            band_half_y = band_len * math.cos(math.radians(PITCH_DEG)) / 2.0
-            blocked = []
-            if sy > 0:
-                for hx0, hx1, hy0, hy1 in ROOF_HOLES:
-                    if not (y + band_half_y < hy0 or y - band_half_y > hy1):
-                        blocked.append((hx0, hx1))
-            rot = (PITCH_DEG if sy < 0 else 180.0 - PITCH_DEG, 0.0, 0.0)
-            for a, be in gz.subtract_intervals(-half_x, half_x, blocked):
-                if be - a > 20.0:
-                    parts.append(b.rbox("Roof_Finish", "shingle", "Tex",
-                                        (a + be) / 2.0, y, z, be - a, band_len, 28.0,
-                                        rotation=rot, tex=T("shingle", 800, 800)))
+            parts.append(b.rbox("Roof_Finish", "shingle", "Tex", 0.0, y, z,
+                                2.0 * half_x, blen, 28.0, rotation=rot,
+                                tex=T("shingle", 800, 800)))
     # hip end bands (triangular sides approximated by shrinking strips)
     for sx in (-1, 1):
         for i in range(n_bands):
-            s = (i + 0.5) / n_bands
+            s0 = i / n_bands
+            s1 = (i + 1) / n_bands
+            s = (s0 + s1) / 2.0
+            blen = (s1 - s0) * ROOF_SLOPE * (1.03 if i < n_bands - 1 else 0.98)
             x = sx * (RIDGE_HALF + ROOF_B * (1.0 - s))
             z = EAVE_Z + (ZR - EAVE_Z) * s + 120.0
             width_y = 2.0 * ROOF_B * (1.0 - s)
             if width_y < 80.0:
                 continue
             parts.append(b.rbox("Roof_Finish", "hipshingle", "Tex", x, 0.0, z,
-                                band_len, width_y * 1.02, 28.0,
+                                blen, width_y * 1.02, 28.0,
                                 rotation=(0.0, -PITCH_DEG, 180.0 if sx > 0 else 0.0),
                                 tex=T("shingle", 800, 800)))
     # ridge cap and hip caps
@@ -498,7 +537,7 @@ def add_roof(b: Builder):
             z2 = EAVE_Z + (ZR - EAVE_Z) * frac + 142.0
             hx2 = RIDGE_HALF + ROOF_B * (1.0 - frac)
             parts.append(b.rbox("Roof_Snow", "roofsnow", "Tex", xoff * hx2, y2, z2,
-                                hx2 * wfrac, band_len * 0.35, 18.0,
+                                hx2 * wfrac, seg_len * 0.35, 18.0,
                                 rotation=rot, tex=T("snow", 800, 800)))
     # fascia boards around eaves
     zf = EAVE_Z - 150.0
@@ -508,13 +547,22 @@ def add_roof(b: Builder):
     for x in (-ROOF_A - 20.0, ROOF_A - 40.0):
         parts.append(b.box("Roof_Fascia", "fascia", "Tex", x, -ROOF_B, zf,
                            60.0, 2 * ROOF_B, 280.0, tex=T("wood_dark", 700, 450)))
-    # soffit slats under overhang
-    for y in (-ROOF_B + 240.0, ROOF_B - 400.0):
-        parts.append(b.box("Roof_Soffit", "soffit", "Tex", -HX + 120.0, y, EAVE_Z - 190.0,
-                           2 * (HX - 120.0), 160.0, 40.0, tex=T("wood_soffit", 800, 500)))
-    for x in (-ROOF_A + 240.0, ROOF_A - 400.0):
-        parts.append(b.box("Roof_Soffit", "soffit", "Tex", x, -HY + 120.0, EAVE_Z - 190.0,
-                           160.0, 2 * (HY - 120.0), 40.0, tex=T("wood_soffit", 800, 500)))
+    # full wood soffit lining under the overhangs on all four sides
+    soffit_z = EAVE_Z - 90.0  # top touches the rafter underside at the eave
+    soffit_t = 25.0
+    n_s = 4
+    for ya, yb in ((-ROOF_B + 60.0, -HY + 100.0), (HY - 100.0, ROOF_B - 60.0)):
+        dy = (yb - ya) / n_s
+        for k in range(n_s):
+            parts.append(b.box("Roof_Soffit", "soffit", "Tex", -ROOF_A + 80.0,
+                               ya + k * dy, soffit_z, 2.0 * (ROOF_A - 80.0),
+                               dy - 4.0, soffit_t, tex=T("wood_soffit", 800, 500)))
+    for xa, xb in ((-ROOF_A + 60.0, -HX + 100.0), (HX - 100.0, ROOF_A - 60.0)):
+        dx = (xb - xa) / n_s
+        for k in range(n_s):
+            parts.append(b.box("Roof_Soffit", "soffit", "Tex", xa + k * dx,
+                               -HY + 100.0, soffit_z, dx - 4.0, 2.0 * (HY - 100.0),
+                               soffit_t, tex=T("wood_soffit", 800, 500)))
     # roof flashing around both chimney openings
     for hx0, hx1, hy0, hy1 in ROOF_HOLES:
         cx, cy = (hx0 + hx1) / 2.0, (hy0 + hy1) / 2.0
@@ -532,19 +580,109 @@ def add_roof(b: Builder):
     return parts
 
 
+async def cut_roof_with_booleans(conn, b: Bench, created: list[dict]):
+    """Cut both flue openings with MCP boolean_operation(difference).
+
+    Two solid vertical cutters are sized exactly to the pipe outer dimensions
+    (510x510 brick chimney, 320x320 stainless flue) and subtracted from every
+    intersecting roof-framing/covering group in Roof_Finish, Roof_Lathing,
+    Roof_Rafters and Roof_Snow. Result groups keep the original names (so
+    layer assignment by prefix and texture painting work on the new ids).
+    """
+    b.phase = "roof_cut_boolean"
+    started = time.perf_counter()
+    z_cut0, z_cut_h = 2700.0, 3100.0
+    cutters = []
+    for cx, cy, w, d, label in ROOF_CUTTERS:
+        res, _ = await b.call(conn, "create_component", {
+            "type": "cube",
+            "position": [cx - w / 2.0, cy - d / 2.0, z_cut0],
+            "dimensions": [w, d, z_cut_h],
+            "name": f"ROOF_CUT_{label.upper()}_{int(w)}",
+        })
+        if not isinstance(res, dict) or "id" not in res:
+            raise RuntimeError(f"cutter create failed: {res!r}")
+        cutters.append({"id": res["id"], "label": label,
+                        "x0": cx - w / 2.0, "x1": cx + w / 2.0,
+                        "y0": cy - d / 2.0, "y1": cy + d / 2.0,
+                        "z0": z_cut0, "z1": z_cut0 + z_cut_h})
+    code = r'''
+require 'json'
+m = Sketchup.active_model
+prefixes = ["Roof_Finish__shingle__", "Roof_Finish__hipshingle__", "Roof_Lathing__",
+            "Roof_Rafters__rafter__", "Roof_Snow__"]
+m.entities.grep(Sketchup::Group).select { |g| prefixes.any? { |p| g.name.start_with?(p) } }.map do |g|
+  bb = g.bounds
+  {id: g.entityID, name: g.name,
+   min: [bb.min.x * 25.4, bb.min.y * 25.4, bb.min.z * 25.4],
+   max: [bb.max.x * 25.4, bb.max.y * 25.4, bb.max.z * 25.4]}
+end.to_json
+'''
+    res, _ = await b.call(conn, "eval_ruby", {"code": code})
+    candidates = json.loads(res) if isinstance(res, str) else res
+    by_name = {str(item.get("name")): item for item in created}
+    current_id = {str(c["name"]): c["id"] for c in candidates}
+    cuts = []
+    for cutter in cutters:
+        target_names = []
+        for cand in candidates:
+            bmin, bmax = cand["min"], cand["max"]
+            if not (bmax[0] <= cutter["x0"] or bmin[0] >= cutter["x1"] or
+                    bmax[1] <= cutter["y0"] or bmin[1] >= cutter["y1"] or
+                    bmax[2] <= cutter["z0"] or bmin[2] >= cutter["z1"]):
+                target_names.append(str(cand["name"]))
+        for nm in target_names:
+            tid = current_id.get(nm)
+            if tid is None:
+                continue
+            r, _ = await b.call(conn, "boolean_operation", {
+                "target_id": str(tid), "tool_id": str(cutter["id"]),
+                "operation": "difference", "delete_originals": False,
+            })
+            new_id = r.get("id") if isinstance(r, dict) else None
+            if new_id is None:
+                raise RuntimeError(f"boolean cut returned no id for {nm}: {r!r}")
+            await b.call(conn, "delete_component", {"id": str(tid)})
+            await b.call(conn, "rename_entity", {"id": str(new_id), "name": nm})
+            current_id[nm] = new_id
+            if nm in by_name:
+                by_name[nm]["id"] = new_id
+            cuts.append({"group": nm, "cutter": cutter["label"], "id": new_id})
+    for cutter in cutters:
+        try:
+            await b.call(conn, "delete_component", {"id": str(cutter["id"])})
+        except Exception:  # noqa: BLE001
+            pass
+    return {"cutters": len(cutters), "cuts": len(cuts),
+            "seconds": round(time.perf_counter() - started, 3), "details": cuts}
+
+
 # ---------------------------------------------------------------------------
 # Brick BBQ stove with base, two fireboxes, wood niches, chimney and flues
 # ---------------------------------------------------------------------------
-def add_arch_bricks(b: Builder, layer: str, front_y: float, cx: float, z_spring: float,
-                    half_span: float, count: int = 9):
+def add_arch_bricks(b: Builder, layer: str, wall_face_y: float, cx: float, z_spring: float,
+                    half_span: float, rise: float = 140.0):
+    """Segmental brick arch: wedges sized to fit the arc with 6 mm mortar joints.
+
+    Bricks sit 2 mm proud of the front brick face (not inside the wall), so
+    their volumes never overlap the wall bricks or each other.
+    """
     parts = []
+    radius = (half_span * half_span + rise * rise) / (2.0 * rise)
+    zc = z_spring + rise - radius
+    alpha = math.asin(min(1.0, half_span / radius))
+    arc_len = 2.0 * radius * alpha
+    count = max(5, int(round(arc_len / 150.0)))
+    seg_len = arc_len / count - 6.0  # 6 mm joints, no overlap along the arc
+    depth = 80.0
+    y_center = wall_face_y - depth / 2.0 - 2.0
     for i in range(count):
-        a = math.pi * (i + 0.5) / count
-        x = cx + half_span * math.cos(a)
-        z = z_spring + 180.0 * math.sin(a)
-        rot = (0.0, 90.0 - math.degrees(a), 0.0)
-        parts.append(b.rbox(layer, "archbrick", "Tex", x, front_y, z,
-                            215.0, 170.0, 65.0, rotation=rot,
+        theta = -alpha + (i + 0.5) * (2.0 * alpha / count)
+        x = cx + radius * math.sin(theta)
+        z = zc + radius * math.cos(theta)
+        rot = (0.0, math.degrees(theta), 0.0)
+        parts.append(b.rbox(layer, "archbrick", "Tex", x, y_center, z,
+                            seg_len, depth, 110.0, rotation=rot,
                             tex=T("brick_dark" if i % 2 else "brick_buff", 260, 130)))
     return parts
 
@@ -575,18 +713,19 @@ def add_bbq(b: Builder):
                        FZ + 40.0, BX1 - BX0 - 260.0, 18.0, BASE_H - 60.0))
     parts.append(b.box("BBQ_Metal", "base_leftdark", "Firebox_Dark", BX0 + 130.0, BY0 + 130.0,
                        FZ + 40.0, 18.0, BY1 - BY0 - 260.0, BASE_H - 60.0))
-    # firewood stacked in both niches
+    # firewood stacked in both niches: real horizontal cylinders, cut ends facing out
     for (x0, x1) in [(-280.0, 630.0), (970.0, 1880.0)]:
         w = x1 - x0
-        n = 4
-        for row in range(4):
-            z = FZ + 120.0 + row * 150.0
-            for k in range(n):
-                xc = x0 + (k + 0.5) * w / n
-                tex = T("wood_frame" if (row + k) % 2 else "cabinet_wood", 350, 350)
-                parts.append(b.rbox("BBQ_Logs", "firewood", "Tex", xc, BY0 + 140.0, z + 65.0,
-                                    190.0, 130.0, 130.0, rotation=(0, 0, (k % 2) * 8.0 - 4.0),
-                                    tex=tex))
+        length = 460.0
+        cy = BY0 + 80.0 + length / 2.0  # front cut end 20 mm inside outer brick face
+        for row in range(5):
+            z = FZ + 155.0 + row * 118.0
+            cols = 6 if row % 2 == 0 else 5
+            for k in range(cols):
+                xc = x0 + 65.0 + k * (w - 130.0) / max(1, cols - 1)
+                tex = T("bark" if (row + k) % 2 == 0 else "wood_frame", 300, 300)
+                parts.append(log_y(b, "BBQ_Logs", "firewood", xc, cy, z,
+                                   110.0, length, segments=10, tex=tex))
     # counter slab over the base
     parts.append(b.box("BBQ_Counter", "countertop", "Tex", BX0 - 40.0, BY0 - 40.0,
                        COUNTER_Z, BBQ_W + 80.0, BBQ_D + 80.0, COUNTER_T,
@@ -613,11 +752,10 @@ def add_bbq(b: Builder):
     lc = (OPEN_L[0] + OPEN_L[1]) / 2.0
     parts.append(b.box("BBQ_Metal", "left_emberbed", "Ember_Glow", OPEN_L[0] + 60.0,
                        BY0 + 200.0, UP_Z0 + 55.0, OPEN_L[1] - OPEN_L[0] - 120.0, 520.0, 35.0))
-    for k in range(4):
-        parts.append(b.rbox("BBQ_Logs", "stove_log", "Tex",
-                            lc - 200.0 + k * 130.0, BY0 + 420.0, UP_Z0 + 190.0,
-                            330.0, 110.0, 110.0, rotation=(0, 0, (k - 1.5) * 4.0),
-                            tex=T("wood_frame", 350, 350)))
+    for k in range(3):
+        parts.append(log_y(b, "BBQ_Logs", "stove_log", lc - 150.0 + k * 150.0,
+                           BY0 + 430.0, UP_Z0 + 145.0, 100.0, 380.0,
+                           segments=10, tex=T("bark", 300, 300)))
     # right firebox: stainless grill insert and grates
     rc = (OPEN_R[0] + OPEN_R[1]) / 2.0
     parts.append(b.box("BBQ_Metal", "grill_back", "Stainless_Steel", OPEN_R[0] + 40.0,
@@ -630,9 +768,24 @@ def add_bbq(b: Builder):
         parts.append(b.box("BBQ_Metal", "grill_rail", "Stainless_Steel", OPEN_R[0] + 60.0,
                            BY0 + 240.0, UP_Z0 + 310.0 + k * 95.0,
                            18.0, 560.0, 18.0))
-    # brick arches over both fireboxes
-    parts.extend(add_arch_bricks(b, "BBQ_Trim", BY0 + 55.0, lc, UP_Z0 + 610.0, 300.0))
-    parts.extend(add_arch_bricks(b, "BBQ_Trim", BY0 + 55.0, rc, UP_Z0 + 610.0, 330.0))
+    # stainless support frame for the grates: side rails, legs and cross rails
+    rail_z = UP_Z0 + 242.0
+    for xr in (OPEN_R[0] + 70.0, OPEN_R[1] - 70.0):
+        parts.append(b.box("BBQ_Metal", "grill_side_rail", "Stainless_Steel",
+                           xr - 15.0, BY0 + 235.0, rail_z, 30.0, 520.0, 45.0))
+        for yr in (BY0 + 245.0, BY0 + 735.0):
+            parts.append(b.box("BBQ_Metal", "grill_leg", "Stainless_Steel",
+                               xr - 15.0, yr - 15.0, UP_Z0 + 55.0, 30.0, 30.0,
+                               rail_z - (UP_Z0 + 55.0)))
+    for yr in (BY0 + 245.0, BY0 + 735.0):
+        parts.append(b.box("BBQ_Metal", "grill_cross_rail", "Stainless_Steel",
+                           OPEN_R[0] + 55.0, yr - 15.0, rail_z - 20.0,
+                           OPEN_R[1] - OPEN_R[0] - 110.0, 30.0, 45.0))
+    # brick segmental arches over both fireboxes (non-overlapping wedges)
+    parts.extend(add_arch_bricks(b, "BBQ_Trim", BY0, lc, UP_Z0 + 560.0,
+                                 (OPEN_L[1] - OPEN_L[0]) / 2.0))
+    parts.extend(add_arch_bricks(b, "BBQ_Trim", BY0, rc, UP_Z0 + 560.0,
+                                 (OPEN_R[1] - OPEN_R[0]) / 2.0))
     # iron lintel / trim over niches
     parts.append(b.box("BBQ_Trim", "niche_lintel", "Pavilion_Metal", -320.0, BY0 + 35.0,
                        FZ + 800.0, 1000.0, 40.0, 50.0))
@@ -718,14 +871,17 @@ def add_bbq(b: Builder):
     parts.append(b.box("BBQ_Cabinets", "wing_carcass", "Tex", wx0 + 110.0, wy0 + 110.0,
                        FZ + 375.0, wx1 - wx0 - 220.0, wy1 - wy0 - 220.0, COUNTER_Z - FZ - 375.0,
                        tex=T("wood_dark", 500, 500)))
+    door_z = FZ + 405.0
+    door_h = (COUNTER_Z - 20.0) - door_z  # stops 20 mm below the countertop
     for k in range(3):
         x = wx0 + 80.0 + k * ((wx1 - wx0 - 160.0) / 3.0) + 12.0
         wdoor = (wx1 - wx0 - 160.0) / 3.0 - 24.0
         parts.append(b.box("BBQ_Cabinets", "cabinet_door", "Tex", x, wy0 + 90.0,
-                           FZ + 405.0, wdoor, 28.0, 700.0,
+                           door_z, wdoor, 28.0, door_h,
                            tex=T("cabinet_wood", 450, 450)))
         parts.append(b.box("BBQ_Metal", "door_handle", "Stainless_Steel",
-                           x + wdoor - 45.0, wy0 + 68.0, FZ + 650.0,
+                           x + wdoor - 45.0, wy0 + 68.0,
+                           door_z + door_h * 0.62 - 85.0,
                            18.0, 35.0, 170.0))
     parts.append(b.box("BBQ_Counter", "wing_countertop", "Tex", wx0 - 30.0, wy0 - 20.0,
                        COUNTER_Z, (wx1 - wx0) + 50.0, (wy1 - wy0) + 60.0, COUNTER_T,
@@ -765,6 +921,8 @@ def parse_task_start(path: str | None):
 
 
 CUSTOM_VIEWS = {
+    "winter-pavilion-reference-view.png": {
+        "eye": (-5500.0, -10000.0, 1900.0), "target": (500.0, 0.0, 1800.0), "fov": 36.0},
     "winter-pavilion-hero.png": {
         "eye": (13500.0, -20500.0, 9000.0), "target": (0.0, 0.0, 2300.0), "fov": 32.0},
     "winter-pavilion-bbq.png": {
@@ -808,6 +966,7 @@ async def main_async(args, launch_time: datetime):
             rendering_options={"MaterialTransparency": True, "ModelTransparency": True},
             camera_vec=(0.9, -1.5, 0.55), camera_distance_factor=2.1,
             camera_fov=32.0, width=1800, height=1200,
+            post_geometry=cut_roof_with_booleans,
         )
         extra = {}
         for name, view in CUSTOM_VIEWS.items():

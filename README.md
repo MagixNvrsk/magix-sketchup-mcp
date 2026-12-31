@@ -1,158 +1,196 @@
-# MCP Server for SketchUp
+# MCP-сервер для SketchUp
 
 [![test](https://github.com/zinin/sketchup-mcp2/actions/workflows/test.yml/badge.svg)](https://github.com/zinin/sketchup-mcp2/actions/workflows/test.yml)
 
-> Connect Claude (or any MCP-aware AI client) to SketchUp for prompt-driven 3D modeling.
+> Подключите ИИ-клиент с поддержкой [Model Context Protocol](https://modelcontextprotocol.io/) к SketchUp для управления 3D-моделированием.
 
-[![Claude Code + SketchUp MCP: A Real Chimney, Brick by Brick](https://img.youtube.com/vi/drLMmd4pmNw/maxresdefault.jpg)](https://www.youtube.com/watch?v=drLMmd4pmNw)
+Этот репозиторий — **форк** проекта [**zinin/sketchup-mcp2**](https://github.com/zinin/sketchup-mcp2) (который, в свою очередь, вырос из [**mhyrr/sketchup-mcp**](https://github.com/mhyrr/sketchup-mcp)). Здесь расширены инструменты MCP, добавлены батч-транзакции, камера и сцены, экспорт/импорт, теги, штриховки, проверки и бенчмарки.
 
-**[Watch the demo on YouTube](https://www.youtube.com/watch?v=drLMmd4pmNw)**: from one prompt and three scanned pages of a stove-making book, Claude Code lays a brick chimney and its ceiling corbel through a frame-house ceiling, course by course, on a stove model from the internet.
+Мост состоит из двух частей:
 
-The bridge has two parts:
+- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `sketchup-mcp2`) — предоставляет ИИ-клиенту типизированные инструменты по протоколу MCP.
+- **Расширение SketchUp (Ruby)** в `mcp_for_sketchup/` — запускает TCP-сервер внутри SketchUp и применяет вызовы к живой модели.
 
-- **Python MCP server** (`sketchup-mcp2` on [PyPI](https://pypi.org/project/sketchup-mcp2/)) gives the AI client typed tools over the [Model Context Protocol](https://modelcontextprotocol.io/).
-- **SketchUp extension** (Ruby) runs a TCP server inside SketchUp and applies those tool calls to the live model.
+## Витрина: зимний павильон с мангальной печью (31.12.2026)
 
-## Showcase: winter pavilion benchmark (2026-12-31)
+<table>
+<tr>
+<td align="center" width="50%"><b>Референс</b><br><img src="benchmarks/winter-pavilion/reference-winter-pavilion.png" width="440" alt="Референсное фото зимнего павильона"></td>
+<td align="center" width="50%"><b>Результат в SketchUp</b><br><img src="benchmarks/winter-pavilion/winter-pavilion-reference-view.png" width="440" alt="Построенная модель с ракурса референса"></td>
+</tr>
+</table>
 
-![Winter pavilion with glazed facade, brick BBQ and snowy pine forest](benchmarks/winter-pavilion/winter-pavilion-hero.png)
+Сквозной архитектурный тест: по одному референсному фото через живой MCP-мост построен зимний павильон с мангальной печью — каменный цоколь, деревянный пол, каркас из бруса, панорамное остекление прозрачностью 90 %, вальмовая кровля с реальными вырезами под два дымохода, подшивка, стропила обоих скатов, обрешётка, отдельные слои и процедурные текстуры.
 
-An end-to-end architectural test built through the live MCP bridge from a single reference photo: a timber-and-glass winter pavilion with a raised stone plinth, a hip shingle roof with real cut-outs for two flues, full-height 90% transparent glazing, timber frame, wood-plank walls, beamed ceiling, furniture and pendant lights, plus a brick BBQ stove with two fireboxes, wood-storage niches, brick arches, channels, a masonry chimney and a stainless flue, set in a snowy pine clearing with a flagstone path, lanterns, rocks and snow drifts.
+- **1679 деталей**, 17 батчей, 1846 внутренних вызовов; геометрия **4.180 с** (**2.49 мс/деталь**), сохранение `.skp` подтверждено (`ok: true`).
+- **Булевы вырезы кровли:** два цельных каттера точно по габаритам труб (510 × 510 мм и 320 × 320 мм); `boolean_operation(difference)` выполнен для каждого пересекающегося слоя кровли — **8 вырезов**.
+- **Кирпичная кладка:** кирпич 250 × 120 × 65 мм, шов 10 мм, каждый кирпич — отдельная группа; раствор утоплен, шов читается только между кирпичами.
+- **Исправленные узлы:** стойки стоят на каменных подушках-фундаментах, доски пола с вырезами вокруг стоек; стол опирается на ножки; дверцы тумбы не пробивают столешницу; доски кровли обрезаны по коньку; кровля опирается на мауэрлаты и стропила; подшивка с четырёх сторон; в дровницах и топке — брёвна-цилиндры; решётки на стальной опорной раме; верхние ряды печи сплошные; арки выложены сегментными кирпичами без пересечения объёмов.
+- **Слои:** 29 логических слоёв + `Layer0`, назначены все 1679 групп (`missing: []`).
 
-- **1,619 parts** in **16 batches** (1,773 inner calls): **3.276 s** geometry, **2.02 ms/part**; 1,500 textured groups; 23 procedural textures.
-- **Masonry:** real-size bricks 250 × 120 × 65 mm, 10 mm joints, each brick its own group; mortar cores recessed so joints show only between bricks; 29 project layers + `Layer0`, **1,619/1,619** groups assigned, 0 missing.
-- **Roof penetrations:** two openings cut in `Roof_Finish` and `Roof_Lathing` — x −190…490, y 660…1340 for the brick chimney; x 1205…1695, y 755…1245 for the stainless flue — with metal flashing aprons and caps.
-- **Files:** [`benchmarks/winter-pavilion/`](benchmarks/winter-pavilion/) · [`scripts/bench_winter_pavilion.py`](scripts/bench_winter_pavilion.py) · [full report](docs/winter-pavilion-benchmark-2026-12-31.md).
-- **More views:** [BBQ stove and interior](benchmarks/winter-pavilion/winter-pavilion-bbq.png) · [roof cut-outs and flues](benchmarks/winter-pavilion/winter-pavilion-roof.png).
+**Файлы:** [`benchmarks/winter-pavilion/`](benchmarks/winter-pavilion/) · [`scripts/bench_winter_pavilion.py`](scripts/bench_winter_pavilion.py) · [полный отчёт](docs/winter-pavilion-benchmark-2026-12-31.md).
 
-## Quickstart
+Дополнительные ракурсы: [печь и интерьер](benchmarks/winter-pavilion/winter-pavilion-bbq.png) · [кровля и дымоходы](benchmarks/winter-pavilion/winter-pavilion-roof.png) · [общий вид](benchmarks/winter-pavilion/winter-pavilion-hero.png).
 
-1. **Install the extension.** Download the latest `.rbz` from the [Releases page](https://github.com/zinin/sketchup-mcp2/releases), install it with `Window → Extension Manager → Install Extension`, and restart SketchUp.
-2. **Start the server:** `Extensions → MCP Server → Start Server`. It listens on `127.0.0.1:9876`.
-3. **Copy the token.** Open `Extensions → MCP Server → Settings...` and press **Copy** next to **MCP token**.
-4. **Add the server to your MCP client.** For Claude Code or Claude Desktop, put this into `.mcp.json` (or `claude_desktop_config.json`) and restart the client:
+## Что добавлено в форке
 
-   ```json
-   {
-     "mcpServers": {
-       "sketchup": {
-         "command": "uvx",
-         "args": ["sketchup-mcp2"],
-         "env": {
-           "SKETCHUP_MCP_TOKEN": "<the token from Settings>"
-         }
-       }
-     }
-   }
-   ```
+- **Батч-транзакции** `batch`: несколько вызовов в одном undo-шаге, ссылки `as` / `$ref` на созданные объекты, откат всего батча при ошибке.
+- **Расширенное моделирование:** `transform_entities` с копированием, массивами и зеркалированием, `offset`, `intersect`, направляющие, работа с под-сущностями и контекстами, `make_unique`, `explode`, переименование и описания.
+- **Измерения:** расстояние, площадь грани, угол.
+- **Материалы и текстуры:** `set_texture`, параметры рендера, стили, прозрачность стекла.
+- **Камера и сцены:** камеры, сцены, секущие плоскости, тени.
+- **Экспорт и импорт:** `export_scene` (skp/obj/dae/stl/png/jpg), `read_export_file`, импорт, открытие и сохранение моделей.
+- **Теги и метаданные:** слои/теги, папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (включая SketchUp 2027).
+- **Твердотельные операции:** булевы операции, фаски/скругления, соединение «шип-паз», сглаживание криволинейных групп.
+- **Всего 98 MCP-инструментов** — полный справочник и чек-лист живых проверок в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
+- **Инженерные улучшения:** `scripts/dev_call.py` для прямых вызовов без MCP-клиента, сборка/установка расширения через `rake plugin:build` / `rake plugin:install`, единый `VERSION`, офлайн-проверки `scripts/preflight.py`, бенчмарки скорости сборки и единая база знаний `docs/knowledge-base.md` с синхронизацией MCP-промпта.
 
-   `uvx` fetches `sketchup-mcp2` from PyPI; install [uv](https://docs.astral.sh/uv/) if you don't have it. Other settings are in [Configuration](#configuration).
+## Быстрый старт
 
-> **Note:** the extension ships with `eval_ruby` — arbitrary Ruby inside SketchUp — **enabled**. To close it, uncheck **Enable Ruby evaluation** in Settings. See [Security model](#security-model).
+### 1. Установить расширение SketchUp
 
-Then ask Claude things like:
+1. Скачайте готовый `.rbz` из раздела **Releases** или возьмите файл из репозитория: `mcp_for_sketchup/mcp_for_sketchup_v0.11.0.rbz`.
+2. В SketchUp откройте **Window → Extension Manager → Install Extension**, выберите `.rbz` и перезапустите SketchUp.
+3. Запустите сервер: **Extensions → MCP Server → Start Server**. Он слушает `127.0.0.1:9876`.
+4. Откройте **Extensions → MCP Server → Settings...** и нажмите **Copy** рядом с **MCP token**.
 
-- *"Create a simple dining table — 1.2 × 0.8 m, 760 mm tall, oak finish"*
-- *"Highlight every component smaller than 100 mm in any dimension"*
-- *"Make the selected component red, then move it 100 mm up"*
-- *"Export the scene as STL for 3D printing"*
-- *"Build a small arts-and-crafts cabinet using `eval_ruby` with dovetails"*
+### 2. Установить Python-MCP-сервер
 
-### Building and installing the SketchUp extension from a checkout
+Требуется Python 3.10+ (или [uv](https://docs.astral.sh/uv/)):
 
-If you edit `mcp_for_sketchup/`, rebuild and install the extension into the newest
-SketchUp `Plugins` directory:
+```bash
+git clone https://github.com/MagixNvrsk/sketchup-mcp2.git
+cd sketchup-mcp2
+python -m venv .venv
+# Windows:
+.venv\Scripts\python -m pip install -e .
+# Linux/macOS:
+# .venv/bin/python -m pip install -e .
+```
+
+### 3. Подключить сервер к MCP-клиенту
+
+Пример для `.mcp.json` (Claude Code / Claude Desktop или другой MCP-клиент). Укажите абсолютный путь к проекту и токен из Settings:
+
+```json
+{
+  "mcpServers": {
+    "sketchup": {
+      "command": "C:\\path\\to\\sketchup-mcp2\\.venv\\Scripts\\sketchup-mcp2.exe",
+      "env": {
+        "SKETCHUP_MCP_TOKEN": "<токен из Settings>"
+      }
+    }
+  }
+}
+```
+
+Для Linux/macOS используйте `.venv/bin/sketchup-mcp2`. Если установлен `uv`, можно запускать без ручной установки:
+
+```json
+{
+  "mcpServers": {
+    "sketchup": {
+      "command": "uv",
+      "args": ["run", "--directory", "C:/path/to/sketchup-mcp2", "sketchup-mcp2"],
+      "env": { "SKETCHUP_MCP_TOKEN": "<токен из Settings>" }
+    }
+  }
+}
+```
+
+Перезапустите MCP-клиент и попросите, например:
+
+- *«Создай обеденный стол 1200 × 800 мм высотой 760 мм, дуб»*
+- *«Покажи все компоненты меньше 100 мм хотя бы по одному размеру»*
+- *«Покрась выбранный компонент в красный и подними на 100 мм»*
+- *«Экспортируй сцену в STL для 3D-печати»*
+- *«Построй кухонный шкаф с ящиками и фасадами»*
+
+### 4. Сборка расширения из исходников
+
+Если вы меняете код в `mcp_for_sketchup/`:
 
 ```bash
 rake plugin:build     # -> mcp_for_sketchup/mcp_for_sketchup_v<version>.rbz
-rake plugin:install   # builds, replaces the installed extension, then restart SketchUp
+rake plugin:install   # сборка + установка в Plugins SketchUp, затем перезапустите SketchUp
 ```
 
-The release version lives in the repo-root `VERSION` file; `rake plugin:install`
-replaces `mcp_for_sketchup/` and `mcp_for_sketchup.rb` in SketchUp's Plugins
-directory. Set `SKETCHUP_PLUGINS_DIR` to install somewhere else.
-`uv run python scripts/dev_call.py --doctor` prints client/plugin versions,
-the installed plugin path and the update command.
+Версия хранится в файле `VERSION`. Команда `uv run python scripts/dev_call.py --doctor` показывает версии клиента/плагина и путь установленного расширения.
 
-## Tools
+## Инструменты
 
-| Category | Tools |
+| Категория | Инструменты |
 |---|---|
-| **Geometry** | `create_component` (cube / cylinder / cone / sphere), `delete_component`, `transform_component` |
-| **Materials** | `set_material` — a group, component instance, face or edge; a material name, a named color or `#rrggbb` |
-| **Booleans** | `boolean_operation` — union / difference / intersection |
-| **Edge ops** | `chamfer_edge`, `fillet_edge` |
-| **Joinery** | `create_mortise_tenon` |
-| **Export** | `export_scene` — skp / obj / dae / stl / png / jpg (skp needs a saved model) |
-| **Introspection** | `get_model_info`, `list_components`, `get_component_info`, `find_components`, `list_layers`, `create_layer`, `get_selection`, `get_version` |
-| **View** | `get_viewport_screenshot` — the viewport as an image, from a preset view if asked (**SketchUp 2026+**) |
-| **Lifecycle** | `undo` |
-| **Escape hatch** | `eval_ruby` — arbitrary Ruby inside SketchUp, for anything the tools above don't cover |
+| **Геометрия** | `create_component` (куб / цилиндр / конус / сфера), `delete_component`, `transform_component`, `transform_entities`, `offset`, `intersect`, направляющие |
+| **Материалы** | `set_material`, `set_texture`, материалы и текстуры, параметры рендера, стили |
+| **Твердотельные операции** | `boolean_operation` (union / difference / intersection), `chamfer_edge`, `fillet_edge`, `create_mortise_tenon` |
+| **Измерения** | расстояние, площадь грани, угол |
+| **Камера и вид** | камеры, сцены, секущие плоскости, тени, `get_viewport_screenshot` (SketchUp 2026+) |
+| **Экспорт / импорт** | `export_scene` (skp / obj / dae / stl / png / jpg), `read_export_file`, импорт, открытие и сохранение |
+| **Теги и модель** | слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки |
+| **Инспекция** | `get_model_info`, `list_components`, `get_component_info`, `find_components`, `find_deep`, `list_entities`, `get_selection`, `get_version` |
+| **Транзакции** | `batch`, `undo`, `redo` |
+| **Escape hatch** | `eval_ruby` — произвольный Ruby внутри SketchUp для операций, не покрытых типизированными инструментами |
 
-- Lengths are in **millimeters**, angles in **degrees**. Every position and `bbox_mm` is in **world** coordinates, for nested entities too.
-- Each call is one undo step: a single **Edit → Undo** rolls back the whole call.
-- Edits inside a component or group placed more than once are refused: changing one copy would change them all.
-- Several MCP clients can be connected at once; their calls run one at a time on SketchUp's UI thread.
-- The MCP prompt `sketchup_modeling_strategy`, in your client's slash menu, teaches the model the project's conventions and known traps.
+- Длины — в **миллиметрах**, углы — в **градусах**. Координаты и `bbox_mm` — мировые, в том числе для вложенных объектов.
+- Каждый изменяющий вызов — один шаг Undo.
+- Редактирование компонента/группы, размещённой более одного раза, запрещено: изменение затронуло бы все копии.
+- Несколько MCP-клиентов могут подключаться одновременно; вызовы выполняются последовательно в потоке UI SketchUp.
+- MCP-промпт `sketchup_modeling_strategy` в меню клиента знакомит модель с соглашениями проекта и известными ловушками.
+- Рецепты Ruby для стен, крыш, стропил, `follow_me` и т. п. — в [базе знаний](docs/knowledge-base.md#sketchup-ruby-cookbook-eval_ruby).
 
-For Ruby recipes that drive the SketchUp API directly — framed walls, roofs, joist arrays, `follow_me` extrusions — see the [SketchUp Ruby Cookbook](docs/knowledge-base.md#sketchup-ruby-cookbook-eval_ruby).
+## Настройка
 
-## Configuration
+**MCP-сервер** — переменные окружения в блоке `env`:
 
-**MCP server** — environment variables in the `env` block of `.mcp.json`:
-
-| Variable | Default | Description |
+| Переменная | По умолчанию | Назначение |
 |---|---|---|
-| `SKETCHUP_MCP_TOKEN` | — | The token from the extension's Settings (**Copy**). Required: without it every tool answers with instructions and no connection is opened |
-| `SKETCHUP_MCP_HOST` | `127.0.0.1` | Where the extension listens |
-| `SKETCHUP_MCP_PORT` | `9876` | Its TCP port |
-| `SKETCHUP_MCP_TIMEOUT` | `60` | Per-call timeout in seconds. Keep it well above 30: a chamfer or fillet starts no new cut after 30 s and rolls back, and a client that gives up first can miss an edit that still commits |
+| `SKETCHUP_MCP_TOKEN` | — | Токен из Settings расширения (**Copy**). Обязателен |
+| `SKETCHUP_MCP_HOST` | `127.0.0.1` | Адрес, где слушает расширение |
+| `SKETCHUP_MCP_PORT` | `9876` | TCP-порт |
+| `SKETCHUP_MCP_TIMEOUT` | `60` | Таймаут одного вызова, секунды. Держите больше 30: chamfer/fillet откатывается через 30 с |
 | `SKETCHUP_MCP_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARN` / `ERROR` |
 
-**SketchUp extension** — `Extensions → MCP Server → Settings...`; the values persist in SketchUp's preferences.
+**Расширение SketchUp** — **Extensions → MCP Server → Settings...**; значения сохраняются в настройках SketchUp.
 
-| Setting | Default | Notes |
+| Настройка | По умолчанию | Примечание |
 |---|---|---|
-| Host, Port | `127.0.0.1`, `9876` | A change asks to restart the server. For a host other than loopback, see [Security model](#security-model) |
-| MCP token | made on first start | Read-only, with **Copy** and **Regenerate** (a new token; every connected client is disconnected and needs it) |
-| Log level | `WARN` | Applies at once. Every line in the Ruby Console starts with `[MCPforSU]` |
-| Enable Ruby evaluation | on | Gates `eval_ruby`. Turning it back on asks you to confirm the risk |
-| Log to file | off | Copies every line to a file (`Extensions → MCP Server → Show Log`); append-only, with no rotation |
+| Host, Port | `127.0.0.1`, `9876` | Смена требует перезапуска сервера |
+| MCP token | создаётся при первом запуске | Только чтение, кнопки **Copy** и **Regenerate** |
+| Log level | `WARN` | Применяется сразу; строки в Ruby Console начинаются с `[MCPforSU]` |
+| Enable Ruby evaluation | вкл. | Управляет доступом к `eval_ruby` |
+| Log to file | выкл. | Дублирует лог в файл (**Show Log**), без ротации |
 
-## Security model
+## Безопасность
 
-- **The token decides who can connect.** The extension makes it — 32 random bytes — on its first start and keeps it in `MCPforSketchUp\auth_token` under `%APPDATA%` (macOS: `~/Library/Application Support/MCPforSketchUp/auth_token`). Every client must prove it knows the token, on every address, loopback included. The proof is an HMAC over fresh nonces, so the token never crosses the wire, and a client refuses a server that cannot prove the same.
-- **The traffic is not encrypted.** Someone between the client and SketchUp can read it, and change it after the handshake.
-- **`eval_ruby` gives full access.** While **Enable Ruby evaluation** is on, which is the default, any client with the token can run arbitrary Ruby with full filesystem, network and shell access. Treat the token like a password.
-- **Approval in your MCP client covers only that client.** Claude Code and Claude Desktop show each call's arguments, `eval_ruby` code included, before it runs, unless you skip approvals (e.g. `--dangerously-skip-permissions`). A process that has the token and talks to the socket directly bypasses that review.
-- **Regenerate** the token in Settings if it may have leaked. Every client is disconnected and needs the new token in `SKETCHUP_MCP_TOKEN`, then a restart.
-- **An upgrade can open the eval gate without a dialog**: on an install that never saved its Settings and upgrades from a `-warehouse` build (0.2.0 or 0.3.0, where `eval_ruby` shipped closed). Open Settings once and uncheck **Enable Ruby evaluation** if you don't want it.
+- **Доступ решает токен.** Расширение генерирует 32 случайных байта при первом запуске и хранит его в `MCPforSketchUp\auth_token` в `%APPDATA%` (macOS: `~/Library/Application Support/MCPforSketchUp/auth_token`). Каждый клиент подтверждает знание токена через HMAC с одноразовыми nonce; токен не передаётся по сети открытым текстом.
+- **Трафик не шифруется.** Между клиентом и SketchUp его можно прочитать и изменить после рукопожатия. Для связи между машинами используйте SSH-туннель, не открывайте порт в LAN.
+- **`eval_ruby` даёт полный доступ.** Пока включён **Enable Ruby evaluation** (по умолчанию), клиент с токеном может выполнять произвольный Ruby с доступом к файловой системе, сети и shell. Относитесь к токену как к паролю; при утечке нажмите **Regenerate**.
+- **Проверьте настройку после обновления:** если вы не хотите Ruby-доступа, снимите **Enable Ruby evaluation** в Settings.
+- Сообщения об уязвимостях — см. [SECURITY.md](SECURITY.md).
 
-**SketchUp and the MCP client on different machines:** keep the extension on `127.0.0.1` and tunnel instead of binding to the LAN. Run this on the SketchUp machine (Windows 10/11 has the OpenSSH client built in; the other machine needs `sshd`):
+## Устранение неполадок
+
+[Раздел Troubleshooting](docs/knowledge-base.md#troubleshooting) покрывает типовые проблемы: SketchUp недоступен, токен отсутствует или отклонён, `IncompatibleVersionError`, таймауты вызовов, зависание UI на больших запросах и таймаут клиента при старте.
+
+## Разработка и проверки
 
 ```bash
-ssh -N -R 9876:127.0.0.1:9876 user@linux-vm
+python scripts/knowledge_sync.py --check   # синхронизация базы знаний и MCP-промпта
+python scripts/preflight.py                # предполётные проверки, включая dry-run бенчмарков
+pytest tests/ -q                           # Python-тесты
+ruby test/run_all.rb                       # Ruby-тесты расширения (при желании в ASCII-каталоге)
+python scripts/dev_call.py --doctor        # версии и путь установленного плагина
 ```
 
-The MCP server on the other machine then connects to `127.0.0.1:9876`, the default, with the token in `SKETCHUP_MCP_TOKEN`. The tunnel encrypts the traffic. Its far end listens on that machine's loopback only (sshd's default `GatewayPorts no`), so every process there can reach the extension but still needs the token.
+Правила для ИИ-агентов — в [`AGENTS.md`](AGENTS.md), полная база знаний — в [`docs/knowledge-base.md`](docs/knowledge-base.md), дорожная карта — в [`docs/roadmap.md`](docs/roadmap.md).
 
-Binding the host to a LAN address or `0.0.0.0` instead lets every machine that can reach the port try to connect: the token keeps out those without it, but the traffic stays unencrypted. Settings warns about such a host, and the server logs a WARN when it binds to one.
+## Лицензия
 
-To report a vulnerability, see [SECURITY.md](https://github.com/zinin/sketchup-mcp2/blob/master/SECURITY.md).
+MIT — см. [`LICENSE`](LICENSE).
 
-## Troubleshooting
+## Благодарности
 
-[Troubleshooting](docs/knowledge-base.md#troubleshooting) covers the common problems: SketchUp not reachable, a missing or rejected token, `IncompatibleVersionError`, tool-call timeouts, a frozen UI on big requests, and a client that times out at startup.
-
-## Contributing
-
-Pull requests are welcome. [CONTRIBUTING.md](https://github.com/zinin/sketchup-mcp2/blob/master/CONTRIBUTING.md) explains how the two halves fit together, how to build the extension from source, and how to run the tests and the live smokes.
-
-## License
-
-MIT — see [`LICENSE`](https://github.com/zinin/sketchup-mcp2/blob/master/LICENSE).
-
-## Credits
-
-- Forked from [**mhyrr/sketchup-mcp**](https://github.com/mhyrr/sketchup-mcp) at v0.0.1, and since rewritten: a new wire protocol, token authentication, a multi-client server, a modular handler architecture, new tools and full test suites on both sides. It is published to PyPI as `sketchup-mcp2`; the upstream package is `sketchup-mcp`.
-- Bridge-pattern inspiration from [**ahujasid/blender-mcp**](https://github.com/ahujasid/blender-mcp).
+- Форк создан от [**zinin/sketchup-mcp2**](https://github.com/zinin/sketchup-mcp2), который, в свою очередь, основан на [**mhyrr/sketchup-mcp**](https://github.com/mhyrr/sketchup-mcp) v0.0.1. Исходный проект переписан: новый протокол, токен-аутентификация, многоклиентский сервер, модульная архитектура обработчиков, новые инструменты и тесты.
+- Идея моста вдохновлена [**ahujasid/blender-mcp**](https://github.com/ahujasid/blender-mcp).

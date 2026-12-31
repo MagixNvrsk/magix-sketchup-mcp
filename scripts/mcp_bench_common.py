@@ -158,15 +158,7 @@ def part_to_entries(part: dict, as_name: str) -> list[dict]:
         create["arguments"]["segments"] = int(part["segments"])
     entries = [create]
     rotation = part.get("rotation")
-    if kind == "beam" and rotation:
-        entries.append({
-            "tool": "transform_entities",
-            "arguments": {
-                "ids": [{"$ref": f"{as_name}.id"}],
-                "rotation": [round(v, 4) for v in rotation],
-            },
-        })
-    elif kind == "rbox" and rotation and any(abs(v) > 1e-9 for v in rotation):
+    if rotation and any(abs(v) > 1e-9 for v in rotation):
         entries.append({
             "tool": "transform_entities",
             "arguments": {
@@ -417,7 +409,7 @@ async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]
                             rendering_options: dict | None = None,
                             camera_vec=(0.8, -1.7, 0.45), camera_distance_factor: float = 1.95,
                             camera_fov: float = 35.0, width: int = 1400,
-                            height: int = 1000) -> dict:
+                            height: int = 1000, post_geometry=None) -> dict:
     b = Bench()
     total_parts = sum(len(parts) for _, parts in phases)
     new_info = await new_empty_model(b, conn, level)
@@ -436,6 +428,10 @@ async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]
     for phase_name, parts in phases:
         await build_phase(b, conn, phase_name, parts, created, stats)
     geom_elapsed = time.perf_counter() - geom_start
+
+    post_stats = None
+    if post_geometry is not None:
+        post_stats = await post_geometry(conn, b, created)
 
     info1, _ = await b.call(conn, "get_model_info", {})
     layer_stats = await assign_layers_by_prefix(b, conn, layers) if layers else None
@@ -485,6 +481,7 @@ end
         "parts_planned": total_parts,
         "parts_created": len(created),
         "geometry_seconds": round(geom_elapsed, 3),
+        "post_geometry": post_stats,
         "ms_per_part": round(geom_elapsed / max(1, total_parts) * 1000.0, 2),
         "batches": stats["batches"],
         "inner_calls": stats["inner_calls"],
