@@ -2,6 +2,10 @@
 
 Одна страница для быстрой подготовки бенчмарков и скриптов. Проверено на `sketchup-mcp2` v0.7.0 / SketchUp 2027.
 
+- Карта проекта и команды: [project-map.md](project-map.md)
+- Плейбуки задач: [playbooks/README.md](playbooks/README.md)
+- Общая MCP-обвязка: `scripts/mcp_common.py`; бенчмарк-хелперы: `scripts/mcp_bench_common.py`; единый префлайт: `scripts/preflight.py`.
+
 ## Подключение и запуск
 
 - Мост: TCP `127.0.0.1:9876`; токен берётся из `%APPDATA%\MCPforSketchUp\auth_token` и передаётся в `SKETCHUP_MCP_TOKEN`.
