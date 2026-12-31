@@ -997,6 +997,105 @@ module MCPforSketchUp
           end
         end
       end
+
+      # ===== Read-only measuring tools (no undo step) =========================
+
+      # Straight-line distance between two world points given in mm.
+      def self.measure_distance(params)
+        p1 = V.require_coords3(params, "p1")
+        p2 = V.require_coords3(params, "p2")
+        dx = p2[0].to_f - p1[0].to_f
+        dy = p2[1].to_f - p1[1].to_f
+        dz = p2[2].to_f - p1[2].to_f
+        Math.sqrt(dx * dx + dy * dy + dz * dz)
+      end
+
+      # Area of a face in world mm² (inner loops/holes subtract).
+      def self.measure_area(params)
+        id = V.require_id(params)
+        face = E.find_deep!(id)
+        unless face.is_a?(Sketchup::Face)
+          raise Core::StructuredError.new(-32602,
+            "measure_area needs a face; entity #{id} is a #{face.typename}")
+        end
+        matrix = F.placement(face).matrix
+        area_in2 = 0.0
+        face.loops.each do |loop_obj|
+          ring = loop_obj.vertices.map do |v|
+            p = v.position
+            F.apply(matrix, [p.x.to_f, p.y.to_f, p.z.to_f])
+          end
+          area = polygon_area_in2(ring)
+          area_in2 += loop_obj.outer? ? area : -area
+        end
+        area_in2.abs * U::MM * U::MM
+      end
+
+      # Angle in degrees (0..180): either p1/apex/p2 points or edge_id1/edge_id2.
+      def self.measure_angle(params)
+        point_keys = %w[p1 apex p2]
+        edge_keys = %w[edge_id1 edge_id2]
+        has_points = point_keys.any? { |k| params.key?(k) }
+        has_edges = edge_keys.any? { |k| params.key?(k) }
+        if has_points && has_edges
+          raise Core::StructuredError.new(-32602,
+            "measure_angle takes either p1/apex/p2 or edge_id1/edge_id2, not both")
+        end
+        if has_edges
+          id1 = V.require_id(params, "edge_id1")
+          id2 = V.require_id(params, "edge_id2")
+          e1 = E.find_deep!(id1)
+          e2 = E.find_deep!(id2)
+          [[e1, id1], [e2, id2]].each do |entity, id|
+            unless entity.is_a?(Sketchup::Edge)
+              raise Core::StructuredError.new(-32602,
+                "measure_angle needs edges; entity #{id} is a #{entity.typename}")
+            end
+          end
+          angle_between_deg(world_edge_vector(e1), world_edge_vector(e2))
+        else
+          p1 = V.require_coords3(params, "p1")
+          apex = V.require_coords3(params, "apex")
+          p2 = V.require_coords3(params, "p2")
+          v1 = [p1[0].to_f - apex[0].to_f, p1[1].to_f - apex[1].to_f, p1[2].to_f - apex[2].to_f]
+          v2 = [p2[0].to_f - apex[0].to_f, p2[1].to_f - apex[1].to_f, p2[2].to_f - apex[2].to_f]
+          angle_between_deg(v1, v2)
+        end
+      end
+
+      def self.polygon_area_in2(points)
+        n = points.length
+        return 0.0 if n < 3
+        nx = ny = nz = 0.0
+        n.times do |i|
+          a = points[i]
+          b = points[(i + 1) % n]
+          nx += (a[1] - b[1]) * (a[2] + b[2])
+          ny += (a[2] - b[2]) * (a[0] + b[0])
+          nz += (a[0] - b[0]) * (a[1] + b[1])
+        end
+        0.5 * Math.sqrt(nx * nx + ny * ny + nz * nz)
+      end
+
+      def self.angle_between_deg(a, b)
+        la = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
+        lb = Math.sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2])
+        if la < 1e-12 || lb < 1e-12
+          raise Core::StructuredError.new(-32602, "measure_angle needs non-zero directions")
+        end
+        c = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (la * lb)
+        c = [[c, -1.0].max, 1.0].min
+        Math.acos(c) * 180.0 / Math::PI
+      end
+
+      def self.world_edge_vector(edge)
+        matrix = F.placement(edge).matrix
+        s = edge.start.position
+        e = edge.end.position
+        ps = F.apply(matrix, [s.x.to_f, s.y.to_f, s.z.to_f])
+        pe = F.apply(matrix, [e.x.to_f, e.y.to_f, e.z.to_f])
+        [pe[0] - ps[0], pe[1] - ps[1], pe[2] - ps[2]]
+      end
     end
   end
 end

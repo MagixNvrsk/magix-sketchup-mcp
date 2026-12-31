@@ -1628,11 +1628,11 @@ async def purge_materials(ctx: Context) -> str | CallToolResult:
 @_tool
 async def measure_distance(
     ctx: Context,
-    point_a: Annotated[
+    p1: Annotated[
         Annotated[list[float], Field(min_length=3, max_length=3)],
         Field(description="First point [x, y, z] in world (model) coordinates, mm"),
     ],
-    point_b: Annotated[
+    p2: Annotated[
         Annotated[list[float], Field(min_length=3, max_length=3)],
         Field(description="Second point [x, y, z] in world (model) coordinates, mm"),
     ],
@@ -1641,76 +1641,71 @@ async def measure_distance(
 
     Read-only: changes nothing and adds no undo step. Points are [x, y, z] in
     world (model) coordinates, in mm — the same frame as bbox_mm from
-    get_component_info / list_entities. Useful for checking gaps and
-    dimensions after transformations without screenshots.
+    get_component_info / list_entities.
 
-    Returns: JSON {distance_mm, delta_mm: [dx, dy, dz]}.
+    Returns: distance in mm as a JSON number.
     """
-    return await _call(ctx, "measure_distance", point_a=point_a, point_b=point_b)
+    return await _call(ctx, "measure_distance", p1=p1, p2=p2)
 
 
 @_tool
-async def face_area(
+async def measure_area(
     ctx: Context,
     id: EntityId,
 ) -> str | CallToolResult:
-    """Measure the area of a face, in world mm² (and m²).
+    """Measure the area of a face, in world mm².
 
     Read-only: changes nothing and adds no undo step. id must be a face (from
     list_entities or get_selection); any other entity fails with -32602. The
     area is computed in world coordinates from the face's loops mapped through
     its parents' transformations; inner loops (holes) are subtracted.
 
-    Returns: JSON {id, type: "face", area_mm2, area_m2}.
+    Returns: area in mm² as a JSON number.
     """
-    return await _call(ctx, "face_area", id=str(id))
+    return await _call(ctx, "measure_area", id=str(id))
 
 
 @_tool
 async def measure_angle(
     ctx: Context,
-    vertex: Annotated[
+    p1: Annotated[
         Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
-        Field(description="Vertex point [x, y, z] in world mm for the three-point mode"),
+        Field(description="First ray point [x, y, z] in world mm (apex mode)"),
     ] = None,
-    point_a: Annotated[
+    apex: Annotated[
         Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
-        Field(description="First ray end point [x, y, z] in world mm for the three-point mode"),
+        Field(description="Vertex point [x, y, z] in world mm (apex mode)"),
     ] = None,
-    point_b: Annotated[
+    p2: Annotated[
         Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
-        Field(description="Second ray end point [x, y, z] in world mm for the three-point mode"),
+        Field(description="Second ray point [x, y, z] in world mm (apex mode)"),
     ] = None,
-    id_a: Annotated[
+    edge_id1: Annotated[
         Optional[EntityId],
-        Field(description="First entity id (edge or face) for the two-entity mode"),
+        Field(description="First edge id (edge mode)"),
     ] = None,
-    id_b: Annotated[
+    edge_id2: Annotated[
         Optional[EntityId],
-        Field(description="Second entity id (edge or face, same kind as id_a) for the two-entity mode"),
+        Field(description="Second edge id (edge mode)"),
     ] = None,
 ) -> str | CallToolResult:
-    """Measure an angle in degrees, read-only (no undo step).
+    """Measure an angle in degrees (0..180), read-only (no undo step).
 
     Two modes, not combinable:
-    - Three points: vertex, point_a, point_b (world mm) give the angle at
-      vertex between the rays to point_a and point_b, in 0..180°.
-    - Two entities id_a, id_b: both edges give the angle between their world
-      direction lines (0..90°); both faces give the angle between their world
-      normals (0..180°, 0 for parallel same-facing faces, 180 for opposite
-      normals). Mixed kinds or other entity types fail with -32602.
+    - Points p1, apex, p2 (world mm): angle at apex between the rays to p1 and p2.
+    - Two edges edge_id1, edge_id2: angle between their world directions.
 
-    Returns: JSON {angle_deg, mode: "points"|"edges"|"faces"}.
+    Returns: angle in degrees as a JSON number.
     """
     args: dict = {}
-    if vertex is not None:
-        args["vertex"] = vertex
-    if point_a is not None:
-        args["point_a"] = point_a
-    if point_b is not None:
-        args["point_b"] = point_b
-    if id_a is not None:
-        args["id_a"] = str(id_a)
-    if id_b is not None:
-        args["id_b"] = str(id_b)
+    if p1 is not None:
+        args["p1"] = p1
+    if apex is not None:
+        args["apex"] = apex
+    if p2 is not None:
+        args["p2"] = p2
+    if edge_id1 is not None:
+        args["edge_id1"] = str(edge_id1)
+    if edge_id2 is not None:
+        args["edge_id2"] = str(edge_id2)
     return await _call(ctx, "measure_angle", **args)

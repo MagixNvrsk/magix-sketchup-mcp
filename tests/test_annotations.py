@@ -66,7 +66,7 @@ EXPECTED = {
     "unpaint": (False, True, True, False),
     "purge_materials": (False, True, False, False),
     "measure_distance": (True, False, True, False),
-    "face_area": (True, False, True, False),
+    "measure_area": (True, False, True, False),
     "measure_angle": (True, False, True, False),
 }
 
@@ -90,7 +90,7 @@ def test_retry_safe_tools_are_the_read_only_ones():
         "get_model_info", "list_components", "get_component_info", "find_components",
         "list_layers", "list_entities", "list_materials", "get_selection",
         "get_viewport_screenshot", "get_version",
-        "measure_distance", "face_area", "measure_angle"}
+        "measure_distance", "measure_area", "measure_angle"}
 
 
 def test_wire_names_cover_the_renamed_tools_only():

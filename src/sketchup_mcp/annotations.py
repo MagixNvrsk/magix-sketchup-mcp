@@ -87,7 +87,7 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "purge_materials": _hints(False, destructive=True),
     # M2 finish: read-only measuring tools (no undo step).
     "measure_distance": _READ,
-    "face_area": _READ,
+    "measure_area": _READ,
     "measure_angle": _READ,
 }
 

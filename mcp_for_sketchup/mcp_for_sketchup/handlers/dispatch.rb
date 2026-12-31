@@ -105,7 +105,7 @@ module MCPforSketchUp
         get_model_info list_components get_component_info find_components
         list_layers list_entities list_materials get_selection
         get_viewport_screenshot get_version
-        measure_distance face_area measure_angle
+        measure_distance measure_area measure_angle
       ].freeze
 
       # M-29 (spec §7.4): the arguments each wire name's handler reads. Any
@@ -162,9 +162,9 @@ module MCPforSketchUp
         "edit_material"           => %w[name color alpha metallic roughness],
         "unpaint"                 => %w[id],
         "purge_materials"         => %w[],
-        "measure_distance"        => %w[point_a point_b],
-        "face_area"               => %w[id],
-        "measure_angle"           => %w[vertex point_a point_b id_a id_b],
+        "measure_distance"        => %w[p1 p2],
+        "measure_area"            => %w[id],
+        "measure_angle"           => %w[p1 apex p2 edge_id1 edge_id2],
       }.freeze
 
       # Names the first unknown argument in the order the client sent them. A
@@ -226,9 +226,9 @@ module MCPforSketchUp
         when "edit_material"           then Handlers::Materials.edit_material(params)
         when "unpaint"                 then Handlers::Materials.unpaint(params)
         when "purge_materials"         then Handlers::Materials.purge_materials(params)
-        when "measure_distance"        then Handlers::Measure.measure_distance(params)
-        when "face_area"               then Handlers::Measure.face_area(params)
-        when "measure_angle"           then Handlers::Measure.measure_angle(params)
+        when "measure_distance"        then Handlers::Geometry.measure_distance(params)
+        when "measure_area"            then Handlers::Geometry.measure_area(params)
+        when "measure_angle"           then Handlers::Geometry.measure_angle(params)
         else
           raise Core::StructuredError.new(-32601, "unknown tool: #{tool}")
         end
