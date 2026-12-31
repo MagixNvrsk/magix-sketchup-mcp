@@ -1619,3 +1619,98 @@ async def purge_materials(ctx: Context) -> str | CallToolResult:
     Returns: JSON {ok: true, removed, remaining}.
     """
     return await _call(ctx, "purge_materials")
+
+
+# ---------------------------------------------------------------------------
+# M2 finish: read-only measuring tools (no undo step)
+# ---------------------------------------------------------------------------
+
+@_tool
+async def measure_distance(
+    ctx: Context,
+    point_a: Annotated[
+        Annotated[list[float], Field(min_length=3, max_length=3)],
+        Field(description="First point [x, y, z] in world (model) coordinates, mm"),
+    ],
+    point_b: Annotated[
+        Annotated[list[float], Field(min_length=3, max_length=3)],
+        Field(description="Second point [x, y, z] in world (model) coordinates, mm"),
+    ],
+) -> str | CallToolResult:
+    """Measure the straight-line distance between two world points, in mm.
+
+    Read-only: changes nothing and adds no undo step. Points are [x, y, z] in
+    world (model) coordinates, in mm — the same frame as bbox_mm from
+    get_component_info / list_entities. Useful for checking gaps and
+    dimensions after transformations without screenshots.
+
+    Returns: JSON {distance_mm, delta_mm: [dx, dy, dz]}.
+    """
+    return await _call(ctx, "measure_distance", point_a=point_a, point_b=point_b)
+
+
+@_tool
+async def face_area(
+    ctx: Context,
+    id: EntityId,
+) -> str | CallToolResult:
+    """Measure the area of a face, in world mm² (and m²).
+
+    Read-only: changes nothing and adds no undo step. id must be a face (from
+    list_entities or get_selection); any other entity fails with -32602. The
+    area is computed in world coordinates from the face's loops mapped through
+    its parents' transformations; inner loops (holes) are subtracted.
+
+    Returns: JSON {id, type: "face", area_mm2, area_m2}.
+    """
+    return await _call(ctx, "face_area", id=str(id))
+
+
+@_tool
+async def measure_angle(
+    ctx: Context,
+    vertex: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Vertex point [x, y, z] in world mm for the three-point mode"),
+    ] = None,
+    point_a: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="First ray end point [x, y, z] in world mm for the three-point mode"),
+    ] = None,
+    point_b: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Second ray end point [x, y, z] in world mm for the three-point mode"),
+    ] = None,
+    id_a: Annotated[
+        Optional[EntityId],
+        Field(description="First entity id (edge or face) for the two-entity mode"),
+    ] = None,
+    id_b: Annotated[
+        Optional[EntityId],
+        Field(description="Second entity id (edge or face, same kind as id_a) for the two-entity mode"),
+    ] = None,
+) -> str | CallToolResult:
+    """Measure an angle in degrees, read-only (no undo step).
+
+    Two modes, not combinable:
+    - Three points: vertex, point_a, point_b (world mm) give the angle at
+      vertex between the rays to point_a and point_b, in 0..180°.
+    - Two entities id_a, id_b: both edges give the angle between their world
+      direction lines (0..90°); both faces give the angle between their world
+      normals (0..180°, 0 for parallel same-facing faces, 180 for opposite
+      normals). Mixed kinds or other entity types fail with -32602.
+
+    Returns: JSON {angle_deg, mode: "points"|"edges"|"faces"}.
+    """
+    args: dict = {}
+    if vertex is not None:
+        args["vertex"] = vertex
+    if point_a is not None:
+        args["point_a"] = point_a
+    if point_b is not None:
+        args["point_b"] = point_b
+    if id_a is not None:
+        args["id_a"] = str(id_a)
+    if id_b is not None:
+        args["id_b"] = str(id_b)
+    return await _call(ctx, "measure_angle", **args)

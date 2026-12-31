@@ -85,6 +85,10 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "edit_material": _hints(False, idempotent=True),
     "unpaint": _hints(False, destructive=True, idempotent=True),
     "purge_materials": _hints(False, destructive=True),
+    # M2 finish: read-only measuring tools (no undo step).
+    "measure_distance": _READ,
+    "face_area": _READ,
+    "measure_angle": _READ,
 }
 
 # MCP tool name -> wire name, where they differ.

@@ -34,6 +34,7 @@ module MCPforSketchUp
     handlers/operations
     handlers/joints
     handlers/materials
+    handlers/measure
     handlers/export
     handlers/model
     handlers/eval

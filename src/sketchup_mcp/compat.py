@@ -22,7 +22,7 @@ from sketchup_mcp.errors import IncompatibleVersionError
 # their own version, so 0.4.0, the first release under this rule, ships both
 # sides and raises both floors to its own version. 0.5.0 is a contract break
 # (the token handshake; world coordinates), so both floors rise to it.
-MIN_RUBY = "0.5.0"
+MIN_RUBY = "0.6.0"
 
 # JSON-RPC application-error code returned by the Ruby handler when the
 # eval gate is closed. Single source of truth for Python callers — see
