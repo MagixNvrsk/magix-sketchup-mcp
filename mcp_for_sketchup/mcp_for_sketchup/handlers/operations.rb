@@ -93,14 +93,16 @@ module MCPforSketchUp
         entity.parent.entities.add_instance(entity.definition, entity.transformation)
       end
 
-      # ===== chamfer_edges / fillet_edges (sequential subtract per edge) =====
+      # ===== chamfer_edges / fillet_edges (all cutters -> union -> one subtract) =====
       #
-      # Why sequential, not combined:
-      #   For a target with N edges meeting at shared corners (e.g. cube),
-      #   N profile prisms swept in ONE shared cutter group self-intersect at
-      #   the corners. SketchUp's solid tools require BOTH operands to be
-      #   manifold; a self-intersecting cutter ⇒ subtract returns nil.
-      #   Doing one subtract per edge keeps each cutter a clean swept prism.
+      # Every cutter is built from the UNTOUCHED target: one profile prism per
+      # selected feature edge, each sibling of the target in its parent frame.
+      # All cutters are then united into ONE cutter solid (they overlap at the
+      # shared corners when the edges are adjacent), and that single solid is
+      # subtracted from the target once. This keeps the target geometry stable
+      # while all cutters are created (no re-matching live edges after each
+      # subtract) and avoids the malformed corner wedges produced by a chain
+      # of per-edge subtracts.
       #
       # Why two in-face perpendiculars (perp1, perp2), not n + perp:
       #   The natural chamfer/fillet at a dihedral edge cuts material symmetrically
@@ -167,19 +169,14 @@ module MCPforSketchUp
         end
       end
 
-      # Shared driver for chamfer/fillet. Snapshots edge specs ONCE in parent frame,
-      # then for each original spec: re-collects current edges (post any prior
-      # subtracts), finds the one that "succeeds" the original (parallel direction
-      # + midpoint within tolerance), builds a fresh cutter group as sibling of
-      # the CURRENT entity, sweeps the profile, subtracts, and re-binds entity.
-      #
-      # Why re-collect: after subtract #i, the cube has been modified — corners
-      # near the chamfered edge are gone, adjacent edges are trimmed, midpoints
-      # shift. The original snapshot's coordinates no longer match the live
-      # geometry, so building the next cutter from the original snapshot
-      # produces a prism that misaligns with the current solid → subtract nil.
-      # Re-collect uses the LIVE edge for the cutter; original snapshot serves
-      # only as identity-by-direction-and-line for matching.
+      # Shared driver for chamfer/fillet:
+      #   1. snapshot edge specs in the target's parent frame once;
+      #   2. build one cutter solid per selected edge from the UNTOUCHED target;
+      #   3. union all cutters into ONE continuous cutter body (adjacent edge
+      #      cutters overlap at shared corners, so the union closes the corner
+      #      geometry without touching the target);
+      #   4. subtract that combined cutter from the target in a single Solid
+      #      Tools call.
       #
       # Only convex feature edges are cut (select_feature_edges): never the
       # seams of a curved surface or a concave edge, and with skip_curved
@@ -205,7 +202,6 @@ module MCPforSketchUp
         end
         model = E.active_model!
         O.run(model, op_name) do
-          edges_done = 0
           stats = ZERO_STATS.dup
           entity = E.find!(entity_id)
           E.require_group_or_component!(entity, "#{op_name} target")
@@ -253,88 +249,91 @@ module MCPforSketchUp
           end
           edges = selection[:edges]
 
-          # Snapshot original specs (parent-frame) BEFORE any destructive op.
+          # Snapshot original specs (parent-frame) BEFORE any geometry is built.
           original_specs = edges.map { |e| edge_spec(e, entity.transformation) }
           stats["attempted"] = original_specs.length
           total = original_specs.length
 
-          # Track the most-recent successful subtract result by ID. Group#subtract
-          # may return a proxy that becomes silently stale after subsequent
-          # destructive ops in the same start_operation; the cached Integer ID
-          # lets us re-resolve a fresh proxy via model.find_entity_by_id below.
-          last_result_id = nil
-
           started_at = monotonic_now
-          original_specs.each_with_index do |orig, i|
-            # A body that is already gone would raise TypeError ("reference to
-            # deleted Group") on the first touch below.
-            unless entity.valid?
-              raise destroyed_body_error(op_name, "before edge #{i + 1}", total)
-            end
+
+          # 1. Build ALL cutters from the untouched target, one solid per edge.
+          cutters = []
+          original_specs.each_with_index do |spec, i|
             if monotonic_now - started_at > EDGE_OP_BUDGET_S
               raise Core::StructuredError.new(-32603,
                 "#{op_name}: stopped after #{i} of #{total} edges — exceeded the " \
                 "#{format('%g', EDGE_OP_BUDGET_S)} s budget; the operation was rolled back, " \
                 "the model is unchanged")
             end
-
-            # Find the live edge succeeding the original spec in the current
-            # (possibly already-modified) entity.
-            live_spec = find_current_edge_spec(entity, orig, match_tolerance_in)
-            if live_spec.nil?
-              stats["skipped_no_match"] += 1
-              next  # original edge was consumed by a prior chamfer face
-            end
-
             cutter = entity.parent.entities.add_group
-            profile = yield(cutter.entities, live_spec)
-            profile.followme(reconstruct_edge(cutter.entities, live_spec))
-
-            # SketchUp Group#subtract: A.subtract(B) returns "B - A". So to get
-            # "entity - cutter" (cube minus chamfer wedge), we call
-            # cutter.subtract(entity). See verbose comment in boolean_operation.
-            result = cutter.subtract(entity)
-            if result.nil?
-              # nil AND the body gone: SketchUp erased it together with the
-              # cutter (seen live on a cylinder seam). Every later step would
-              # touch the deleted group, so stop here.
-              unless entity.valid?
-                raise destroyed_body_error(op_name, "on edge #{i + 1}", total)
-              end
-              # Subtract failed for this edge — clean up the orphan cutter
-              # and continue with the remaining edges rather than aborting.
-              stats["subtract_failed"] += 1
-              cutter.erase! if cutter.valid?
-              next
-            end
-            # Cache ID immediately while result is fresh; later .entityID on a
-            # stale proxy can also throw "reference to deleted DrawingElement".
-            last_result_id = result.entityID
-            entity = result
-            edges_done += 1
-            stats["succeeded"] += 1
+            profile = yield(cutter.entities, spec)
+            profile.followme(reconstruct_edge(cutter.entities, spec))
+            cutters << cutter
           end
-
-          if edges_done == 0
+          if cutters.empty?
             raise Core::StructuredError.new(-32603,
-              "#{op_name}: no edges could be cut on target_id=#{entity_id} " \
-              "(geometry may be non-manifold)")
+              "#{op_name}: no cutters could be built on target_id=#{entity_id}")
           end
 
-          # Re-resolve via model.find_entity_by_id. After a chain of solid-tool
-          # subtracts, the local `entity` variable holds a proxy that may be
-          # invalid even though entity = result rebound it correctly each
-          # iteration; SketchUp's internal indexing of operands inside one
-          # start_operation transaction is fragile across many destructive
-          # steps. The Integer ID cached at subtract-time is stable; the fresh
-          # proxy from find_entity_by_id is safe to read .bounds from.
-          # The response is the block's value, so describe_entity runs BEFORE
-          # commit_operation — commit has been observed to invalidate
-          # solid-tool result proxies.
-          fresh = last_result_id ? model.find_entity_by_id(last_result_id) : nil
+          # 2. Union all cutters into ONE continuous cutter body. Solid Tools
+          # union consumes its operands and returns a new group; keep only the
+          # integer id and re-resolve it before the next union / subtract.
+          cutter_id = cutters.first.entityID
+          cutters.drop(1).each_with_index do |piece, i|
+            if monotonic_now - started_at > EDGE_OP_BUDGET_S
+              raise Core::StructuredError.new(-32603,
+                "#{op_name}: stopped while combining cutters after #{i + 1} of #{total} edges — exceeded the " \
+                "#{format('%g', EDGE_OP_BUDGET_S)} s budget; the operation was rolled back, " \
+                "the model is unchanged")
+            end
+            current = model.find_entity_by_id(cutter_id)
+            if current.nil? || !current.valid?
+              raise Core::StructuredError.new(-32603,
+                "#{op_name}: combined cutter became invalid before edge #{i + 2} of #{total}; " \
+                "the operation was rolled back, the model is unchanged")
+            end
+            merged = current.union(piece)
+            if merged.nil?
+              raise Core::StructuredError.new(-32603,
+                "#{op_name}: could not combine cutters into one solid at edge #{i + 2} of #{total}; " \
+                "the operation was rolled back, the model is unchanged")
+            end
+            cutter_id = merged.entityID
+          end
+
+          cutter = model.find_entity_by_id(cutter_id)
+          if cutter.nil? || !cutter.valid?
+            raise Core::StructuredError.new(-32603,
+              "#{op_name}: combined cutter is invalid before subtract; the operation was rolled back, " \
+              "the model is unchanged")
+          end
+
+          # 3. Subtract the combined cutter from the target ONCE.
+          # SketchUp Group#subtract: A.subtract(B) returns "B - A", so to get
+          # "target - cutter" the cutter must be the receiver.
+          result = cutter.subtract(entity)
+          if result.nil?
+            unless entity.valid?
+              raise Core::StructuredError.new(-32603,
+                "#{op_name}: SketchUp's subtract failed for the combined cutter of #{total} edges and " \
+                "destroyed the body; the operation was rolled back, the model is unchanged")
+            end
+            stats["subtract_failed"] += 1
+            raise Core::StructuredError.new(-32603,
+              "#{op_name}: subtract of the combined cutter of #{total} edges failed; " \
+              "the operation was rolled back, the model is unchanged")
+          end
+          last_result_id = result.entityID
+          edges_done = cutters.length
+          stats["succeeded"] = edges_done
+
+          # Re-resolve via model.find_entity_by_id: solid-tool result proxies may
+          # go stale inside the same start_operation transaction. The response
+          # is built BEFORE commit_operation, as commit can invalidate proxies.
+          fresh = model.find_entity_by_id(last_result_id)
           if fresh.nil? || !fresh.valid?
             raise Core::StructuredError.new(-32603,
-              "#{op_name}: final entity invalid after subtract chain " \
+              "#{op_name}: final entity invalid after combined subtract " \
               "(id=#{last_result_id}, edges_done=#{edges_done})")
           end
           E.restore_identity!(fresh, identity)

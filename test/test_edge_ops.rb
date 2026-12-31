@@ -92,11 +92,14 @@ class TestEdgeOps < Minitest::Test
   # parent.entities.add_group hands out cutters that play the script.
   class Scene
     attr_reader :model, :subtract_calls, :cut_edges
+    attr_accessor :union_calls, :union_nil
 
     def initialize
       @model = RecordingModel.new
       @script = []
       @subtract_calls = 0
+      @union_calls = 0
+      @union_nil = false
       @cut_edges = []
       @next_id = 100
     end
@@ -285,9 +288,13 @@ class TestEdgeOps < Minitest::Test
   #                failure on a cylinder seam)
   #   :ok_stale    like :ok, but the result is already deleted when used
   class FakeCutter
+    attr_reader :entityID
+
     def initialize(scene)
       @scene = scene
       @valid = true
+      @entityID = scene.next_id
+      scene.model.register(self)
     end
 
     def entities
@@ -300,6 +307,16 @@ class TestEdgeOps < Minitest::Test
 
     def erase!
       @valid = false
+    end
+
+    # Solid Tools union consumes both operands and returns a new group.
+    def union(other)
+      @scene.union_calls += 1
+      return nil if @scene.union_nil
+      result = FakeCutter.new(@scene)
+      @valid = false
+      other.erase! if other.respond_to?(:erase!)
+      result
     end
 
     def subtract(target)
@@ -657,36 +674,59 @@ class TestEdgeOps < Minitest::Test
 
   # ---------- a subtract that fails ----------
 
-  def test_destroyed_body_aborts_with_clear_error
+  def test_all_cutters_are_built_then_unioned_then_subtracted_once
     body = @scene.body(EdgeFakes.box)
-    @scene.script = %i[ok nil_destroy]
-    err = assert_raises(StructuredError) { chamfer(body) }
-    assert_equal(-32603, err.code)
-    assert_equal "Chamfer Edges: SketchUp's subtract failed on edge 2 of 12 and destroyed " \
-                 "the body; the operation was rolled back, the model is unchanged", err.message
-    assert_equal [[:start, "Chamfer Edges"], :abort], @scene.model.log
-    assert_equal 2, @scene.subtract_calls, "no cut after the body is gone"
+    res = chamfer(body)
+    assert_equal 12, res["edges_chamfered"]
+    assert_equal 12, @scene.cut_edges.size, "one cutter per selected edge"
+    assert_equal Array(0...12), positions(body.edges, @scene.cut_edges)
+    assert_equal 11, @scene.union_calls, "12 cutters united into one body"
+    assert_equal 1, @scene.subtract_calls, "one subtract of the combined cutter"
   end
 
-  def test_body_deleted_before_a_cut_aborts_with_clear_error
+  def test_destroyed_body_aborts_with_clear_error
     body = @scene.body(EdgeFakes.box)
-    @scene.script = %i[ok_stale]
+    @scene.script = [:nil_destroy]
     err = assert_raises(StructuredError) { chamfer(body) }
     assert_equal(-32603, err.code)
-    assert_equal "Chamfer Edges: SketchUp's subtract failed before edge 2 of 12 and destroyed " \
-                 "the body; the operation was rolled back, the model is unchanged", err.message
+    assert_equal "Chamfer Edges: SketchUp's subtract failed for the combined cutter of 12 edges and " \
+                 "destroyed the body; the operation was rolled back, the model is unchanged", err.message
     assert_equal [[:start, "Chamfer Edges"], :abort], @scene.model.log
     assert_equal 1, @scene.subtract_calls
   end
 
-  def test_nil_subtract_that_keeps_body_continues
-    @scene.script = %i[ok nil_keep]
-    res = chamfer(@scene.body(EdgeFakes.box))
-    assert_equal({ "attempted" => 12, "skipped_no_match" => 0, "subtract_failed" => 1,
-                   "succeeded" => 11, "skipped_seam" => 0, "skipped_concave" => 0,
-                   "skipped_curved" => 0 }, res["stats"])
-    assert_equal 11, res["edges_chamfered"]
-    assert_equal [[:start, "Chamfer Edges"], :commit], @scene.model.log
+  def test_body_deleted_by_subtract_aborts_with_clear_error
+    body = @scene.body(EdgeFakes.box)
+    @scene.script = [:ok_stale]
+    err = assert_raises(StructuredError) { chamfer(body) }
+    assert_equal(-32603, err.code)
+    assert_match(/\AChamfer Edges: final entity invalid after combined subtract \(id=\d+, edges_done=12\)\z/,
+                 err.message)
+    assert_equal [[:start, "Chamfer Edges"], :abort], @scene.model.log
+    assert_equal 1, @scene.subtract_calls
+  end
+
+  def test_nil_subtract_that_keeps_body_raises_combined_error
+    body = @scene.body(EdgeFakes.box)
+    @scene.script = [:nil_keep]
+    err = assert_raises(StructuredError) { chamfer(body) }
+    assert_equal(-32603, err.code)
+    assert_equal "Chamfer Edges: subtract of the combined cutter of 12 edges failed; " \
+                 "the operation was rolled back, the model is unchanged", err.message
+    assert_equal [[:start, "Chamfer Edges"], :abort], @scene.model.log
+    assert_equal 1, @scene.subtract_calls
+  end
+
+  def test_union_failure_aborts_before_subtract
+    body = @scene.body(EdgeFakes.box)
+    @scene.union_nil = true
+    err = assert_raises(StructuredError) { chamfer(body) }
+    assert_equal(-32603, err.code)
+    assert_equal "Chamfer Edges: could not combine cutters into one solid at edge 2 of 12; " \
+                 "the operation was rolled back, the model is unchanged", err.message
+    assert_equal [[:start, "Chamfer Edges"], :abort], @scene.model.log
+    assert_equal 0, @scene.subtract_calls
+    assert_equal 1, @scene.union_calls
   end
 
   # ---------- the 30 s budget ----------
@@ -694,13 +734,14 @@ class TestEdgeOps < Minitest::Test
   def test_budget_exceeded_rolls_back
     body = @scene.body(EdgeFakes.box)
     scene = @scene
-    # The clock reads 0 until the first cut, then 31 s.
-    stub_singleton(OPS, :monotonic_now) { scene.subtract_calls.zero? ? 0.0 : 31.0 }
+    # The clock reads 0 until the first cutter is built, then 31 s.
+    stub_singleton(OPS, :monotonic_now) { scene.cut_edges.empty? ? 0.0 : 31.0 }
     err = assert_raises(StructuredError) { chamfer(body) }
     assert_equal(-32603, err.code)
     assert_equal "Chamfer Edges: stopped after 1 of 12 edges — exceeded the 30 s budget; " \
                  "the operation was rolled back, the model is unchanged", err.message
     assert_equal [[:start, "Chamfer Edges"], :abort], @scene.model.log
-    assert_equal 1, @scene.subtract_calls
+    assert_equal 0, @scene.subtract_calls
+    assert_equal 1, @scene.cut_edges.size, "only the first cutter was built"
   end
 end
