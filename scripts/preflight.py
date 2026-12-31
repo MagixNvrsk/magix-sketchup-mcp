@@ -111,7 +111,8 @@ def check_compile() -> tuple[bool, str]:
 
 def check_dry_run() -> tuple[bool, str]:
     scripts = [SCRIPTS / "bench_colosseum.py", SCRIPTS / "bench_taj_mahal.py",
-               SCRIPTS / "bench_gazebo.py", SCRIPTS / "bench_winter_pavilion.py"]
+               SCRIPTS / "bench_gazebo.py", SCRIPTS / "bench_winter_pavilion.py",
+               SCRIPTS / "bench_gazebo_final.py"]
     summaries = []
     errors = []
     checked = 0

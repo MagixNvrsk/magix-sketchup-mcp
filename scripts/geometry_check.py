@@ -57,6 +57,19 @@ PROFILES = {
         "topbeam_tag": "beam",
         "wallplate_tag": "",
     },
+    "gazebo-final": {
+        "demo": True,
+        "phases": ["roof", "walls", "openings"],
+        "rafters_layer": "Roof_Rafters",
+        "frame_layer": "Gazebo_Frame",
+        "footing_layer": "Site_Paving",
+        "footing_tag": "paving",
+        "roof_support_layer": "Gazebo_Frame",
+        "roof_support_tag": "beam",
+        "post_tag": "post",
+        "topbeam_tag": "beam",
+        "wallplate_tag": "",
+    },
     "normative": {
         "demo": False,
         "phases": ["roof", "walls", "openings"],
@@ -116,6 +129,10 @@ def rafter_bottom_line(edges: list[dict], min_length_mm: float = 100.0):
         b = bbox_of(e)
         # common rafters are vertical planes: their longitudinal edges keep x constant
         if abs(b["max"][0] - b["min"][0]) > 1.0:
+            continue
+        # skip end-section edges: their plan span along the slope is much shorter
+        # than the edge length (longitudinal edges have dy ~= length*cos(pitch))
+        if (b["max"][1] - b["min"][1]) < 0.6 * float(e.get("length_mm", 0.0)):
             continue
         longs.append(e)
     if not longs:
