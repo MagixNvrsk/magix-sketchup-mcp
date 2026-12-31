@@ -534,9 +534,13 @@ module MCPforSketchUp
       # Runs an ordered list of tool calls in ONE undo step: the outer
       # Operation.run holds the transaction and every mutating handler inside
       # joins it (Operation.run's reentrancy flag). An error in any call
-      # aborts the whole batch. undo/redo/batch itself are refused inside.
+      # aborts the whole batch. undo/redo/batch itself are refused inside, and
+      # so are eval_ruby (it runs outside Operation.run: its code could call
+      # model.abort_operation or undo and break the transaction) and
+      # open_context/close_context (they change active_path, which an undo
+      # does not roll back, so the batch's steps would depend on editing state).
 
-      BATCH_FORBIDDEN = %w[batch undo redo].freeze
+      BATCH_FORBIDDEN = %w[batch undo redo eval_ruby open_context close_context].freeze
 
       def self.batch(params)
         calls = params["calls"]
