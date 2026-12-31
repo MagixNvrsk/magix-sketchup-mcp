@@ -789,9 +789,26 @@ module MCPforSketchUp
         unless raw_ids.is_a?(Array) && !raw_ids.empty?
           raise Core::StructuredError.new(-32602, "field ids must be a non-empty array")
         end
+        ignore_missing = V.optional_bool(params, "ignore_missing", false)
         model = E.active_model!
         O.run(model, "Delete Entities") do
-          entities = raw_ids.map { |raw| E.find_deep!(raw) }
+          entities = []
+          missing = []
+          raw_ids.each do |raw|
+            begin
+              entities << E.find_deep!(raw)
+            rescue Core::StructuredError => e
+              if ignore_missing && e.code == -32602 && e.message.match?(/\Aentity \d+ not found\z/)
+                begin
+                  missing << Integer(raw.to_s, 10)
+                rescue ArgumentError, TypeError
+                  missing << raw
+                end
+              else
+                raise
+              end
+            end
+          end
           entities.each do |e|
             F.require_unshared!(e, "entity #{e.entityID}")
             unless e.respond_to?(:erase!)
@@ -805,7 +822,7 @@ module MCPforSketchUp
             e.erase!
             deleted += 1
           end
-          { "ok" => true, "deleted" => deleted }
+          { "ok" => true, "deleted" => deleted, "missing" => missing }
         end
       end
 

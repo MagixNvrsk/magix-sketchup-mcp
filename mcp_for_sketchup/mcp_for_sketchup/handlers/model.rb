@@ -510,23 +510,28 @@ module MCPforSketchUp
       def self.explode(params)
         id = V.require_id(params)
         model = E.active_model!
-        O.run(model, "Explode") do
+        # SketchUp may merge coplanar faces and drop edges only when the
+        # operation commits, so ids collected from entity.explode inside the
+        # transaction go stale. Capture the parent and its ids before, commit
+        # via O.run, then diff after the commit.
+        meta = O.run(model, "Explode") do
           entity = E.find_deep!(id)
           E.require_group_or_component!(entity, "entity #{id}")
           F.require_unshared!(entity, "entity #{id}")
           type = entity.is_a?(Sketchup::Group) ? "group" : "component"
           name = entity.name
-          result = entity.explode
-          new_ids = []
-          if result.is_a?(Array)
-            result.each do |child|
-              next unless child.respond_to?(:entityID)
-              new_ids << child.entityID if child.valid?
-            end
-          end
+          parent_entities = entity.parent.entities
+          before_ids = parent_entities.map(&:entityID)
+          entity.explode
           { "ok" => true, "id" => id, "type" => type, "name" => name,
-            "new_entity_ids" => new_ids }
+            "parent_entities" => parent_entities, "before_ids" => before_ids }
         end
+        parent_entities = meta.delete("parent_entities")
+        before_ids = meta.delete("before_ids")
+        new_ids = parent_entities.to_a.select do |child|
+          child.valid? && !before_ids.include?(child.entityID)
+        end.map(&:entityID)
+        meta.merge("new_entity_ids" => new_ids)
       end
 
       # ===== batch ============================================================

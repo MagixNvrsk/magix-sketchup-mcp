@@ -1470,14 +1470,20 @@ async def delete_entities(
         list[EntityId],
         Field(min_length=1, description="Entity ids to delete (groups, components, faces, edges)"),
     ],
+    ignore_missing: Annotated[
+        bool,
+        Field(description="Skip ids that no longer exist and return them in missing[] (default false: any missing id refuses the whole call)"),
+    ] = False,
 ) -> str | CallToolResult:
     """Delete entities by id (SketchUp erase!).
 
     Faces and edges that belong to a shared definition are refused with -32602.
+    With ignore_missing=true, absent ids are skipped and reported in missing[].
 
-    Returns: JSON {ok: true, deleted}.
+    Returns: JSON {ok: true, deleted, missing[]}.
     """
-    return await _call(ctx, "delete_entities", ids=[str(i) for i in ids])
+    return await _call(ctx, "delete_entities", ids=[str(i) for i in ids],
+                       ignore_missing=ignore_missing)
 
 
 # ---------------------------------------------------------------------------

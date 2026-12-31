@@ -154,7 +154,7 @@ module MCPforSketchUp
         "weld_edges"              => %w[ids],
         "soften_smooth"           => %w[id angle_deg soft smooth],
         "outer_shell"             => %w[target_id tool_id],
-        "delete_entities"         => %w[ids],
+        "delete_entities"         => %w[ids ignore_missing],
         "offset_edges"            => %w[ids distance],
         "intersect_entities"      => %w[target_id tool_id],
         "create_guide"            => %w[type start end position],
