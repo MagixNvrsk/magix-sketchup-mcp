@@ -13,6 +13,18 @@ The bridge has two parts:
 - **Python MCP server** (`sketchup-mcp2` on [PyPI](https://pypi.org/project/sketchup-mcp2/)) gives the AI client typed tools over the [Model Context Protocol](https://modelcontextprotocol.io/).
 - **SketchUp extension** (Ruby) runs a TCP server inside SketchUp and applies those tool calls to the live model.
 
+## Showcase: winter pavilion benchmark (2026-12-31)
+
+![Winter pavilion with glazed facade, brick BBQ and snowy pine forest](benchmarks/winter-pavilion/winter-pavilion-hero.png)
+
+An end-to-end architectural test built through the live MCP bridge from a single reference photo: a timber-and-glass winter pavilion with a raised stone plinth, a hip shingle roof with real cut-outs for two flues, full-height 90% transparent glazing, timber frame, wood-plank walls, beamed ceiling, furniture and pendant lights, plus a brick BBQ stove with two fireboxes, wood-storage niches, brick arches, channels, a masonry chimney and a stainless flue, set in a snowy pine clearing with a flagstone path, lanterns, rocks and snow drifts.
+
+- **1,619 parts** in **16 batches** (1,773 inner calls): **3.276 s** geometry, **2.02 ms/part**; 1,500 textured groups; 23 procedural textures.
+- **Masonry:** real-size bricks 250 × 120 × 65 mm, 10 mm joints, each brick its own group; mortar cores recessed so joints show only between bricks; 29 project layers + `Layer0`, **1,619/1,619** groups assigned, 0 missing.
+- **Roof penetrations:** two openings cut in `Roof_Finish` and `Roof_Lathing` — x −190…490, y 660…1340 for the brick chimney; x 1205…1695, y 755…1245 for the stainless flue — with metal flashing aprons and caps.
+- **Files:** [`benchmarks/winter-pavilion/`](benchmarks/winter-pavilion/) · [`scripts/bench_winter_pavilion.py`](scripts/bench_winter_pavilion.py) · [full report](docs/winter-pavilion-benchmark-2026-12-31.md).
+- **More views:** [BBQ stove and interior](benchmarks/winter-pavilion/winter-pavilion-bbq.png) · [roof cut-outs and flues](benchmarks/winter-pavilion/winter-pavilion-roof.png).
+
 ## Quickstart
 
 1. **Install the extension.** Download the latest `.rbz` from the [Releases page](https://github.com/zinin/sketchup-mcp2/releases), install it with `Window → Extension Manager → Install Extension`, and restart SketchUp.
