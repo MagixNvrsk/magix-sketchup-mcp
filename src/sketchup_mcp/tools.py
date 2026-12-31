@@ -1456,9 +1456,11 @@ async def outer_shell(
     """Outer Shell of two groups: the union of their shells as a new group.
 
     Both entities must be manifold solid Groups and not shared; otherwise
-    -32602 / -32603.
+    -32602 / -32603. Consumes target and tool: the original groups are removed
+    (originals_deleted: true, consumed_ids lists both input ids).
 
-    Returns: JSON {id, name, type, bbox_mm{min,max}|null}.
+    Returns: JSON {id, name, type, bbox_mm{min,max}|null, originals_deleted: true,
+    consumed_ids[2]}.
     """
     return await _call(ctx, "outer_shell", target_id=str(target_id), tool_id=str(tool_id))
 
@@ -1522,7 +1524,11 @@ async def intersect_entities(
 ) -> str | CallToolResult:
     """Solid Tools → Intersect of two overlapping manifold solid groups.
 
-    Returns: JSON {id, name, type, bbox_mm{min,max}|null}.
+    Consumes target and tool: the original groups are removed
+    (originals_deleted: true, consumed_ids lists both input ids).
+
+    Returns: JSON {id, name, type, bbox_mm{min,max}|null, originals_deleted: true,
+    consumed_ids[2]}.
     """
     return await _call(ctx, "intersect_entities", target_id=str(target_id), tool_id=str(tool_id))
 

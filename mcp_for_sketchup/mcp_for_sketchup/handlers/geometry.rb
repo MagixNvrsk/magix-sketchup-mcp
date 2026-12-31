@@ -779,7 +779,10 @@ module MCPforSketchUp
             raise Core::StructuredError.new(-32603,
               "outer_shell returned nothing; both groups must be manifold solids")
           end
-          describe_entity(result)
+          describe_entity(result).merge(
+            "originals_deleted" => true,
+            "consumed_ids" => [target_id, tool_id]
+          )
         end
       end
 
@@ -861,7 +864,10 @@ module MCPforSketchUp
             raise Core::StructuredError.new(-32603,
               "intersect returned nothing; both groups must be manifold solids and overlap")
           end
-          describe_entity(result)
+          describe_entity(result).merge(
+            "originals_deleted" => true,
+            "consumed_ids" => [target_id, tool_id]
+          )
         end
       end
 

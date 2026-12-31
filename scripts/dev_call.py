@@ -1,27 +1,45 @@
 #!/usr/bin/env python
-"""Call one sketchup-mcp2 tool directly from the shell, bypassing OpenCode.
+"""Call sketchup-mcp2 tools directly from the shell, bypassing an MCP client.
 
 Usage (from the fork root):
 
     uv run python scripts/dev_call.py get_model_info
+    uv run python scripts/dev_call.py chamfer_edge --args '{"id": "5", "distance": 2}'
     uv run python scripts/dev_call.py list_components --args '{"limit": 5}'
-    uv run python scripts/dev_call.py get_version --raw
+    uv run python scripts/dev_call.py get_viewport_screenshot --out shot.png
+    uv run python scripts/dev_call.py list
+    uv run python scripts/dev_call.py --doctor
+    uv run python scripts/dev_call.py --batch-file calls.jsonl
 
-Environment: SKETCHUP_MCP_TOKEN (required), SKETCHUP_MCP_HOST / SKETCHUP_MCP_PORT
-(optional, defaults 127.0.0.1:9876) — the same variables the MCP server reads.
-The tool name is the wire name (it equals the MCP tool name except for
-chamfer_edges / fillet_edges / export).
+Tool names may be MCP names (chamfer_edge, fillet_edge, export_scene) or wire
+names (chamfer_edges, fillet_edges, export); MCP names are mapped through
+annotations.WIRE_NAMES. ``--batch-file`` runs JSONL entries
+(``{"tool": "...", "arguments": {...}}``) over one connection.
 """
 import argparse
 import asyncio
+import base64
 import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+from sketchup_mcp.annotations import TOOL_ANNOTATIONS, WIRE_NAMES  # noqa: E402
 from sketchup_mcp.connection import close_connection, get_connection  # noqa: E402
 from sketchup_mcp.errors import SketchUpError  # noqa: E402
+
+
+def _resolve_tool(name: str) -> str:
+    return WIRE_NAMES.get(name, name) if name in TOOL_ANNOTATIONS else name
+
+
+def _extract_text(result: dict) -> str:
+    content = result.get("content") if isinstance(result, dict) else None
+    if isinstance(content, list) and content and isinstance(content[0], dict) \
+            and "text" in content[0]:
+        return content[0]["text"]
+    return json.dumps(result, ensure_ascii=False)
 
 
 async def _call(tool: str, arguments: dict) -> dict:
@@ -48,12 +66,7 @@ def _doctor() -> int:
     status = 0
     try:
         result = asyncio.run(_call("get_version", {}))
-        content = result.get("content") if isinstance(result, dict) else None
-        if isinstance(content, list) and content and isinstance(content[0], dict) \
-                and "text" in content[0]:
-            text = content[0]["text"]
-        else:
-            text = json.dumps(result, ensure_ascii=False)
+        text = _extract_text(result)
         try:
             payload = json.loads(text)
             if isinstance(payload, dict) and "ruby_version" in payload:
@@ -73,11 +86,69 @@ def _doctor() -> int:
     return status
 
 
+def _list_tools() -> int:
+    for name in sorted(TOOL_ANNOTATIONS):
+        wire = WIRE_NAMES.get(name, name)
+        suffix = f" -> wire: {wire}" if wire != name else ""
+        print(f"{name}{suffix}")
+    return 0
+
+
+def _write_out(path: str, text: str) -> None:
+    target = Path(path)
+    try:
+        payload = json.loads(text)
+    except (TypeError, json.JSONDecodeError):
+        payload = None
+    if isinstance(payload, dict) and isinstance(payload.get("png_base64"), str):
+        data = base64.b64decode(payload["png_base64"])
+        target.write_bytes(data)
+        print(f"wrote {len(data)} bytes to {target}")
+        meta = {k: v for k, v in payload.items() if k != "png_base64"}
+        print(json.dumps(meta, ensure_ascii=False))
+    else:
+        target.write_text(text, encoding="utf-8")
+        print(f"wrote {len(text)} chars to {target}")
+
+
+async def _run_batch_file(path: str, raw: bool) -> int:
+    lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
+    connection = await get_connection()
+    failures = 0
+    try:
+        for lineno, line in enumerate(lines, 1):
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError as exc:
+                print(f"[{lineno}] invalid JSON: {exc}", file=sys.stderr)
+                failures += 1
+                continue
+            if not isinstance(item, dict) or not isinstance(item.get("tool"), str):
+                print(f"[{lineno}] expected {{\"tool\": ..., \"arguments\": {{...}}}}", file=sys.stderr)
+                failures += 1
+                continue
+            tool = _resolve_tool(item["tool"])
+            arguments = item.get("arguments") or {}
+            try:
+                result = await connection.send_command(tool, arguments)
+                text = json.dumps(result, ensure_ascii=False) if raw else _extract_text(result)
+                print(f"[{lineno}] {tool}: {text}")
+            except SketchUpError as exc:
+                print(f"[{lineno}] {tool}: ERROR {exc}", file=sys.stderr)
+                failures += 1
+    finally:
+        await close_connection()
+    return 1 if failures else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Directly call one sketchup-mcp2 MCP tool, without an MCP client.")
+        description="Directly call sketchup-mcp2 tools, without an MCP client.")
     parser.add_argument("tool", nargs="?",
-                        help="Wire tool name, e.g. get_model_info or list_components")
+                        help="MCP or wire tool name, e.g. get_model_info or chamfer_edge")
     parser.add_argument("--args", default="{}",
                         help="JSON object with the tool arguments (default: {})")
     parser.add_argument("--args-file",
@@ -87,11 +158,25 @@ def main() -> int:
                         help="Print the whole MCP result envelope instead of its text")
     parser.add_argument("--doctor", action="store_true",
                         help="Print client/plugin versions, installed plugin path and update command")
+    parser.add_argument("--list", action="store_true",
+                        help="List MCP tool names (and wire names where they differ)")
+    parser.add_argument("--out", metavar="FILE",
+                        help="Write screenshot PNG (png_base64) or text response to FILE")
+    parser.add_argument("--batch-file", metavar="JSONL",
+                        help="Run one JSON call per line over a single connection")
     ns = parser.parse_args()
     if ns.doctor:
         return _doctor()
+    if ns.list:
+        return _list_tools()
+    if ns.batch_file:
+        try:
+            return asyncio.run(_run_batch_file(ns.batch_file, ns.raw))
+        except (ConnectionError, OSError) as exc:
+            print(f"SketchUp unreachable: {exc}", file=sys.stderr)
+            return 2
     if not ns.tool:
-        parser.error("tool is required unless --doctor is used")
+        parser.error("tool is required unless --doctor/--list/--batch-file is used")
 
     try:
         if ns.args_file:
@@ -103,8 +188,9 @@ def main() -> int:
     if not isinstance(arguments, dict):
         parser.error("arguments must be a JSON object")
 
+    tool = _resolve_tool(ns.tool)
     try:
-        result = asyncio.run(_call(ns.tool, arguments))
+        result = asyncio.run(_call(tool, arguments))
     except (ConnectionError, OSError) as exc:
         print(f"SketchUp unreachable: {exc}", file=sys.stderr)
         return 2
@@ -112,16 +198,14 @@ def main() -> int:
         print(f"SketchUp error: {exc}", file=sys.stderr)
         return 1
 
+    if ns.out:
+        text = _extract_text(result)
+        _write_out(ns.out, text)
+        return 0
     if ns.raw:
         print(json.dumps(result, ensure_ascii=False))
         return 0
-
-    content = result.get("content") if isinstance(result, dict) else None
-    if isinstance(content, list) and content and isinstance(content[0], dict) \
-            and "text" in content[0]:
-        print(content[0]["text"])
-    else:
-        print(json.dumps(result, ensure_ascii=False))
+    print(_extract_text(result))
     return 0
 
 

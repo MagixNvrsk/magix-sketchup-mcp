@@ -245,6 +245,10 @@ module MCPforSketchUp
       def self.purge_materials(_params)
         model = E.active_model!
         O.run(model, "Purge Materials") do
+          # Unused component/group definitions can keep materials alive; purge
+          # them too (Colin_Watch1 remained after a template figure was erased).
+          model.definitions.purge_unused if model.respond_to?(:definitions) &&
+                                           model.definitions.respond_to?(:purge_unused)
           before = model.materials.length
           model.materials.purge_unused
           { "ok" => true, "removed" => before - model.materials.length,

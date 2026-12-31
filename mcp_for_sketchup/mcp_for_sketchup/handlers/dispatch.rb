@@ -182,7 +182,9 @@ module MCPforSketchUp
         return if allowed.nil?
         unknown = params.keys.find { |name| !allowed.include?(name) }
         return if unknown.nil?
-        raise Core::StructuredError.new(-32602, "unknown argument '#{unknown}' for #{tool}")
+        hint = allowed.empty? ? "(no arguments allowed)" : "(allowed: #{allowed.join(', ')})"
+        raise Core::StructuredError.new(-32602,
+          "unknown argument '#{unknown}' for #{tool} #{hint}")
       end
 
       def self.call_handler(tool, params)

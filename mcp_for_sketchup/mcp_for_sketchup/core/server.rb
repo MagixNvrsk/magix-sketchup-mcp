@@ -6,7 +6,7 @@ require "io/wait"   # IO#wait_readable — проба сокета в socket_rea
 module MCPforSketchUp
   module Core
     class Server
-      TIMER_INTERVAL            = 0.1     # seconds between ticks
+      TIMER_INTERVAL            = 0.02    # seconds between ticks (was 0.1; measured with bench_scene.py)
       READ_CHUNK                = 64 * 1024
       READ_MAX_ITERATIONS       = 50      # per client per tick
       ACCEPT_ABORTED_MAX        = 10      # defensive cap on ECONNABORTED churn

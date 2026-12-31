@@ -567,15 +567,62 @@ module MCPforSketchUp
             raise Core::StructuredError.new(-32602,
               "calls[#{index}].arguments must be an object")
           end
-          { "tool" => entry["tool"], "arguments" => arguments }
+          as_name = entry["as"]
+          unless as_name.nil? || (as_name.is_a?(String) && !as_name.empty?)
+            raise Core::StructuredError.new(-32602,
+              "calls[#{index}].as must be a non-empty string")
+          end
+          { "tool" => entry["tool"], "arguments" => arguments, "as" => as_name }
         end
         model = E.active_model!
         O.run(model, "Batch") do
+          env = {}
           results = entries.map do |entry|
-            value = MCPforSketchUp::Handlers::Dispatch.call_handler(entry["tool"], entry["arguments"])
+            arguments = resolve_batch_refs(entry["arguments"], env)
+            value = MCPforSketchUp::Handlers::Dispatch.call_handler(entry["tool"], arguments)
+            env[entry["as"]] = value if entry["as"]
             { "tool" => entry["tool"], "ok" => true, "result" => value }
           end
           { "ok" => true, "count" => results.length, "results" => results }
+        end
+      end
+
+      def self.batch_lookup(path, env)
+        name, *rest = path.split(".")
+        unless env.key?(name)
+          raise Core::StructuredError.new(-32602, "unknown batch reference: #{path}")
+        end
+        value = env[name]
+        rest.each do |part|
+          unless value.is_a?(Hash) && value.key?(part)
+            raise Core::StructuredError.new(-32602, "unknown batch reference: #{path}")
+          end
+          value = value[part]
+        end
+        value
+      end
+
+      def self.resolve_batch_refs(value, env)
+        case value
+        when Hash
+          if value.keys == ["$ref"] && value["$ref"].is_a?(String)
+            batch_lookup(value["$ref"], env)
+          else
+            value.each_with_object({}) { |(k, v), out| out[k] = resolve_batch_refs(v, env) }
+          end
+        when Array
+          value.map { |v| resolve_batch_refs(v, env) }
+        when String
+          value.gsub(/\$\{([^}]+)\}/) do
+            found = batch_lookup(Regexp.last_match(1), env)
+            unless found.nil? || found.is_a?(String) || found.is_a?(Numeric)
+              raise Core::StructuredError.new(-32602,
+                "batch reference ${#{Regexp.last_match(1)}} must resolve to a scalar")
+            end
+            found.to_s
+          end
+        else
+          value
         end
       end
     end

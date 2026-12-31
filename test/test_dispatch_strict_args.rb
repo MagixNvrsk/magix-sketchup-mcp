@@ -38,12 +38,12 @@ class TestDispatchStrictArgs < Minitest::Test
       Dispatch.call_handler("delete_component", { "id" => "1", "colour" => "red" })
     end
     assert_equal(-32602, err.code)
-    assert_equal "unknown argument 'colour' for delete_component", err.message
+    assert_equal "unknown argument 'colour' for delete_component (allowed: id)", err.message
   end
 
   def test_the_first_unknown_argument_is_named
     err = assert_raises(SE) { Dispatch.call_handler("get_version", { "b" => 1, "a" => 2 }) }
-    assert_equal "unknown argument 'b' for get_version", err.message
+    assert_equal "unknown argument 'b' for get_version (no arguments allowed)", err.message
   end
 
   def test_allowed_arguments_reach_the_handler
