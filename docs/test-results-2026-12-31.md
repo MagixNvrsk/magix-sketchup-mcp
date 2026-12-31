@@ -48,3 +48,22 @@
 Примечания:
 - Проекта котельной и схемы SketchPipe нет — по указанию пользователя приёмка выполнялась на открытой модели дома «маяковского 1в новый проект2026»; «сверка со схемой» заменена сверкой метрик модели (bbox, состав, число экземпляров).
 - Создание компонента — отдельный undo-шаг до batch, поэтому полный откат сценария занял 2 undo (batch из 4 шагов откатывается одним undo).
+
+## Review-fix smoke
+
+Коммиты: `efc0012` (`fix(mcp): forbid eval_ruby and context tools inside batch`), `8e139fc` (`fix(mcp): dedup nested ids in transform_entities`), `6abaea7` (`fix(mcp): require offset or angle_deg for multi-copy`), `d5f789d` (`feat(mcp): measurement read-only tools (distance, area, angle)`).
+
+QA перед коммитом измерителей (`d5f789d`):
+
+- Python: `uv run --no-sync pytest tests/ -q` → `281 passed, 1 skipped in 3.23s`.
+- Ruby (`C:\skwork\sk_mcp2`): `843 runs, 3534 assertions, 4 failures, 4 errors, 1 skips` — ровно базовая линия Windows (4×`TestLogger` EACCES, `TestPackageOutput` EACCES, `TestSettingsValidator`, 2×`TestApplicationFileUri`), новых падений нет.
+
+Живой smoke через `scripts/dev_call.py` (127.0.0.1:9876, SketchUp 2027 pid 11552). В момент прогона в SketchUp была открыта несохранённая модель «Без названия*» (`path=""`); целевая модель «маяковского 1в новый проект2026» не была открыта, файл не открывался, чтобы не потерять несохранённые правки. Временный куб `REVIEW_SMOKE_CUBE` (200×200×200 мм, `id 570693`, грань `570702`, bbox `[20000,0,-200]…[20200,200,0]`) создан отдельной операцией.
+
+- а) `batch` с `eval_ruby`: отказ `SketchUp error: calls[0]: eval_ruby cannot be run inside batch` (код `-32602`), exit 1.
+- б) `copy_entities ids=[570693], count=2` без `offset`/`angle_deg`: отказ `pass offset (linear array) or angle_deg (circular array); without a step copies overlap in place` (код `-32602`), exit 1.
+- в) `transform_entities ids=[570693,570702], move=[100,0,0]`: bbox до `[20000,0,-200]…[20200,200,0]`, после `[20100,0,-200]…[20300,200,0]` — сдвиг ровно на +100 мм по X, не на 200.
+- г) `measure_distance p1=[20100,0,0], p2=[20300,0,0]` → `200.0`.
+- Дополнительно: `measure_area id=570702` → `40000.000000000146`; `measure_angle p1=[20200,0,0], apex=[20100,0,0], p2=[20100,200,0]` → `90.0`.
+
+Уборка: `REVIEW_SMOKE_CUBE` удалён отдельной операцией (`smoke_left: 0`), модель не сохранялась (`path=""`, `modified=true`). На момент проверки после уборки в модели было: entities 54, groups 33, components 1, Edge 12, Face 6, ConstructionLine 1, ConstructionPoint 1 (кроме smoke, в модели присутствовали изменения, сделанные вне smoke).
