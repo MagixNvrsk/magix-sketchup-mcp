@@ -1,0 +1,3320 @@
+{
+  "generated_at": "2026-12-31 08:01:35",
+  "script_launched_at": "2026-12-31T08:01:06.900467+03:00",
+  "task_started_at": "2026-12-31T07:54:13.529451+03:00",
+  "preparation_time_seconds": 413.4,
+  "levels_order": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "results": [
+    {
+      "level": "low",
+      "parts_planned": 108,
+      "parts_created": 108,
+      "geometry_seconds": 1.983,
+      "ms_per_part": 18.36,
+      "batches": 9,
+      "inner_calls": 109,
+      "phase_seconds": {
+        "ground": 0.04,
+        "water": 0.048,
+        "enclosure": 0.249,
+        "gateway": 0.124,
+        "trees": 0.48,
+        "plinth": 0.049,
+        "mausoleum": 0.668,
+        "minarets": 0.232,
+        "annexes": 0.094
+      },
+      "phase_parts": {
+        "ground": 7,
+        "water": 17,
+        "enclosure": 20,
+        "gateway": 5,
+        "trees": 24,
+        "plinth": 2,
+        "mausoleum": 15,
+        "minarets": 12,
+        "annexes": 6
+      },
+      "smoothing": {
+        "seconds": 0.31,
+        "smoothed": 67,
+        "edges": 18448
+      },
+      "materials": {
+        "seconds": 0.7392294999990554,
+        "create_seconds": 0.4147210000010091,
+        "paint_seconds": 0.32395200000064506,
+        "painted": 108,
+        "materials": [
+          "Taj_Marble",
+          "Taj_Marble_Shade",
+          "Taj_Sandstone",
+          "Taj_Sandstone_Dark",
+          "Taj_Grass",
+          "Taj_Water",
+          "Taj_Path",
+          "Taj_Foliage",
+          "Taj_Trunk",
+          "Taj_Gold",
+          "Taj_Recess",
+          "Taj_Ground"
+        ]
+      },
+      "textures": {
+        "seconds": 2.027,
+        "textured": 63,
+        "materials": [
+          "Taj_EarthTex",
+          "Taj_PathTex",
+          "Taj_GrassTex",
+          "Taj_WaterTex",
+          "Taj_SandstoneTex",
+          "Taj_MarbleTex",
+          "Taj_FoliageTex"
+        ]
+      },
+      "smoke": {
+        "ok": true,
+        "id": 1071004,
+        "transform_result": {
+          "entities": [
+            {
+              "id": 1071004,
+              "name": "BENCH_SMOKE",
+              "type": "group",
+              "bbox_mm": {
+                "min": [
+                  90.0,
+                  0.0,
+                  -90.0
+                ],
+                "max": [
+                  110.00000000000003,
+                  20.0,
+                  110.0
+                ]
+              }
+            }
+          ]
+        },
+        "deleted": {
+          "ok": true,
+          "deleted": 1,
+          "missing": []
+        },
+        "entities_after": 0
+      },
+      "new_model": {
+        "ok": "Sketchup",
+        "title": "",
+        "path": "",
+        "entities": 0
+      },
+      "model_before": {
+        "path": "",
+        "entities": 0
+      },
+      "model_after_geometry": {
+        "entities": 108
+      },
+      "model_after_materials": {
+        "entities": 108
+      },
+      "save": {
+        "ok": true,
+        "path": "C:\\skwork\\taj-final\\taj-mahal-low.skp",
+        "modified": false,
+        "entities": 108
+      },
+      "screenshot": {
+        "ok": true,
+        "width": 1600,
+        "height": 1000,
+        "entities": 108,
+        "bbox_min": [
+          -6012.0,
+          -6018.0,
+          0.0
+        ],
+        "bbox_max": [
+          6012.0,
+          6012.0,
+          3090.0
+        ]
+      },
+      "model_final": {
+        "path": "C:\\skwork\\taj-final\\taj-mahal-low.skp",
+        "title": "taj-mahal-low",
+        "entities": 108,
+        "bbox_mm": {
+          "min": [
+            -6012.0,
+            -6018.0,
+            0.0
+          ],
+          "max": [
+            6012.0,
+            6012.0,
+            3090.0
+          ]
+        }
+      },
+      "skp_path": "C:\\skwork\\taj-final\\taj-mahal-low.skp",
+      "png_path": "C:\\skwork\\taj-final\\taj-mahal-low.png",
+      "skp_bytes": 1203005,
+      "png_bytes": 392804,
+      "errors": [],
+      "calls": [
+        {
+          "phase": "lifecycle",
+          "tool": "eval_ruby",
+          "seconds": 0.317,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "lifecycle",
+          "tool": "get_model_info",
+          "seconds": 0.112,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "batch",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "delete_entities",
+          "seconds": 0.02,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.04,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "ground",
+          "tool": "batch",
+          "seconds": 0.04,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "water",
+          "tool": "batch",
+          "seconds": 0.048,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "enclosure",
+          "tool": "batch",
+          "seconds": 0.249,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "gateway",
+          "tool": "batch",
+          "seconds": 0.124,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "trees",
+          "tool": "batch",
+          "seconds": 0.479,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "plinth",
+          "tool": "batch",
+          "seconds": 0.049,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "mausoleum",
+          "tool": "batch",
+          "seconds": 0.668,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "minarets",
+          "tool": "batch",
+          "seconds": 0.232,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "annexes",
+          "tool": "batch",
+          "seconds": 0.093,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "annexes",
+          "tool": "get_model_info",
+          "seconds": 0.01,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoothing",
+          "tool": "batch",
+          "seconds": 0.31,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.081,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.022,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.324,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.098,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.019,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.036,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.036,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.024,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.021,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.042,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.042,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.036,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "get_model_info",
+          "seconds": 0.017,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "save",
+          "tool": "eval_ruby",
+          "seconds": 0.376,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "eval_ruby",
+          "seconds": 0.753,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "get_model_info",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "level": "medium",
+      "parts_planned": 219,
+      "parts_created": 219,
+      "geometry_seconds": 2.82,
+      "ms_per_part": 12.88,
+      "batches": 9,
+      "inner_calls": 220,
+      "phase_seconds": {
+        "ground": 0.059,
+        "water": 0.069,
+        "enclosure": 0.32,
+        "gateway": 0.225,
+        "trees": 0.896,
+        "plinth": 0.074,
+        "mausoleum": 0.667,
+        "minarets": 0.298,
+        "annexes": 0.212
+      },
+      "phase_parts": {
+        "ground": 7,
+        "water": 19,
+        "enclosure": 48,
+        "gateway": 18,
+        "trees": 48,
+        "plinth": 3,
+        "mausoleum": 24,
+        "minarets": 32,
+        "annexes": 20
+      },
+      "smoothing": {
+        "seconds": 0.725,
+        "smoothed": 137,
+        "edges": 29152
+      },
+      "materials": {
+        "seconds": 0.6753267000003689,
+        "create_seconds": 0.4033823999998276,
+        "paint_seconds": 0.2703327999988687,
+        "painted": 219,
+        "materials": [
+          "Taj_Marble",
+          "Taj_Marble_Shade",
+          "Taj_Sandstone",
+          "Taj_Sandstone_Dark",
+          "Taj_Grass",
+          "Taj_Water",
+          "Taj_Path",
+          "Taj_Foliage",
+          "Taj_Trunk",
+          "Taj_Gold",
+          "Taj_Recess",
+          "Taj_Ground"
+        ]
+      },
+      "textures": {
+        "seconds": 3.424,
+        "textured": 104,
+        "materials": [
+          "Taj_EarthTex",
+          "Taj_PathTex",
+          "Taj_GrassTex",
+          "Taj_WaterTex",
+          "Taj_SandstoneTex",
+          "Taj_MarbleTex",
+          "Taj_FoliageTex"
+        ]
+      },
+      "smoke": {
+        "ok": true,
+        "id": 1174212,
+        "transform_result": {
+          "entities": [
+            {
+              "id": 1174212,
+              "name": "BENCH_SMOKE",
+              "type": "group",
+              "bbox_mm": {
+                "min": [
+                  90.0,
+                  0.0,
+                  -90.0
+                ],
+                "max": [
+                  110.00000000000003,
+                  20.0,
+                  110.0
+                ]
+              }
+            }
+          ]
+        },
+        "deleted": {
+          "ok": true,
+          "deleted": 1,
+          "missing": []
+        },
+        "entities_after": 0
+      },
+      "new_model": {
+        "ok": "Sketchup",
+        "title": "",
+        "path": "",
+        "entities": 0
+      },
+      "model_before": {
+        "path": "",
+        "entities": 0
+      },
+      "model_after_geometry": {
+        "entities": 219
+      },
+      "model_after_materials": {
+        "entities": 219
+      },
+      "save": {
+        "ok": true,
+        "path": "C:\\skwork\\taj-final\\taj-mahal-medium.skp",
+        "modified": false,
+        "entities": 219
+      },
+      "screenshot": {
+        "ok": true,
+        "width": 1600,
+        "height": 1000,
+        "entities": 219,
+        "bbox_min": [
+          -6012.0,
+          -6031.0,
+          0.0
+        ],
+        "bbox_max": [
+          6012.0,
+          6012.0,
+          3090.0
+        ]
+      },
+      "model_final": {
+        "path": "C:\\skwork\\taj-final\\taj-mahal-medium.skp",
+        "title": "taj-mahal-medium",
+        "entities": 219,
+        "bbox_mm": {
+          "min": [
+            -6012.0,
+            -6031.0,
+            0.0
+          ],
+          "max": [
+            6012.0,
+            6012.0,
+            3090.0
+          ]
+        }
+      },
+      "skp_path": "C:\\skwork\\taj-final\\taj-mahal-medium.skp",
+      "png_path": "C:\\skwork\\taj-final\\taj-mahal-medium.png",
+      "skp_bytes": 1687674,
+      "png_bytes": 407769,
+      "errors": [],
+      "calls": [
+        {
+          "phase": "lifecycle",
+          "tool": "eval_ruby",
+          "seconds": 0.281,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "lifecycle",
+          "tool": "get_model_info",
+          "seconds": 0.102,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "batch",
+          "seconds": 0.021,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "delete_entities",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "ground",
+          "tool": "batch",
+          "seconds": 0.059,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "water",
+          "tool": "batch",
+          "seconds": 0.069,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "enclosure",
+          "tool": "batch",
+          "seconds": 0.32,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "gateway",
+          "tool": "batch",
+          "seconds": 0.225,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "trees",
+          "tool": "batch",
+          "seconds": 0.896,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "plinth",
+          "tool": "batch",
+          "seconds": 0.074,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "mausoleum",
+          "tool": "batch",
+          "seconds": 0.666,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "minarets",
+          "tool": "batch",
+          "seconds": 0.298,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "annexes",
+          "tool": "batch",
+          "seconds": 0.212,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "annexes",
+          "tool": "get_model_info",
+          "seconds": 0.036,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoothing",
+          "tool": "batch",
+          "seconds": 0.291,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoothing",
+          "tool": "batch",
+          "seconds": 0.434,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.052,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.036,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.024,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.039,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.015,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.046,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.27,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.166,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.021,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.039,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.048,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.039,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.036,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.044,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.023,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.023,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.041,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.036,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.043,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.048,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.019,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.042,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.024,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.04,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "get_model_info",
+          "seconds": 0.02,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "save",
+          "tool": "eval_ruby",
+          "seconds": 0.425,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "eval_ruby",
+          "seconds": 0.745,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "get_model_info",
+          "seconds": 0.008,
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "level": "high",
+      "parts_planned": 361,
+      "parts_created": 361,
+      "geometry_seconds": 3.747,
+      "ms_per_part": 10.38,
+      "batches": 9,
+      "inner_calls": 362,
+      "phase_seconds": {
+        "ground": 0.041,
+        "water": 0.071,
+        "enclosure": 0.286,
+        "gateway": 0.207,
+        "trees": 2.023,
+        "plinth": 0.126,
+        "mausoleum": 0.518,
+        "minarets": 0.255,
+        "annexes": 0.22
+      },
+      "phase_parts": {
+        "ground": 7,
+        "water": 19,
+        "enclosure": 75,
+        "gateway": 22,
+        "trees": 120,
+        "plinth": 4,
+        "mausoleum": 48,
+        "minarets": 40,
+        "annexes": 26
+      },
+      "smoothing": {
+        "seconds": 1.741,
+        "smoothed": 251,
+        "edges": 48852
+      },
+      "materials": {
+        "seconds": 0.9031563999997161,
+        "create_seconds": 0.3699589999996533,
+        "paint_seconds": 0.5309788999984448,
+        "painted": 361,
+        "materials": [
+          "Taj_Marble",
+          "Taj_Marble_Shade",
+          "Taj_Sandstone",
+          "Taj_Sandstone_Dark",
+          "Taj_Grass",
+          "Taj_Water",
+          "Taj_Path",
+          "Taj_Foliage",
+          "Taj_Trunk",
+          "Taj_Gold",
+          "Taj_Recess",
+          "Taj_Ground"
+        ]
+      },
+      "textures": {
+        "seconds": 4.106,
+        "textured": 129,
+        "materials": [
+          "Taj_EarthTex",
+          "Taj_PathTex",
+          "Taj_GrassTex",
+          "Taj_WaterTex",
+          "Taj_SandstoneTex",
+          "Taj_MarbleTex",
+          "Taj_FoliageTex"
+        ]
+      },
+      "smoke": {
+        "ok": true,
+        "id": 1335264,
+        "transform_result": {
+          "entities": [
+            {
+              "id": 1335264,
+              "name": "BENCH_SMOKE",
+              "type": "group",
+              "bbox_mm": {
+                "min": [
+                  90.0,
+                  0.0,
+                  -90.0
+                ],
+                "max": [
+                  110.00000000000003,
+                  20.0,
+                  110.0
+                ]
+              }
+            }
+          ]
+        },
+        "deleted": {
+          "ok": true,
+          "deleted": 1,
+          "missing": []
+        },
+        "entities_after": 0
+      },
+      "new_model": {
+        "ok": "Sketchup",
+        "title": "",
+        "path": "",
+        "entities": 0
+      },
+      "model_before": {
+        "path": "",
+        "entities": 0
+      },
+      "model_after_geometry": {
+        "entities": 361
+      },
+      "model_after_materials": {
+        "entities": 361
+      },
+      "save": {
+        "ok": true,
+        "path": "C:\\skwork\\taj-final\\taj-mahal-high.skp",
+        "modified": false,
+        "entities": 361
+      },
+      "screenshot": {
+        "ok": true,
+        "width": 1600,
+        "height": 1000,
+        "entities": 361,
+        "bbox_min": [
+          -6012.0,
+          -6031.0,
+          0.0
+        ],
+        "bbox_max": [
+          6012.0,
+          6012.0,
+          3090.0
+        ]
+      },
+      "model_final": {
+        "path": "C:\\skwork\\taj-final\\taj-mahal-high.skp",
+        "title": "taj-mahal-high",
+        "entities": 361,
+        "bbox_mm": {
+          "min": [
+            -6012.0,
+            -6031.0,
+            0.0
+          ],
+          "max": [
+            6012.0,
+            6012.0,
+            3090.0
+          ]
+        }
+      },
+      "skp_path": "C:\\skwork\\taj-final\\taj-mahal-high.skp",
+      "png_path": "C:\\skwork\\taj-final\\taj-mahal-high.png",
+      "skp_bytes": 2496952,
+      "png_bytes": 423031,
+      "errors": [],
+      "calls": [
+        {
+          "phase": "lifecycle",
+          "tool": "eval_ruby",
+          "seconds": 0.312,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "lifecycle",
+          "tool": "get_model_info",
+          "seconds": 0.114,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "batch",
+          "seconds": 0.016,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "delete_entities",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoke",
+          "tool": "get_model_info",
+          "seconds": 0.038,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "ground",
+          "tool": "batch",
+          "seconds": 0.041,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "water",
+          "tool": "batch",
+          "seconds": 0.07,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "enclosure",
+          "tool": "batch",
+          "seconds": 0.285,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "gateway",
+          "tool": "batch",
+          "seconds": 0.207,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "trees",
+          "tool": "batch",
+          "seconds": 2.021,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "plinth",
+          "tool": "batch",
+          "seconds": 0.126,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "mausoleum",
+          "tool": "batch",
+          "seconds": 0.517,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "minarets",
+          "tool": "batch",
+          "seconds": 0.255,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "annexes",
+          "tool": "batch",
+          "seconds": 0.22,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "annexes",
+          "tool": "get_model_info",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoothing",
+          "tool": "batch",
+          "seconds": 0.511,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoothing",
+          "tool": "batch",
+          "seconds": 0.909,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoothing",
+          "tool": "batch",
+          "seconds": 0.234,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "smoothing",
+          "tool": "batch",
+          "seconds": 0.085,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.017,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "create_material",
+          "seconds": 0.048,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.286,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "materials",
+          "tool": "batch",
+          "seconds": 0.245,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.076,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.02,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.023,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.036,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.049,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.022,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.046,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.02,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.04,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.044,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.021,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.043,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.022,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.043,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.024,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.024,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.042,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.024,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.02,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.041,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.024,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.041,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.024,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.038,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.024,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.022,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.047,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.045,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.038,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.037,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.026,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.025,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.034,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.041,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.024,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.032,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.036,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.021,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.04,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.029,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.028,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.033,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.03,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.031,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.027,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "set_texture",
+          "seconds": 0.035,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "textures",
+          "tool": "get_model_info",
+          "seconds": 0.019,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "save",
+          "tool": "eval_ruby",
+          "seconds": 0.555,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "eval_ruby",
+          "seconds": 0.778,
+          "ok": true,
+          "error": null
+        },
+        {
+          "phase": "screenshot",
+          "tool": "get_model_info",
+          "seconds": 0.009,
+          "ok": true,
+          "error": null
+        }
+      ]
+    }
+  ]
+}

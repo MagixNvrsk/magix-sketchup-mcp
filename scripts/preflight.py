@@ -78,22 +78,35 @@ def check_compile() -> tuple[bool, str]:
 
 
 def check_dry_run() -> tuple[bool, str]:
-    script = SCRIPTS / "bench_colosseum.py"
-    if not script.exists():
-        return True, "bench_colosseum.py not found (skipped)"
-    proc = subprocess.run([sys.executable, str(script), "--dry-run"], cwd=ROOT,
-                          capture_output=True, text=True, encoding="utf-8")
-    if proc.returncode != 0:
-        return False, f"dry-run exited {proc.returncode}: {(proc.stderr or proc.stdout).strip()[-400:]}"
-    try:
-        payload = json.loads(proc.stdout)
-    except json.JSONDecodeError as exc:
-        return False, f"dry-run output is not JSON: {exc}"
-    if not payload.get("ok"):
-        return False, "dry-run returned ok=false"
-    levels = payload.get("levels", {})
-    summary = ", ".join(f"{k}:{v.get('parts')} parts" for k, v in levels.items())
-    return True, f"ok=true ({summary})"
+    scripts = [SCRIPTS / "bench_colosseum.py", SCRIPTS / "bench_taj_mahal.py"]
+    summaries = []
+    errors = []
+    checked = 0
+    for script in scripts:
+        if not script.exists():
+            continue
+        checked += 1
+        proc = subprocess.run([sys.executable, str(script), "--dry-run"], cwd=ROOT,
+                              capture_output=True, text=True, encoding="utf-8")
+        if proc.returncode != 0:
+            errors.append(f"{script.name}: exited {proc.returncode}: {(proc.stderr or proc.stdout).strip()[-300:]}")
+            continue
+        try:
+            payload = json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            errors.append(f"{script.name}: output is not JSON: {exc}")
+            continue
+        if not payload.get("ok"):
+            errors.append(f"{script.name}: ok=false")
+            continue
+        levels = payload.get("levels", {})
+        summary = ", ".join(f"{k}:{v.get('parts')} parts" for k, v in levels.items())
+        summaries.append(f"{script.name} ok=true ({summary})")
+    if not checked:
+        return True, "benchmark scripts not found (skipped)"
+    if errors:
+        return False, "; ".join(errors)
+    return True, "; ".join(summaries)
 
 
 def _token_env() -> tuple[dict, str | None]:

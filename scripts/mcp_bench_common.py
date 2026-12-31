@@ -194,12 +194,21 @@ def plan_dry_run(phases: list[tuple[str, list[dict]]],
     errors: list[str] = []
     phase_stats = {}
     total_parts = 0
+    textured_parts = 0
     mins = [1e18, 1e18, 1e18]
     maxs = [-1e18, -1e18, -1e18]
     for phase_name, parts in phases:
         entries = []
         for idx, part in enumerate(parts, start=1):
             entries.extend(part_to_entries(part, f"{phase_name}_{idx}"))
+            tex = part.get("tex")
+            if tex:
+                textured_parts += 1
+                for key in ("file", "material", "width_mm", "height_mm"):
+                    if key not in tex:
+                        errors.append(f"{phase_name}: part {part.get('name')} tex missing {key}")
+                if "file" in tex and not Path(str(tex["file"])).exists():
+                    errors.append(f"{phase_name}: texture file not found: {tex['file']}")
             x, y, z = part["position"]
             sx, sy, sz = part["dimensions"]
             mins = [min(mins[0], x), min(mins[1], y), min(mins[2], z)]
@@ -212,6 +221,7 @@ def plan_dry_run(phases: list[tuple[str, list[dict]]],
     return {
         "ok": not errors,
         "parts": total_parts,
+        "textured_parts": textured_parts,
         "inner_calls": len(all_entries),
         "batches": (len(all_entries) + BATCH_ENTRY_LIMIT - 1) // BATCH_ENTRY_LIMIT,
         "phases": phase_stats,
@@ -226,7 +236,7 @@ async def build_phase(b: Bench, conn, phase_name: str, parts: list[dict],
     b.phase = phase_name
     started = time.perf_counter()
     pending_entries: list[dict] = []
-    pending_meta: list[tuple[str, str]] = []
+    pending_meta: list[tuple[str, str, dict | None, bool]] = []
 
     async def flush():
         nonlocal pending_entries, pending_meta
@@ -250,7 +260,9 @@ async def build_phase(b: Bench, conn, phase_name: str, parts: list[dict],
                 payload = out.get("result")
                 if not isinstance(payload, dict) or "id" not in payload:
                     raise RuntimeError(f"no id in batch create result: {out!r}")
-                created.append({"id": payload["id"], "mat": meta[1], "name": payload.get("name")})
+                created.append({"id": payload["id"], "mat": meta[1],
+                                "name": payload.get("name"), "tex": meta[2],
+                                "smooth": meta[3]})
         pending_entries = []
         pending_meta = []
 
@@ -261,7 +273,7 @@ async def build_phase(b: Bench, conn, phase_name: str, parts: list[dict],
         for e in entries:
             pending_entries.append(e)
             pending_meta.append(("create" if e["tool"] == "create_component" else "transform",
-                                 part["mat"]))
+                                 part["mat"], part.get("tex"), bool(part.get("smooth"))))
     await flush()
     elapsed = time.perf_counter() - started
     stats["phase_seconds"][phase_name] = elapsed
@@ -292,6 +304,54 @@ async def paint_materials(b: Bench, conn, created: list[dict],
             "painted": painted, "materials": [m[0] for m in materials]}
 
 
+async def paint_textures(b: Bench, conn, created: list[dict]) -> dict:
+    """Apply texture materials to selected groups via set_texture (timed)."""
+    b.phase = "textures"
+    started = time.perf_counter()
+    textured = 0
+    mats: list[str] = []
+    for item in created:
+        tex = item.get("tex")
+        if not tex:
+            continue
+        args = {
+            "id": str(item["id"]),
+            "texture": tex["file"],
+            "material": tex["material"],
+            "width_mm": tex["width_mm"],
+            "height_mm": tex["height_mm"],
+        }
+        await b.call(conn, "set_texture", args)
+        textured += 1
+        if tex["material"] not in mats:
+            mats.append(tex["material"])
+    elapsed = time.perf_counter() - started
+    return {"seconds": round(elapsed, 3), "textured": textured, "materials": mats}
+
+
+async def smooth_curved(b: Bench, conn, created: list[dict], chunk: int = 80) -> dict:
+    """Soften/smooth curved groups (spheres, cylinders, cones) via soften_smooth."""
+    b.phase = "smoothing"
+    started = time.perf_counter()
+    ids = [str(item["id"]) for item in created if item.get("smooth")]
+    edges_total = 0
+    calls_count = 0
+    for i in range(0, len(ids), chunk):
+        part = ids[i:i + chunk]
+        calls = [{"tool": "soften_smooth", "arguments": {
+            "id": eid, "angle_deg": 45.0, "soft": True, "smooth": True}} for eid in part]
+        res, _ = await b.call(conn, "batch", {"calls": calls})
+        if not isinstance(res, dict) or res.get("ok") is not True:
+            raise RuntimeError(f"smoothing batch failed: {res!r}")
+        calls_count += len(part)
+        for out in res.get("results", []):
+            r = out.get("result") if isinstance(out, dict) else None
+            if isinstance(r, dict):
+                edges_total += int(r.get("edges", 0))
+    elapsed = time.perf_counter() - started
+    return {"seconds": round(elapsed, 3), "smoothed": len(ids), "edges": edges_total}
+
+
 async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]]],
                             materials: list[tuple[str, str]], out_dir: Path,
                             prefix: str, smoke: bool = False,
@@ -318,7 +378,9 @@ async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]
     geom_elapsed = time.perf_counter() - geom_start
 
     info1, _ = await b.call(conn, "get_model_info", {})
+    smooth_stats = await smooth_curved(b, conn, created)
     material_stats = await paint_materials(b, conn, created, materials)
+    texture_stats = await paint_textures(b, conn, created)
     info2, _ = await b.call(conn, "get_model_info", {})
 
     skp_path = out_dir / f"{prefix}-{level}.skp"
@@ -339,7 +401,9 @@ async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]
         "inner_calls": stats["inner_calls"],
         "phase_seconds": {k: round(v, 3) for k, v in stats["phase_seconds"].items()},
         "phase_parts": stats["phase_parts"],
+        "smoothing": smooth_stats,
         "materials": material_stats,
+        "textures": texture_stats,
         "smoke": smoke_info,
         "new_model": new_info,
         "model_before": {"path": info0.get("path"), "entities": info0.get("entity_count")},
