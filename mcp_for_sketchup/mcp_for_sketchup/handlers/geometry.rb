@@ -471,6 +471,10 @@ module MCPforSketchUp
           raise Core::StructuredError.new(-32602,
             "field angle_deg must be non-zero, got #{angle}")
         end
+        if count > 1 && offset.nil? && angle.nil?
+          raise Core::StructuredError.new(-32602,
+            "pass offset (linear array) or angle_deg (circular array); without a step copies overlap in place")
+        end
         model = E.active_model!
         O.run(model, "Copy Entities") do
           sources = raw_ids.map { |raw| E.find_deep!(raw) }
