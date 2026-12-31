@@ -133,7 +133,68 @@ def T(key: str, w: float | None = None, h: float | None = None) -> dict:
 
 
 Builder = gz.Builder
-add_brick_wall = gz.add_brick_wall
+
+
+def add_brick_wall(b: Builder, layers: dict, start: float, end: float, z0: float,
+                   courses: int, axis: str, line_coord: float, openings=None,
+                   pattern=None):
+    """Running-bond brick wall with separate joint strips (no mortar core).
+
+    Bricks and mortar joints occupy disjoint volumes: vertical joints fill the
+    10 mm gaps between bricks, horizontal bed joints fill the 10 mm gaps
+    between courses; mortar is recessed 2 mm from each face. Openings clip both
+    bricks and joints.
+    """
+    openings = openings or []
+    parts = []
+    layer_b, layer_m = layers["brick"], layers["mortar"]
+    joint_t = gz.BW - 4.0
+    def add_box(layer, tag, mat, u0, u1, zb, zt, thick, tex):
+        if axis == "x":
+            parts.append(b.box(layer, tag, mat, u0, line_coord - thick / 2.0, zb,
+                               u1 - u0, thick, zt - zb, tex=tex))
+        else:
+            parts.append(b.box(layer, tag, mat, line_coord - thick / 2.0, u0, zb,
+                               thick, u1 - u0, zt - zb, tex=tex))
+    for ci in range(courses):
+        zb = z0 + ci * gz.COURSE
+        active = [(op[0], op[1]) for op in openings if op[2] < zb + gz.BH and op[3] > zb]
+        for a, be in gz.subtract_intervals(start, end, active):
+            pos = a
+            bidx = 0
+            while be - pos > 5.0:
+                rem = be - pos
+                if ci % 2 == 1 and bidx == 0 and rem >= 130.0:
+                    blen = 120.0
+                elif rem >= gz.BL:
+                    blen = gz.BL
+                else:
+                    blen = rem
+                if rem > blen and rem - blen <= gz.JOINT:
+                    half = (rem - gz.JOINT) / 2.0
+                    blen = half if half >= 60.0 else rem
+                if rem > blen and rem - blen <= gz.JOINT + 5.0:
+                    blen = rem
+                if blen < 10.0:
+                    break
+                tex_key, mat = pattern(ci, bidx) if pattern else ("brick_red", "Brick_Red")
+                add_box(layer_b, "brick", mat, pos, pos + blen, zb, zb + gz.BH, gz.BW, gz.tex_for(tex_key))
+                pos += blen
+                bidx += 1
+                if pos < be - 1e-6:
+                    jw = min(gz.JOINT, be - pos)
+                    add_box(layer_m, "joint", "Mortar_Plain", pos, pos + jw, zb, zb + gz.BH,
+                            joint_t, gz.tex_for("mortar"))
+                    pos += jw
+        if ci < courses - 1:
+            bz0 = zb + gz.BH
+            bz1 = bz0 + gz.JOINT
+            active_bed = [(op[0], op[1]) for op in openings if op[2] < bz1 and op[3] > bz0]
+            for a, be in gz.subtract_intervals(start, end, active_bed):
+                if be - a > 1.0:
+                    add_box(layer_m, "joint", "Mortar_Plain", a, be, bz0, bz1,
+                            joint_t, gz.tex_for("mortar"))
+    return parts
 
 
 def log_y(b: Builder, layer: str, tag: str, cx: float, cy: float, cz: float,
@@ -261,23 +322,15 @@ def add_lanterns(b: Builder):
 # ---------------------------------------------------------------------------
 def add_pavilion_shell(b: Builder):
     parts = []
-    # stone plinth around perimeter
+    # monolithic stone foundation slab (one closed solid; no overlapping strips/footings)
     pt = 180.0
-    for x0, y0, sx, sy in [
-        (-HX, -HY, 2 * HX, pt), (-HX, HY - pt, 2 * HX, pt),
-        (-HX, -HY + pt, pt, 2 * (HY - pt)), (HX - pt, -HY + pt, pt, 2 * (HY - pt)),
-    ]:
-        parts.append(b.box("Pavilion_Plinth", "plinth", "Tex", x0, y0, 0.0, sx, sy, PLINTH_H,
-                           tex=T("stone_wall", 800, 600)))
-    # corner posts stand on stone foundation footings; floor boards are notched around them
+    parts.append(b.box("Pavilion_Plinth", "monolith", "Tex", -HX, -HY, 0.0, 2.0 * HX, 2.0 * HY,
+                       PLINTH_H, tex=T("stone_wall", 800, 600)))
+    # corner posts stand on the monolithic slab; floor boards are notched around them
     post = 220.0
     pcx = HX - post / 2.0 - 50.0
     pcy = HY - post / 2.0 - 50.0
     posts_xy = [(sx * pcx, sy * pcy) for sx in (-1, 1) for sy in (-1, 1)]
-    for px, py in posts_xy:
-        parts.append(b.box("Pavilion_Plinth", "post_footing", "Tex", px - 180.0,
-                           py - 180.0, 0.0, 360.0, 360.0, PLINTH_H,
-                           tex=T("stone_wall", 800, 600)))
     # wood floor boards with real notches around the four posts
     fx0, fx1 = -HX + pt, HX - pt
     fy0, fy1 = -HY + pt, HY - pt
@@ -532,13 +585,6 @@ def add_roof(b: Builder):
         parts.append(b.rbox("Roof_Snow", "eavesnow", "Tex", 0.0, y, z,
                             2.0 * half_x * 0.96, 150.0, 22.0, rotation=rot,
                             tex=T("snow", 900, 900)))
-        for frac, xoff, wfrac in ((0.22, -0.55, 0.34), (0.34, 0.58, 0.28)):
-            y2 = sy * ROOF_B * (1.0 - frac)
-            z2 = EAVE_Z + (ZR - EAVE_Z) * frac + 142.0
-            hx2 = RIDGE_HALF + ROOF_B * (1.0 - frac)
-            parts.append(b.rbox("Roof_Snow", "roofsnow", "Tex", xoff * hx2, y2, z2,
-                                hx2 * wfrac, seg_len * 0.35, 18.0,
-                                rotation=rot, tex=T("snow", 800, 800)))
     # fascia boards around eaves
     zf = EAVE_Z - 150.0
     for y in (-ROOF_B - 20.0, ROOF_B - 40.0):
@@ -563,20 +609,27 @@ def add_roof(b: Builder):
             parts.append(b.box("Roof_Soffit", "soffit", "Tex", xa + k * dx,
                                -HY + 100.0, soffit_z, dx - 4.0, 2.0 * (HY - 100.0),
                                soffit_t, tex=T("wood_soffit", 800, 500)))
-    # roof flashing around both chimney openings
-    for hx0, hx1, hy0, hy1 in ROOF_HOLES:
-        cx, cy = (hx0 + hx1) / 2.0, (hy0 + hy1) / 2.0
-        zr = roof_z_at(cy) + 30.0
+    # roof flashing aprons around both pipes: oriented to the back-slope pitch
+    # (same rotation as the roof covering; no horizontal flat aprons)
+    cos_p = math.cos(math.radians(PITCH_DEG))
+    rot_back = (180.0 - PITCH_DEG, 0.0, 0.0)
+    flash_t = 20.0
+    for cx, cy, w, d, _label in ROOF_CUTTERS:
         ox, oy = 110.0, 70.0
-        # flat apron strips around the hole
-        parts.append(b.box("Roof_Flashing", "apron", "Pavilion_Metal", hx0 - ox, hy1,
-                           zr, hx1 - hx0 + 2 * ox, oy, 24.0))
-        parts.append(b.box("Roof_Flashing", "apron", "Pavilion_Metal", hx0 - ox, hy0 - oy,
-                           zr, hx1 - hx0 + 2 * ox, oy, 24.0))
-        parts.append(b.box("Roof_Flashing", "apron", "Pavilion_Metal", hx0 - ox, hy0,
-                           zr, ox, hy1 - hy0, 24.0))
-        parts.append(b.box("Roof_Flashing", "apron", "Pavilion_Metal", hx1, hy0,
-                           zr, ox, hy1 - hy0, 24.0))
+        hx0, hx1 = cx - w / 2.0, cx + w / 2.0
+        hy0, hy1 = cy - d / 2.0, cy + d / 2.0
+        zc = roof_z_at(cy) + 146.0
+        # strips along X (upslope/downslope of the hole), lying in the roof plane
+        for y_center, plan_d in ((hy1 + oy / 2.0, oy), (hy0 - oy / 2.0, oy)):
+            parts.append(b.rbox("Roof_Flashing", "apron", "Pavilion_Metal",
+                                cx, y_center, roof_z_at(y_center) + 146.0,
+                                hx1 - hx0 + 2.0 * ox, plan_d / cos_p, flash_t,
+                                rotation=rot_back))
+        # side strips along Y, centred on the hole
+        for x_center in (hx0 - ox / 2.0, hx1 + ox / 2.0):
+            parts.append(b.rbox("Roof_Flashing", "apron", "Pavilion_Metal",
+                                x_center, cy, zc, ox, (hy1 - hy0) / cos_p, flash_t,
+                                rotation=rot_back))
     return parts
 
 
