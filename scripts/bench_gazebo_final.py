@@ -59,10 +59,10 @@ COS_P = math.cos(math.radians(PITCH_DEG))
 SIN_P = math.sin(math.radians(PITCH_DEG))
 
 FZ = 45.0                            # top of paving (floor datum)
-POST_H = 2650.0
+POST_H = 2150.0
 BEAM_H = 240.0
-BEAM_BOT = FZ + POST_H               # 2695
-BEAM_TOP = BEAM_BOT + BEAM_H         # 2935
+BEAM_BOT = FZ + POST_H               # 2195
+BEAM_TOP = BEAM_BOT + BEAM_H         # 2435
 ROOF_T_FIN = 30.0
 ROOF_T_DECK = 25.0
 ROOF_T = ROOF_T_FIN + ROOF_T_DECK    # 55 (perpendicular)
@@ -71,6 +71,8 @@ FASCIA_T = 40.0
 FASCIA_H = 240.0
 EAVE_Z = BEAM_TOP + (ROOF_T + RAFT_H) / COS_P - (ROOF_B - HY) * PITCH
 ZR = EAVE_Z + ROOF_B * PITCH
+SIDE_IN = HX - 80.0                  # inner face of side walls / lattice plane
+BACK_IN = HY - 80.0                  # inner face of back wall boards
 
 FRONT_X = [-2800.0, -1450.0, 750.0, 2800.0]
 BACK_X = [-2800.0, -1450.0, 750.0, 2800.0]
@@ -79,40 +81,45 @@ RAFTER_XS = [-3360.0, -2800.0, -2240.0, -1680.0, -1120.0, -560.0, 0.0,
 SIDE_RAFTER_YS = [-2310.0, -1750.0, -1190.0, -630.0, -70.0, 490.0, 1050.0,
                   1610.0, 2170.0]
 
-# BBQ stove
-BBQ_CX, BBQ_CY = -800.0, -650.0
-BODY_HX, BODY_HY = 750.0, 400.0
-BX0, BX1 = BBQ_CX - BODY_HX, BBQ_CX + BODY_HX      # -1550, -50
-BY0, BY1 = BBQ_CY - BODY_HY, BBQ_CY + BODY_HY      # -1050, -250
+# BBQ stove complex + sink work zone along the LEFT wall (rotated 90 deg left, faces +X)
+CNT_X0, CNT_X1 = -2700.0, -1950.0     # 750 deep counter against the left wall
+CNT_Y0, CNT_Y1 = -1950.0, 800.0       # continuous run from the front corner toward the back
+CNT_T = 90.0
+BASE_COURSES = 13
+CNT_BOT = FZ + (BASE_COURSES - 1) * gz.COURSE + gz.BH   # 1010 brick top
+CNT_TOP = CNT_BOT + CNT_T                               # 1100 counter top
+BASE_X0, BASE_X1 = -2690.0, -2050.0   # 640 deep = 5 brick headers along X
+PIER_W = 250.0
+PIER_YS = [-1825.0, -475.0, 605.0]    # brick pier centres along the run (Y)
+NICHE_Y1 = (-1700.0, -600.0)          # firewood niches between piers
+NICHE_Y2 = (-350.0, 480.0)
+MID_SHELF_TOP = 485.0
+# sink + work zone at the front end of the counter
+SINK_X0, SINK_X1 = -2550.0, -2150.0   # 400 along the depth
+SINK_Y0, SINK_Y1 = -1560.0, -1000.0   # 560 along the run
+SINK_DEPTH = 180.0
+SINK_WALL = 18.0
+FAUCET_X, FAUCET_Y = -2630.0, -1280.0
+# firebox body above the counter: opening shifted toward the back like the photo
+BX0, BX1 = -2600.0, -2000.0           # 600 deep, front face at -2000 (+X side)
+BY0, BY1 = -600.0, 630.0              # 1230 along the run
 WALL_T = 120.0
-UP_Z0 = 1025.0                        # countertop top
-UP_COURSES = 11
+UP_Z0 = CNT_TOP                       # 1100
+UP_COURSES = 10
 BRICK_TOP = UP_Z0 + (UP_COURSES - 1) * gz.COURSE + gz.BH  # 1840
-OPEN_Z0 = UP_Z0 + gz.COURSE           # 1100
-OPEN_HALF = 380.0
-OPEN_SPRING = OPEN_Z0 + 5 * gz.COURSE  # 1475
-ARCH_RISE = 220.0
+OPEN_Z0 = UP_Z0 + gz.COURSE           # 1175
+OPEN_HALF = 290.0                     # 580 wide firebox
+OPEN_CY = 195.0                       # front-view left pier 505, right pier 145
+OPEN_SPRING = OPEN_Z0 + 4 * gz.COURSE  # 1475
+ARCH_RISE = 170.0
 ARCH_RING = 120.0
 ARCH_COUNT = 7
-RING_TOP_H = ARCH_RISE + ARCH_RING    # 340 above springing (z=1815)
+RING_TOP_H = ARCH_RISE + ARCH_RING    # 290 above springing (z=1765)
 CORNICE_H = 65.0
 HOOD_Z0 = BRICK_TOP + CORNICE_H       # 1905
-HOOD_Z1 = 2660.0
-PIPE_CX, PIPE_CY = BBQ_CX, BBQ_CY
+PIPE_CX, PIPE_CY = -2300.0, 15.0      # flue at the body centre
 PIPE_W = 360.0
-CH_TOP = 5100.0
 CUT_W = 450.0
-COUNTER_T = 90.0
-COUNTER_BOT = UP_Z0 - COUNTER_T       # 935
-COUNTER_X0, COUNTER_X1 = BBQ_CX - 850.0, BBQ_CX + 850.0
-COUNTER_Y0, COUNTER_Y1 = BBQ_CY - 520.0, BBQ_CY + 460.0
-PIER_W = 250.0
-PIER_XS = [BBQ_CX - 650.0, BBQ_CX, BBQ_CX + 650.0]  # -1450, -800, -150
-PIER_Y0, PIER_Y1 = BBQ_CY - 370.0, BBQ_CY + 400.0   # -1020, -250 (770)
-BASE_COURSES = 12
-MID_SHELF_TOP = 485.0
-NICHE1 = (BBQ_CX - 525.0, BBQ_CX - 125.0)  # -1325, -925
-NICHE2 = (BBQ_CX + 125.0, BBQ_CX + 525.0)  # -675, -275
 
 # Arch geometry helpers
 ARCH_R = (OPEN_HALF ** 2 + ARCH_RISE ** 2) / (2.0 * ARCH_RISE)
@@ -135,6 +142,12 @@ def ring_outer(h: float) -> float:
 def roof_z(x: float, y: float) -> float:
     run = min(ROOF_B - abs(y), ROOF_A - abs(x))
     return EAVE_Z + max(0.0, run) * PITCH
+
+
+ROOF_TOP_PIPE_LOW = roof_z(PIPE_CX - PIPE_W / 2.0, PIPE_CY)    # eave-side edge of the flue
+ROOF_TOP_PIPE_HIGH = roof_z(PIPE_CX + PIPE_W / 2.0, PIPE_CY)   # ridge-side edge of the flue
+HOOD_Z1 = round(ROOF_TOP_PIPE_LOW - ROOF_T / COS_P - 6.0, 1)   # below the roof underside (eave side)
+CH_TOP = round(ROOF_TOP_PIPE_HIGH + 350.0, 1)                  # flue stub above the roof
 
 
 LAYERS = [
@@ -240,6 +253,17 @@ def log_y(b: Builder, layer: str, tag: str, cx: float, cy: float, cz: float,
     p = cylinder_part(b._name(layer, tag), "Tex", cx, cy, cz - length / 2.0,
                       diameter, length, segments)
     p["rotation"] = [90.0, 0.0, 0.0]
+    if tex:
+        p["tex"] = tex
+    p["smooth"] = True
+    return p
+
+
+def log_x(b: Builder, layer: str, tag: str, cx: float, cy: float, cz: float,
+          diameter: float, length: float, segments: int = 10, tex=None):
+    p = cylinder_part(b._name(layer, tag), "Tex", cx - length / 2.0, cy, cz,
+                      diameter, length, segments)
+    p["rotation"] = [0.0, 90.0, 0.0]
     if tex:
         p["tex"] = tex
     p["smooth"] = True
@@ -428,13 +452,12 @@ def add_railings(b: Builder):
         if p:
             parts.append(p)
 
-    # front-left bay: V-brace + shelf
+    # front-left bay: X-brace under the bar counter (like the photo)
     y = -HY
     xa, xb = -2700.0, -1550.0
     rail_x(xa, xb, y)
-    xm = (xa + xb) / 2.0
-    brace((xa + 130.0, y, 1015.0), (xm, y, 195.0), 75.0)
-    brace((xb - 130.0, y, 1015.0), (xm, y, 195.0), 75.0)
+    brace((xa + 90.0, -2135.0, 1015.0), (xb - 90.0, -2135.0, 195.0), 62.0)
+    brace((xa + 90.0, -2065.0, 195.0), (xb - 90.0, -2065.0, 1015.0), 62.0)
     # front-right bay: X-brace (two planes, no mutual overlap)
     xa, xb = 850.0, 2700.0
     rail_x(xa, xb, y)
@@ -477,26 +500,26 @@ def board_wall(b: Builder, layer, tag, axis, plane, a0, a1, z0, z1, tex_key,
 def add_walls(b: Builder):
     parts = []
     for (xa, xb) in ((-2700.0, -1550.0), (-1350.0, 650.0), (850.0, 2700.0)):
-        parts.extend(board_wall(b, "Gazebo_Walls", "plank", "x", HY, xa, xb,
+        parts.extend(board_wall(b, "Gazebo_Walls", "plank", "x", BACK_IN, xa, xb,
                                 350.0, 2150.0, "wood_dark"))
-    for sx in (-1.0, 1.0):
-        parts.extend(board_wall(b, "Gazebo_Walls", "plank", "y", sx * HX,
-                                100.0, 2000.0, 350.0, 1082.0, "wood_dark"))
-    # prep shelf backsplash on front-left bay
-    parts.extend(board_wall(b, "Gazebo_Walls", "splash", "x", -HY,
-                            -2700.0, -1550.0, 1155.0, 2100.0, "wood_dark"))
+    # left side wall: full-height boards behind the work zone and stove
+    parts.extend(board_wall(b, "Gazebo_Walls", "plank", "y", -SIDE_IN,
+                            -2000.0, 2000.0, 350.0, 2150.0, "wood_dark"))
+    # right side wall: lower boards, lattice above
+    parts.extend(board_wall(b, "Gazebo_Walls", "plank", "y", SIDE_IN,
+                            100.0, 2000.0, 350.0, 1082.0, "wood_dark"))
     return parts
 
 
 def add_lattice(b: Builder):
     parts = []
-    for sx in (-1.0, 1.0):
-        x = sx * HX
+    for sx in (1.0,):
+        x = sx * SIDE_IN
         y0, y1 = 100.0, 2000.0
-        parts.append(b.box("Gazebo_Lattice", "frame", "Tex", x - 45.0, y0, 1082.0,
-                           90.0, y1 - y0, 68.0, tex=T("wood_frame", 800.0, 250.0)))
-        parts.append(b.box("Gazebo_Lattice", "frame", "Tex", x - 45.0, y0, 2062.0,
-                           90.0, y1 - y0, 68.0, tex=T("wood_frame", 800.0, 250.0)))
+        parts.append(b.box("Gazebo_Lattice", "frame", "Tex", x - 29.0, y0, 1082.0,
+                           58.0, y1 - y0, 68.0, tex=T("wood_frame", 800.0, 250.0)))
+        parts.append(b.box("Gazebo_Lattice", "frame", "Tex", x - 29.0, y0, 2062.0,
+                           58.0, y1 - y0, 68.0, tex=T("wood_frame", 800.0, 250.0)))
         z0, z1 = 1150.0, 2062.0
         step = 130.0 * math.sqrt(2.0)
         c = (z0 - y1) + step * 0.5
@@ -524,19 +547,28 @@ def add_lattice(b: Builder):
 
 def add_shelves_tools(b: Builder):
     parts = []
-    xa, xb = -2700.0, -1550.0
-    parts.append(b.box("Gazebo_Shelves", "shelf", "Tex", xa, -2160.0, 1105.0,
-                       xb - xa, 500.0, 50.0, tex=T("cap_stone", 800.0, 500.0)))
-    # tools on the outer face of the splash panel (panel face y = -2114)
-    ty0 = -2128.0
-    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", -2298.0, ty0, 1600.0, 14.0, 14.0, 330.0))
-    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", -2340.0, ty0 + 1.0, 1460.0, 98.0, 12.0, 140.0))
-    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", -2066.0, ty0, 1560.0, 14.0, 14.0, 370.0))
-    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", -2090.0, ty0 + 1.0, 1550.0, 62.0, 12.0, 14.0))
-    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", -2088.0, ty0 + 1.0, 1450.0, 10.0, 12.0, 100.0))
-    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", -2042.0, ty0 + 1.0, 1450.0, 10.0, 12.0, 100.0))
-    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", -1882.0, ty0, 1500.0, 14.0, 14.0, 430.0))
-    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", -1882.0, ty0 + 1.0, 1488.0, 62.0, 12.0, 14.0))
+    wx = -SIDE_IN + 14.0     # inner face of the left wall boards (-2706)
+    # hanging BBQ tools on the left wall above the sink work zone
+    # long fork with three tines
+    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", wx, -1697.0, 1310.0,
+                       14.0, 14.0, 500.0))
+    for dy in (-30.0, 0.0, 30.0):
+        parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", wx, -1690.0 + dy,
+                           1230.0, 10.0, 10.0, 90.0))
+    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", wx, -1720.0, 1810.0,
+                       12.0, 60.0, 12.0))
+    # wide spatula / peel with a flat blade
+    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", wx, -1583.0, 1330.0,
+                       14.0, 14.0, 520.0))
+    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", wx, -1636.0, 1230.0,
+                       10.0, 120.0, 130.0))
+    # hook / poker
+    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", wx, -1483.0, 1380.0,
+                       14.0, 14.0, 470.0))
+    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", wx, -1510.0, 1530.0,
+                       12.0, 70.0, 12.0))
+    parts.append(b.box("Gazebo_Shelves", "tool", "Charcoal_Metal", wx + 1.0, -1518.0, 1400.0,
+                       10.0, 86.0, 15.0))
     return parts
 
 
@@ -617,8 +649,6 @@ def add_roof_trim(b: Builder):
     parts = []
     offd = ROOF_T + RAFT_H / 2.0
     for x in RAFTER_XS:
-        if abs(x - PIPE_CX) < 260.0:
-            continue
         for sy in (-1.0, 1.0):
             y_eave = sy * ROOF_B
             if abs(x) <= RIDGE_HALF:
@@ -638,6 +668,8 @@ def add_roof_trim(b: Builder):
                                 RAFT_W, ln, RAFT_H, rotation=rot,
                                 tex=T("wood_dark", 600.0, 300.0)))
     for y in SIDE_RAFTER_YS:
+        if abs(y - PIPE_CY) < 260.0:
+            continue
         for sx in (-1.0, 1.0):
             x_eave = sx * ROOF_A
             x_end = sx * (RIDGE_HALF + abs(y) + 160.0)
@@ -674,22 +706,22 @@ def add_roof_trim(b: Builder):
                             y_mid + ny * 9.0, z_surf + nz * 9.0,
                             2 * RIDGE_HALF + 170.0, 240.0, 14.0, rotation=rot,
                             tex=T("shingle", 800.0, 800.0)))
-    # pitched flashing aprons around the flue (coplanar with the front slope)
+    # pitched flashing aprons around the flue (coplanar with the LEFT roof slope)
     off, th = 2.0, 10.0
-    nx, ny, nz = 0.0, -SIN_P, COS_P
-    rot = (PITCH_DEG, 0.0, 0.0)
+    nx, ny, nz = -SIN_P, 0.0, COS_P
+    rot = (0.0, -PITCH_DEG, 0.0)
 
-    def apron(cx_, cy_, sx_, syl):
+    def apron(cx_, cy_, lx, ly):
         zs = roof_z(cx_, cy_)
         parts.append(b.rbox("Roof_Flashing", "apron", "Flashing_Metal",
                             cx_ + nx * (off + th / 2.0), cy_ + ny * (off + th / 2.0),
-                            zs + nz * (off + th / 2.0), sx_, syl, th, rotation=rot))
+                            zs + nz * (off + th / 2.0), lx, ly, th, rotation=rot))
     half = PIPE_W / 2.0
     outer = half + 100.0
-    apron(PIPE_CX, PIPE_CY - (half + 50.0), 2 * outer, 100.0 / COS_P)
-    apron(PIPE_CX, PIPE_CY + (half + 50.0), 2 * outer, 100.0 / COS_P)
-    apron(PIPE_CX - (half + 50.0), PIPE_CY, 100.0, (2 * half) / COS_P)
-    apron(PIPE_CX + (half + 50.0), PIPE_CY, 100.0, (2 * half) / COS_P)
+    apron(PIPE_CX, PIPE_CY - (half + 50.0), (2 * outer) / COS_P, 100.0)
+    apron(PIPE_CX, PIPE_CY + (half + 50.0), (2 * outer) / COS_P, 100.0)
+    apron(PIPE_CX - (half + 50.0), PIPE_CY, 100.0 / COS_P, 2 * half)
+    apron(PIPE_CX + (half + 50.0), PIPE_CY, 100.0 / COS_P, 2 * half)
     return parts
 
 
@@ -699,56 +731,70 @@ def add_roof_trim(b: Builder):
 def add_bbq(b: Builder):
     parts = []
     lb, lm = "BBQ_Bricks", "BBQ_Mortar"
-    # base piers: 3 columns 250 x 770, 12 courses, header bond along Y
-    for pc in PIER_XS:
-        x0 = pc - PIER_W / 2.0
+    # base piers: 3 columns 250 (along the run Y) x 640 (depth X), 13 courses
+    for pc in PIER_YS:
+        y0 = pc - PIER_W / 2.0
         for ci in range(BASE_COURSES):
             zb = FZ + ci * gz.COURSE
-            for k in range(6):
-                yb = PIER_Y0 + k * (120.0 + gz.JOINT)
+            for k in range(5):
+                xb = BASE_X0 + k * (120.0 + gz.JOINT)
                 key, mat = bbq_pattern(ci, k)
-                parts.append(b.box(lb, "brick", mat, x0, yb, zb, 250.0, 120.0, gz.BH,
-                                   tex=T(key, 260.0, 130.0)))
-                if k < 5:
-                    parts.append(b.box(lm, "joint", "Mortar_Plain", x0 + 2.0, yb + 120.0, zb,
-                                       246.0, gz.JOINT, gz.BH, tex=T("mortar", 200.0, 130.0)))
+                parts.append(b.box(lb, "brick", mat, xb, y0, zb, 120.0, 250.0, gz.BH,
+                                   tex=T(key, 130.0, 260.0)))
+                if k < 4:
+                    parts.append(b.box(lm, "joint", "Mortar_Plain", xb + 120.0, y0 + 2.0, zb,
+                                       gz.JOINT, 246.0, gz.BH, tex=T("mortar", 130.0, 200.0)))
             if ci < BASE_COURSES - 1:
-                parts.append(b.box(lm, "joint", "Mortar_Plain", x0 + 2.0, PIER_Y0 + 2.0,
-                                   zb + gz.BH, 246.0, (PIER_Y1 - PIER_Y0) - 4.0, gz.JOINT,
-                                   tex=T("mortar", 250.0, 60.0)))
-    # mid stone shelves between piers
-    for (xa, xb) in (NICHE1, NICHE2):
-        parts.append(b.box("BBQ_Counter", "midshelf", "Tex", xa, -1060.0, 430.0,
-                           xb - xa, 800.0, 55.0, tex=T("cap_stone", 600.0, 600.0)))
-    # countertop
-    parts.append(b.box("BBQ_Counter", "countertop", "Tex", COUNTER_X0, COUNTER_Y0, COUNTER_BOT,
-                       COUNTER_X1 - COUNTER_X0, COUNTER_Y1 - COUNTER_Y0, COUNTER_T,
-                       tex=T("cap_stone", 900.0, 600.0)))
-    # corbels under counter front and upper imposts
-    for pc in PIER_XS:
-        parts.append(b.box("BBQ_Corbels", "corbel", "Pale_Stone", pc - 160.0, -1170.0, 865.0,
-                           320.0, 150.0, 70.0))
-        parts.append(b.box("BBQ_Corbels", "corbel", "Pale_Stone", pc - 120.0, -1120.0, 825.0,
-                           240.0, 100.0, 40.0))
-    for xa in (BX0 + 20.0, BX1 - 160.0):
-        parts.append(b.box("BBQ_Corbels", "impost", "Pale_Stone", xa, BY0 - 30.0, 1775.0,
-                           140.0, 30.0, 65.0))
-    # firewood: bottom tier (3 rows x 4 logs) and upper tier on the mid shelves
-    for (xa, xb) in (NICHE1, NICHE2):
-        xc = (xa + xb) / 2.0
-        for row, zc in enumerate((95.0, 195.0, 295.0)):
-            for k, dx in enumerate((-144.0, -48.0, 48.0, 144.0)):
+                parts.append(b.box(lm, "joint", "Mortar_Plain", BASE_X0 + 2.0, y0 + 2.0,
+                                   zb + gz.BH, (BASE_X1 - BASE_X0) - 4.0, 246.0, gz.JOINT,
+                                   tex=T("mortar", 60.0, 250.0)))
+    # mid stone shelves between piers (running along both firewood niches)
+    for (ya, yb) in (NICHE_Y1, NICHE_Y2):
+        parts.append(b.box("BBQ_Counter", "midshelf", "Tex", BASE_X0 + 5.0, ya, 430.0,
+                           (BASE_X1 - BASE_X0) - 10.0, yb - ya, 55.0,
+                           tex=T("cap_stone", 600.0, 700.0)))
+    # countertop split around the sink opening (work zone at the front end)
+    ct_pieces = [
+        (CNT_X0, CNT_Y0, SINK_X0 - CNT_X0, CNT_Y1 - CNT_Y0),
+        (SINK_X1, CNT_Y0, CNT_X1 - SINK_X1, CNT_Y1 - CNT_Y0),
+        (SINK_X0, CNT_Y0, SINK_X1 - SINK_X0, SINK_Y0 - CNT_Y0),
+        (SINK_X0, SINK_Y1, SINK_X1 - SINK_X0, CNT_Y1 - SINK_Y1),
+    ]
+    for (cx0, cy0, cdx, cdy) in ct_pieces:
+        parts.append(b.box("BBQ_Counter", "countertop", "Tex", cx0, cy0, CNT_BOT,
+                           cdx, cdy, CNT_T, tex=T("cap_stone", 900.0, 600.0)))
+    # stepped white corbels under the counter front at each brick pier
+    for pc in PIER_YS:
+        parts.append(b.box("BBQ_Corbels", "corbel", "Pale_Stone", BASE_X1, pc - 160.0, 940.0,
+                           CNT_X1 - BASE_X1, 320.0, 70.0))
+        parts.append(b.box("BBQ_Corbels", "corbel", "Pale_Stone", BASE_X1, pc - 120.0, 895.0,
+                           CNT_X1 - 40.0 - BASE_X1, 240.0, 45.0))
+    # stepped white imposts at both top corners of the firebox body (front face x = BX1)
+    for ya in (BY0 + 10.0, BY1 - 160.0):
+        parts.append(b.box("BBQ_Corbels", "impost", "Pale_Stone", BX1, ya, 1770.0,
+                           35.0, 150.0, 70.0))
+        parts.append(b.box("BBQ_Corbels", "impost", "Pale_Stone", BX1, ya + 20.0, 1730.0,
+                           25.0, 110.0, 40.0))
+    # firewood in both niches: bottom tier 4 rows, upper tier on the mid shelves
+    for (ya, yb) in (NICHE_Y1, NICHE_Y2):
+        yc = (ya + yb) / 2.0
+        w = yb - ya
+        n_bot = int((w - 10.0) // 88.0)
+        for row, zc in enumerate((89.0, 181.0, 273.0, 365.0)):
+            for k in range(n_bot):
+                yk = yc + (k - (n_bot - 1) / 2.0) * 88.0
                 key = "wood_frame" if (row + k) % 2 == 0 else "cabinet_wood"
-                parts.append(log_y(b, "BBQ_Logs", "log", xc + dx, -740.0, zc, 96.0, 560.0,
-                                   segments=10, tex=T(key, 300.0, 300.0)))
-        for row, (zc, offs) in enumerate(((527.0, (-126.0, -42.0, 42.0, 126.0)),
-                                          (611.0, (-126.0, -42.0, 42.0, 126.0)),
-                                          (695.0, (-42.0, 42.0)))):
-            for k, dx in enumerate(offs):
+                parts.append(log_x(b, "BBQ_Logs", "log", -2370.0, yk, zc, 88.0, 540.0,
+                                   segments=10, tex=T(key, 280.0, 280.0)))
+        n_up = int((w - 10.0) // 84.0)
+        for row, (zc, cnt) in enumerate(((527.0, n_up), (611.0, n_up), (695.0, n_up),
+                                         (779.0, max(2, n_up // 2)))):
+            for k in range(cnt):
+                yk = yc + (k - (cnt - 1) / 2.0) * 84.0
                 key = "cabinet_wood" if (row + k) % 2 == 0 else "wood_frame"
-                parts.append(log_y(b, "BBQ_Logs", "log", xc + dx, -760.0, zc, 84.0, 500.0,
-                                   segments=10, tex=T(key, 300.0, 300.0)))
-    # upper masonry walls
+                parts.append(log_x(b, "BBQ_Logs", "log", -2370.0, yk, zc, 84.0, 520.0,
+                                   segments=10, tex=T(key, 280.0, 280.0)))
+    # upper masonry walls (front wall faces +X and carries the firebox opening)
     blocks = []
     for ci in range(UP_COURSES):
         zb = UP_Z0 + ci * gz.COURSE
@@ -756,65 +802,88 @@ def add_bbq(b: Builder):
         h = zb - OPEN_SPRING
         bl = []
         if zt > OPEN_Z0 and zb < OPEN_SPRING:
-            bl.append((BBQ_CX - OPEN_HALF, BBQ_CX + OPEN_HALF))
+            bl.append((OPEN_CY - OPEN_HALF, OPEN_CY + OPEN_HALF))
         elif 0.0 <= h < RING_TOP_H:
             wo = ring_outer(h)
             if wo > 2.0:
-                bl.append((BBQ_CX - wo, BBQ_CX + wo))
+                bl.append((OPEN_CY - wo, OPEN_CY + wo))
         blocks.append(bl)
-    parts.extend(brick_wall(b, BX0, BX1, UP_Z0, UP_COURSES, "x", BY0 + 60.0, blocks, bbq_pattern))
-    parts.extend(brick_wall(b, BX0, BX1, UP_Z0, UP_COURSES, "x", BY1 - 60.0, None, bbq_pattern))
-    parts.extend(brick_wall(b, BY0 + WALL_T, BY1 - WALL_T, UP_Z0, UP_COURSES, "y",
-                            BX0 + 60.0, None, bbq_pattern))
-    parts.extend(brick_wall(b, BY0 + WALL_T, BY1 - WALL_T, UP_Z0, UP_COURSES, "y",
-                            BX1 - 60.0, None, bbq_pattern))
+    parts.extend(brick_wall(b, BY0, BY1, UP_Z0, UP_COURSES, "y", BX1 - 60.0, blocks, bbq_pattern))
+    parts.extend(brick_wall(b, BY0, BY1, UP_Z0, UP_COURSES, "y", BX0 + 60.0, None, bbq_pattern))
+    parts.extend(brick_wall(b, BX0 + WALL_T, BX1 - WALL_T, UP_Z0, UP_COURSES, "x",
+                            BY0 + 60.0, None, bbq_pattern))
+    parts.extend(brick_wall(b, BX0 + WALL_T, BX1 - WALL_T, UP_Z0, UP_COURSES, "x",
+                            BY1 - 60.0, None, bbq_pattern))
     # cornice ring of bricks on edge (sits on the brick top)
     cz0 = BRICK_TOP
+    parts.append(b.box(lb, "cornice", "Brick_Buff", BX1 - 35.0, BY0 - 35.0, cz0,
+                       70.0, (BY1 - BY0) + 70.0, CORNICE_H, tex=T("brick_buff", 130.0, 500.0)))
     parts.append(b.box(lb, "cornice", "Brick_Buff", BX0 - 35.0, BY0 - 35.0, cz0,
-                       (BX1 - BX0) + 70.0, 70.0, CORNICE_H, tex=T("brick_buff", 500.0, 130.0)))
-    parts.append(b.box(lb, "cornice", "Brick_Buff", BX0 - 35.0, BY1 - 35.0, cz0,
-                       (BX1 - BX0) + 70.0, 70.0, CORNICE_H, tex=T("brick_buff", 500.0, 130.0)))
-    parts.append(b.box(lb, "cornice", "Brick_Buff", BX0 - 35.0, BY0 + 35.0, cz0,
-                       70.0, (BY1 - BY0) - 70.0, CORNICE_H, tex=T("brick_buff", 200.0, 130.0)))
-    parts.append(b.box(lb, "cornice", "Brick_Buff", BX1 - 35.0, BY0 + 35.0, cz0,
-                       70.0, (BY1 - BY0) - 70.0, CORNICE_H, tex=T("brick_buff", 200.0, 130.0)))
-    # dark firebox floor, fireback and grill
+                       70.0, (BY1 - BY0) + 70.0, CORNICE_H, tex=T("brick_buff", 130.0, 500.0)))
+    parts.append(b.box(lb, "cornice", "Brick_Buff", BX0 + 35.0, BY0 - 35.0, cz0,
+                       (BX1 - BX0) - 70.0, 70.0, CORNICE_H, tex=T("brick_buff", 500.0, 130.0)))
+    parts.append(b.box(lb, "cornice", "Brick_Buff", BX0 + 35.0, BY1 - 35.0, cz0,
+                       (BX1 - BX0) - 70.0, 70.0, CORNICE_H, tex=T("brick_buff", 500.0, 130.0)))
+    # dark firebox floor, fireback, ash tray and stainless grill
     parts.append(b.box("BBQ_Metal", "firefloor", "Firebox_Dark", BX0 + WALL_T, BY0 + WALL_T,
                        UP_Z0, (BX1 - BX0) - 2 * WALL_T, (BY1 - BY0) - 2 * WALL_T,
                        OPEN_Z0 - UP_Z0))
-    parts.append(b.box("BBQ_Metal", "fireback", "Firebox_Dark", BBQ_CX - 590.0, -386.0,
-                       OPEN_Z0, 1180.0, 16.0, 590.0))
-    parts.append(b.box("BBQ_Metal", "ash_tray", "Charcoal_Metal", BBQ_CX - 320.0, -880.0,
-                       OPEN_Z0, 640.0, 480.0, 40.0))
-    for xr in (BBQ_CX - 300.0, BBQ_CX + 300.0):
-        parts.append(b.box("BBQ_Metal", "grill_rail", "Stainless_Steel", xr - 15.0, -880.0,
-                           1330.0, 30.0, 480.0, 30.0))
-    for yr in (-840.0, -470.0):
-        parts.append(b.box("BBQ_Metal", "grill_cross", "Stainless_Steel", BBQ_CX - 285.0, yr,
-                           1330.0, 570.0, 30.0, 30.0))
-    for k in range(11):
-        xb = BBQ_CX - 260.0 + k * 52.0
-        parts.append(b.box("BBQ_Metal", "grill_bar", "Stainless_Steel", xb - 6.0, -870.0,
-                           1360.0, 12.0, 460.0, 12.0))
-    # stainless flue pipe with seam bands, cap on four posts
-    parts.append(b.box("BBQ_Chimney", "pipe", "Stainless_Steel", PIPE_CX - PIPE_W / 2.0,
+    parts.append(b.box("BBQ_Metal", "fireback", "Firebox_Dark", BX0 + WALL_T,
+                       BY0 + 140.0, OPEN_Z0, 16.0, (BY1 - BY0) - 280.0, 515.0))
+    parts.append(b.box("BBQ_Metal", "ash_tray", "Charcoal_Metal", BX1 - WALL_T - 310.0,
+                       OPEN_CY - 280.0, OPEN_Z0, 280.0, 560.0, 40.0))
+    for yr in (OPEN_CY - 220.0, OPEN_CY + 220.0):
+        parts.append(b.box("BBQ_Metal", "grill_rail", "Stainless_Steel", BX1 - WALL_T - 310.0,
+                           yr - 15.0, 1360.0, 280.0, 30.0, 30.0))
+    for xr in (BX1 - WALL_T - 85.0, BX1 - WALL_T - 285.0):
+        parts.append(b.box("BBQ_Metal", "grill_cross", "Stainless_Steel", xr,
+                           OPEN_CY - 205.0, 1360.0, 30.0, 410.0, 30.0))
+    for k in range(9):
+        yb = OPEN_CY - 180.0 + k * 45.0
+        parts.append(b.box("BBQ_Metal", "grill_bar", "Stainless_Steel", BX1 - WALL_T - 300.0,
+                           yb - 5.0, 1390.0, 260.0, 10.0, 12.0))
+    # stainless flue duct from the hood through the roof + weather cap
+    parts.append(b.box("BBQ_Chimney", "flue", "Stainless_Steel", PIPE_CX - PIPE_W / 2.0,
                        PIPE_CY - PIPE_W / 2.0, HOOD_Z1, PIPE_W, PIPE_W, CH_TOP - HOOD_Z1))
-    for zb in (3050.0, 4550.0):
-        parts.append(b.box("BBQ_Chimney", "band", "Stainless_Steel", PIPE_CX - 185.0,
-                           PIPE_CY - 190.0, zb, 370.0, 10.0, 26.0))
-        parts.append(b.box("BBQ_Chimney", "band", "Stainless_Steel", PIPE_CX - 185.0,
-                           PIPE_CY + 180.0, zb, 370.0, 10.0, 26.0))
-        parts.append(b.box("BBQ_Chimney", "band", "Stainless_Steel", PIPE_CX - 190.0,
-                           PIPE_CY - 180.0, zb, 10.0, 360.0, 26.0))
-        parts.append(b.box("BBQ_Chimney", "band", "Stainless_Steel", PIPE_CX + 180.0,
-                           PIPE_CY - 180.0, zb, 10.0, 360.0, 26.0))
-    cap_z = CH_TOP + 140.0
-    parts.append(b.box("BBQ_Chimney", "cap", "Stainless_Steel", PIPE_CX - 270.0, PIPE_CY - 270.0,
-                       cap_z, 540.0, 540.0, 25.0))
-    for dx in (-200.0, 200.0):
-        for dy in (-200.0, 200.0):
-            parts.append(b.box("BBQ_Chimney", "cap_post", "Charcoal_Metal", PIPE_CX + dx - 20.0,
-                               PIPE_CY + dy - 20.0, CH_TOP, 40.0, 40.0, cap_z - CH_TOP))
+    parts.append(b.box("BBQ_Chimney", "cap", "Stainless_Steel", PIPE_CX - 250.0, PIPE_CY - 250.0,
+                       CH_TOP, 500.0, 500.0, 18.0))
+    # ---- sink work zone: stainless undermount basin set into the counter cutout
+    sw = SINK_WALL
+    sz_bot = CNT_TOP - SINK_DEPTH
+    wall_h = SINK_DEPTH - 20.0
+    parts.append(b.box("BBQ_Metal", "sink_bottom", "Stainless_Steel", SINK_X0, SINK_Y0,
+                       sz_bot, SINK_X1 - SINK_X0, SINK_Y1 - SINK_Y0, 20.0))
+    parts.append(b.box("BBQ_Metal", "sink_wall", "Stainless_Steel", SINK_X0, SINK_Y0,
+                       sz_bot + 20.0, sw, SINK_Y1 - SINK_Y0, wall_h))
+    parts.append(b.box("BBQ_Metal", "sink_wall", "Stainless_Steel", SINK_X1 - sw, SINK_Y0,
+                       sz_bot + 20.0, sw, SINK_Y1 - SINK_Y0, wall_h))
+    parts.append(b.box("BBQ_Metal", "sink_wall", "Stainless_Steel", SINK_X0 + sw, SINK_Y0,
+                       sz_bot + 20.0, (SINK_X1 - SINK_X0) - 2 * sw, sw, wall_h))
+    parts.append(b.box("BBQ_Metal", "sink_wall", "Stainless_Steel", SINK_X0 + sw,
+                       SINK_Y1 - sw, sz_bot + 20.0, (SINK_X1 - SINK_X0) - 2 * sw, sw, wall_h))
+    rim = 20.0
+    parts.append(b.box("BBQ_Metal", "sink_rim", "Stainless_Steel", SINK_X0 - rim,
+                       SINK_Y0 - rim, CNT_TOP, rim, (SINK_Y1 - SINK_Y0) + 2 * rim, 6.0))
+    parts.append(b.box("BBQ_Metal", "sink_rim", "Stainless_Steel", SINK_X1,
+                       SINK_Y0 - rim, CNT_TOP, rim, (SINK_Y1 - SINK_Y0) + 2 * rim, 6.0))
+    parts.append(b.box("BBQ_Metal", "sink_rim", "Stainless_Steel", SINK_X0, SINK_Y0 - rim,
+                       CNT_TOP, SINK_X1 - SINK_X0, rim, 6.0))
+    parts.append(b.box("BBQ_Metal", "sink_rim", "Stainless_Steel", SINK_X0, SINK_Y1,
+                       CNT_TOP, SINK_X1 - SINK_X0, rim, 6.0))
+    parts.append(b.cyl("BBQ_Metal", "drain", "Charcoal_Metal", (SINK_X0 + SINK_X1) / 2.0,
+                       (SINK_Y0 + SINK_Y1) / 2.0, sz_bot + 20.0, 90.0, 6.0, segments=16))
+    # gooseneck faucet behind the basin (wall side) + lever
+    parts.append(b.cyl("BBQ_Metal", "faucet", "Stainless_Steel", FAUCET_X, FAUCET_Y,
+                       CNT_TOP, 36.0, 250.0, segments=16))
+    parts.append(b.box("BBQ_Metal", "faucet", "Stainless_Steel", FAUCET_X - 16.0,
+                       FAUCET_Y - 16.0, 1310.0, 300.0, 32.0, 34.0))
+    parts.append(b.cyl("BBQ_Metal", "faucet", "Stainless_Steel", -2362.0, FAUCET_Y,
+                       1260.0, 34.0, 50.0, segments=14))
+    parts.append(b.box("BBQ_Metal", "faucet", "Stainless_Steel", FAUCET_X - 16.0,
+                       FAUCET_Y - 80.0, 1206.0, 32.0, 64.0, 14.0))
+    # work surface extras: wooden cutting board between the sink and the stove body
+    parts.append(b.box("BBQ_Counter", "board", "Tex", -2580.0, -930.0, CNT_TOP,
+                       260.0, 300.0, 24.0, tex=T("wood_frame", 400.0, 300.0)))
     return parts
 
 
@@ -982,6 +1051,21 @@ def extrude_y_mesh(name, poly, y0, thickness):
     return mesh_job(name, pts, faces)
 
 
+def extrude_front_mesh(name, poly, x_face, thickness):
+    """Extrude a YZ polygon along -X from the front wall face (x_face)."""
+    pts = [(x_face, y, z) for y, z in poly] + [(x_face - thickness, y, z) for y, z in poly]
+    n = len(poly)
+    tris = poly_triangulate(poly)
+    faces = []
+    for (a, b, c) in tris:
+        faces.append([a, b, c])
+        faces.append([n + c, n + b, n + a])
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append([i, j, n + j, n + i])
+    return mesh_job(name, pts, faces)
+
+
 def _parse_eval(raw):
     val = raw
     for _ in range(3):
@@ -1078,10 +1162,10 @@ async def post_geometry(conn, b: Bench, created: list[dict]):
     arch_jobs = []
     for v in vous:
         gname = f"BBQ_Arch__voussoir__{v['index'] + 1:02d}"
-        pts = [(BBQ_CX + x, BY0, OPEN_SPRING + z) for x, z in v["polygon_xz"]]
+        pts = [(BX1, OPEN_CY + x, OPEN_SPRING + z) for x, z in v["polygon_xz"]]
         arch_jobs.append({"name": gname,
                           "points": [[round(x, 3), round(y, 3), round(z, 3)] for x, y, z in pts],
-                          "dir": [0, 1, 0], "thickness": WALL_T})
+                          "dir": [-1, 0, 0], "thickness": WALL_T})
     code = RUBY_PUSHPULL.replace("__JOBS__", json.dumps(pp_jobs + arch_jobs))
     raw, _ = await b.call(conn, "eval_ruby", {"code": code})
     rows = _parse_eval(raw)
@@ -1156,9 +1240,9 @@ async def post_geometry(conn, b: Bench, created: list[dict]):
             mesh_jobs.append(job)
             mesh_meta.append((name, "shingle"))
     # hood: truncated pyramid from hood base (body top) up to the flue
-    hx0 = BODY_HX - 15.0
-    hy0 = BODY_HY - 5.0
-    hx1 = hy1 = 200.0
+    hx0 = (BX1 - BX0) / 2.0 - 5.0
+    hy0 = (BY1 - BY0) / 2.0 - 5.0
+    hx1 = hy1 = 190.0
     pts = [(PIPE_CX - hx0, PIPE_CY - hy0, HOOD_Z0), (PIPE_CX + hx0, PIPE_CY - hy0, HOOD_Z0),
            (PIPE_CX + hx0, PIPE_CY + hy0, HOOD_Z0), (PIPE_CX - hx0, PIPE_CY + hy0, HOOD_Z0),
            (PIPE_CX - hx1, PIPE_CY - hy1, HOOD_Z1), (PIPE_CX + hx1, PIPE_CY - hy1, HOOD_Z1),
@@ -1181,9 +1265,9 @@ async def post_geometry(conn, b: Bench, created: list[dict]):
         outer = [(r_out * math.sin(tb - (tb - ta) * k / seg),
                   ARCH_ZC + r_out * math.cos(tb - (tb - ta) * k / seg))
                  for k in range(seg + 1)]
-        poly = [(BBQ_CX + x, OPEN_SPRING + z) for x, z in inner + outer]
+        poly = [(OPEN_CY + x, OPEN_SPRING + z) for x, z in inner + outer]
         name = f"BBQ_Mortar__archjoint__{i + 1:05d}"
-        job, _v = extrude_y_mesh(name, poly, BY0, WALL_T)
+        job, _v = extrude_front_mesh(name, poly, BX1, WALL_T)
         mesh_jobs.append(job)
         mesh_meta.append((name, "mortar"))
 
@@ -1206,11 +1290,11 @@ async def post_geometry(conn, b: Bench, created: list[dict]):
                 poly_rel = arc + [(0.0, h_top), (w0, h_top)]
             else:
                 poly_rel = arc + [(w0, h_top)]
-            poly = [(BBQ_CX + sxr * x, OPEN_SPRING + h) for (x, h) in poly_rel]
+            poly = [(OPEN_CY + sxr * x, OPEN_SPRING + h) for (x, h) in poly_rel]
             if sxr < 0:
                 poly = list(reversed(poly))
             name = f"BBQ_Bricks__arch_spandrel__{len(mesh_jobs):05d}"
-            job, _v = extrude_y_mesh(name, poly, BY0, WALL_T)
+            job, _v = extrude_front_mesh(name, poly, BX1, WALL_T)
             mesh_jobs.append(job)
             mesh_meta.append((name, "brick"))
 
@@ -1250,12 +1334,18 @@ async def post_geometry(conn, b: Bench, created: list[dict]):
         "dimensions": [CUT_W, CUT_W, 3400.0], "name": "GAZEBO_CUT_FLUE"})
     cutter_id = res["id"]
     stats["cutters"] = 1
-    front = roof_ids.get("front", {})
+    # choose the roof face that the flue actually penetrates
+    if ROOF_A - abs(PIPE_CX) <= ROOF_B - abs(PIPE_CY):
+        cut_face = "left" if PIPE_CX < 0 else "right"
+    else:
+        cut_face = "front" if PIPE_CY < 0 else "back"
+    stats["cut_face"] = cut_face
+    target = roof_ids.get(cut_face, {})
     for kind in ("finish", "deck"):
-        gname = front.get(kind)
-        gid = front.get(kind + "_id")
+        gname = target.get(kind)
+        gid = target.get(kind + "_id")
         if not gid:
-            raise RuntimeError("front roof slab not found for cutout")
+            raise RuntimeError(f"{cut_face} roof slab not found for cutout")
         r, _ = await b.call(conn, "boolean_operation", {
             "target_id": str(gid), "tool_id": str(cutter_id),
             "operation": "difference", "delete_originals": False})
@@ -1268,7 +1358,7 @@ async def post_geometry(conn, b: Bench, created: list[dict]):
             if item["id"] == gid and item["name"] == gname:
                 item["id"] = new_id
                 break
-        front[kind + "_id"] = new_id
+        target[kind + "_id"] = new_id
         stats["cuts"] += 1
         stats["details"].append({"group": gname, "cutter": "flue", "id": new_id})
     try:
@@ -1299,10 +1389,10 @@ def dry_run() -> int:
 
 
 CUSTOM_VIEWS = {
-    "gazebo-reference-view.png": {"eye": (8600.0, -10900.0, 2400.0), "target": (0.0, 150.0, 1850.0), "fov": 31.0},
-    "gazebo-hero.png": {"eye": (12500.0, -15000.0, 8200.0), "target": (0.0, 0.0, 1500.0), "fov": 35.0},
-    "gazebo-bbq.png": {"eye": (-500.0, -4800.0, 1900.0), "target": (-1150.0, -650.0, 1500.0), "fov": 38.0},
-    "gazebo-roof.png": {"eye": (6800.0, -7600.0, 7600.0), "target": (0.0, -200.0, 3600.0), "fov": 35.0},
+    "gazebo-reference-view.png": {"eye": (-2600.0, -12500.0, 2000.0), "target": (-900.0, -100.0, 1400.0), "fov": 32.0},
+    "gazebo-hero.png": {"eye": (12500.0, -15000.0, 8200.0), "target": (0.0, 0.0, 1250.0), "fov": 35.0},
+    "gazebo-bbq.png": {"eye": (600.0, -4400.0, 1750.0), "target": (-2150.0, -600.0, 1500.0), "fov": 42.0},
+    "gazebo-roof.png": {"eye": (6600.0, -7400.0, 6800.0), "target": (0.0, -300.0, 3000.0), "fov": 35.0},
 }
 
 
