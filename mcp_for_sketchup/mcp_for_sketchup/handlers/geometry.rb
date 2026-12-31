@@ -13,7 +13,9 @@ module MCPforSketchUp
         type = V.require_enum(params, "type", %w[cube cylinder cone sphere])
         # mm → inches for SketchUp internal API
         pos_mm  = V.optional_coords3(params, "position") || [0, 0, 0]
-        dims_mm = V.require_dimensions3(params, "dimensions")
+        # require_coords3 (not require_dimensions3) so ignored axes may be 0
+        # or negative; validate_min_dimensions! checks only consumed indices.
+        dims_mm = V.require_coords3(params, "dimensions")
         validate_min_dimensions!(dims_mm, type)
         pos  = pos_mm.map  { |v| U.mm_to_inch(v) }
         dims = dims_mm.map { |v| U.mm_to_inch(v) }

@@ -340,12 +340,19 @@ class TestGeometryBuilders < Minitest::Test
   end
 
   def test_validate_min_dimensions_checks_only_consumed_indices
-    # Контракт tools.py: cylinder/cone потребляют [0]=diameter и [2]=height
-    # ([1] игнорируется), sphere — только [0]. Игнорируемый индекс не режем.
+    # РљРѕРЅС‚СЂР°РєС‚ tools.py: cylinder/cone РїРѕС‚СЂРµР±Р»СЏСЋС‚ [0]=diameter Рё [2]=height
+    # ([1] РёРіРЅРѕСЂРёСЂСѓРµС‚СЃСЏ), sphere вЂ” С‚РѕР»СЊРєРѕ [0]. РРіРЅРѕСЂРёСЂСѓРµРјС‹Р№ РёРЅРґРµРєСЃ РЅРµ СЂРµР¶РµРј.
     assert_equal [10.0, 0.5, 10.0],
       GEO.validate_min_dimensions!([10.0, 0.5, 10.0], "cylinder")
     assert_equal [10.0, 0.5, 0.5],
       GEO.validate_min_dimensions!([10.0, 0.5, 0.5], "sphere")
+    # Ignored axes may be zero (or negative), e.g. cylinder/cone [280, 0, 1800].
+    assert_equal [280.0, 0.0, 1800.0],
+      GEO.validate_min_dimensions!([280.0, 0.0, 1800.0], "cylinder")
+    assert_equal [600.0, 0.0, 900.0],
+      GEO.validate_min_dimensions!([600.0, 0.0, 900.0], "cone")
+    assert_equal [400.0, 0.0, 0.0],
+      GEO.validate_min_dimensions!([400.0, 0.0, 0.0], "sphere")
     err = assert_raises(MCPforSketchUp::Core::StructuredError) do
       GEO.validate_min_dimensions!([10.0, 100.0, 0.5], "cone")
     end
@@ -460,6 +467,11 @@ class TestCreateComponentName < Minitest::Test
 
   def test_create_component_commits_on_success
     model, _result = create_sphere
+    assert_equal [[:start, "Create Component (Sphere)"], :commit], model.log
+  end
+
+  def test_create_component_accepts_zero_ignored_dimensions
+    model, _result = create_sphere("dimensions" => [100.0, 0.0, 0.0])
     assert_equal [[:start, "Create Component (Sphere)"], :commit], model.log
   end
 

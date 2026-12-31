@@ -554,3 +554,47 @@ async def test_error_result_reaches_the_client_unchanged(dispatch_conn):
     dispatch_conn.send_command.side_effect = err
     result = await mcp.call_tool("set_material", {"id": 7, "material": "red"})
     assert _error_text(result) == format_error(err)
+
+
+async def test_create_component_cylinder_accepts_zero_dimension_1(dispatch_conn):
+    await mcp.call_tool("create_component", {
+        "type": "cylinder", "dimensions": [280.0, 0.0, 1800.0]})
+    dispatch_conn.send_command.assert_called_once_with(
+        "create_component",
+        {"type": "cylinder", "position": [0, 0, 0], "dimensions": [280.0, 0.0, 1800.0]})
+
+
+async def test_create_component_cone_accepts_zero_dimension_1(dispatch_conn):
+    await mcp.call_tool("create_component", {
+        "type": "cone", "dimensions": [600.0, 0.0, 900.0]})
+    dispatch_conn.send_command.assert_called_once_with(
+        "create_component",
+        {"type": "cone", "position": [0, 0, 0], "dimensions": [600.0, 0.0, 900.0]})
+
+
+async def test_create_component_sphere_accepts_zero_ignored_dimensions(dispatch_conn):
+    await mcp.call_tool("create_component", {
+        "type": "sphere", "dimensions": [400.0, 0.0, 0.0]})
+    dispatch_conn.send_command.assert_called_once_with(
+        "create_component",
+        {"type": "sphere", "position": [0, 0, 0], "dimensions": [400.0, 0.0, 0.0]})
+
+
+async def test_create_component_rejects_small_consumed_dimensions(dispatch_conn):
+    with pytest.raises(Exception) as exc_info:
+        await mcp.call_tool("create_component", {
+            "type": "cylinder", "dimensions": [0.5, 0.0, 100.0]})
+    assert "dimensions[0]" in str(exc_info.value)
+    dispatch_conn.send_command.assert_not_called()
+
+    with pytest.raises(Exception) as exc_info:
+        await mcp.call_tool("create_component", {
+            "type": "cone", "dimensions": [100.0, 0.0, 0.5]})
+    assert "dimensions[2]" in str(exc_info.value)
+    dispatch_conn.send_command.assert_not_called()
+
+    with pytest.raises(Exception) as exc_info:
+        await mcp.call_tool("create_component", {
+            "type": "sphere", "dimensions": [0.5, 0.0, 0.0]})
+    assert "dimensions[0]" in str(exc_info.value)
+    dispatch_conn.send_command.assert_not_called()

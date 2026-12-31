@@ -8,6 +8,7 @@ directly.
 import base64
 import json
 import logging
+import math
 from typing import Annotated, Literal, Optional
 
 from mcp.server.fastmcp import Context, Image
@@ -147,6 +148,32 @@ async def _call(ctx: Context, tool_name: str, /, **kwargs) -> str | CallToolResu
     return _extract_text(result)
 
 
+_COMPONENT_DIM_FLOORS = {"cube": 0.1, "cylinder": 1.0, "cone": 1.0, "sphere": 1.0}
+_COMPONENT_CONSUMED_DIMS = {
+    "cube": (0, 1, 2),
+    "cylinder": (0, 2),
+    "cone": (0, 2),
+    "sphere": (0,),
+}
+
+
+def _validate_component_dimensions(kind: str, dimensions: list[float]) -> None:
+    """Validate only the axes the given primitive consumes (mirrors Ruby).
+
+    cylinder/cone ignore [1]; sphere ignores [1] and [2] — they may be zero
+    or any other number. Consumed axes use the per-type floor: 0.1 mm for a
+    cube, 1.0 mm for curved primitives (see validate_min_dimensions! in Ruby).
+    """
+    floor = _COMPONENT_DIM_FLOORS[kind]
+    for index in _COMPONENT_CONSUMED_DIMS[kind]:
+        value = dimensions[index]
+        if not math.isfinite(value) or value < floor:
+            raise ValueError(
+                f"dimensions[{index}] must be >= {floor} mm for type {kind}, "
+                f"got {value} — sub-millimeter geometry collapses into SketchUp's merge tolerance"
+            )
+
+
 @_tool
 async def create_component(
     ctx: Context,
@@ -160,10 +187,12 @@ async def create_component(
               description="Bounding-box MIN corner [x, y, z] in mm (not the center)"),
     ] = [0, 0, 0],
     dimensions: Annotated[
-        list[Annotated[float, Field(ge=0.1)]],
+        list[float],
         Field(min_length=3, max_length=3,
-              description="Sizes [x, y, z] in mm; cylinder/cone use "
-                          "[0]=diameter, [2]=height; sphere uses [0]=diameter"),
+              description="Sizes [x, y, z] in mm; cube uses all three (>=0.1 each); "
+                          "cylinder/cone use [0]=diameter, [2]=height (>=1.0 each; "
+                          "[1] is ignored and may be 0); sphere uses [0]=diameter "
+                          "(>=1.0; [1]/[2] ignored and may be 0)"),
     ] = [100, 100, 100],
     name: Annotated[
         Optional[Annotated[str, Field(min_length=1)]],
@@ -191,6 +220,7 @@ async def create_component(
     Returns: JSON {id, name, type, bbox_mm{min,max}|null}. Read bbox_mm to
     verify the result before the next step.
     """
+    _validate_component_dimensions(type, dimensions)
     args: dict = {"type": type, "position": position, "dimensions": dimensions}
     if name is not None:
         args["name"] = name
