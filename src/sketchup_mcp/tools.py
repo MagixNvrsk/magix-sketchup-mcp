@@ -2352,13 +2352,21 @@ async def set_attribute(
     ctx: Context,
     dictionary: Annotated[str, Field(min_length=1, description="Attribute dictionary name")],
     key: Annotated[str, Field(min_length=1, description="Attribute key")],
-    value: Annotated[Any, Field(description="JSON-serializable attribute value")],
+    value: Annotated[
+        Any,
+        Field(description="Attribute value: string, number, boolean, time or array; "
+                          "objects must be stored as a JSON string"),
+    ],
     entity_id: Annotated[
         Optional[EntityId],
         Field(description="Entity ID; omit to write to the model"),
     ] = None,
 ) -> str | CallToolResult:
-    """Set an attribute on an entity or the model (one undo step)."""
+    """Set an attribute on an entity or the model (one undo step).
+
+    SketchUp attribute dictionaries do not support Hash values; such values
+    are refused with -32602 instead of being silently ignored.
+    """
     args: dict = {"dictionary": dictionary, "key": key, "value": value}
     if entity_id is not None:
         args["entity_id"] = str(entity_id)

@@ -27,14 +27,15 @@ module MCPforSketchUp
         opts = {}
         options.each { |k, v| opts[k.to_sym] = v }
         model = E.active_model!
-        O.run(model, "Import Scene") do
-          ok = model.import(path, opts)
-          unless ok
-            raise Core::StructuredError.new(-32603,
-              "import_scene failed (file not imported; check format/options)")
-          end
-          { "ok" => true, "path" => path, "format" => format }
+        # Model#import manages its own undo operation. Wrapping it in
+        # Operation.run would make the outer commit_operation fail with
+        # "Undo operation already open" (BUG-M7-4).
+        ok = model.import(path, opts)
+        unless ok
+          raise Core::StructuredError.new(-32603,
+            "import_scene failed (file not imported; check format/options)")
         end
+        { "ok" => true, "path" => path, "format" => format }
       end
 
       def self.save_model(_params)

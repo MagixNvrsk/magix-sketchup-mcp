@@ -474,6 +474,23 @@ class TestZ_M6 < Minitest::Test
     assert_equal(-32602, err.code)
   end
 
+  def test_set_attribute_rejects_object_value
+    err = assert_raises(StructuredError) do
+      H.set_attribute("dictionary" => "d", "key" => "k", "value" => { "a" => 1 })
+    end
+    assert_equal(-32602, err.code)
+    assert_includes err.message, "not supported by SketchUp attribute dictionaries"
+    assert_empty @model.log
+  end
+
+  def test_set_attribute_accepts_array_value
+    res = H.set_attribute("dictionary" => "d", "key" => "k", "value" => [1, "a", true])
+    assert_equal true, res["ok"]
+    got = H.get_attribute("dictionary" => "d", "key" => "k")
+    assert_equal true, got["found"]
+    assert_equal [1, "a", true], got["value"]
+  end
+
   # ---------- annotations ----------
 
   def test_annotations

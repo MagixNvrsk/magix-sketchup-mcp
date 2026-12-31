@@ -31,8 +31,13 @@ module MCPforSketchUp
             @depth -= 1
           end
         end
+        begin
+          model.start_operation(label, true)
+        rescue Exception # rubocop:disable Lint/RescueException
+          @depth = 0
+          raise
+        end
         @depth = 1
-        model.start_operation(label, true)
         completed = false
         raised = false
         begin

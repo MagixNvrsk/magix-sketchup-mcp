@@ -174,21 +174,21 @@ class TestZ_M5 < Minitest::Test
 
   # ---------- import_scene ----------
 
-  def test_import_scene_commits_and_symbolizes_options
+  def test_import_scene_symbolizes_options_without_outer_operation
     path = tmp_file("asset.obj", "v 0 0 0\n")
     res = H.import_scene("path" => path, "options" => { "triangulated_faces" => true })
     assert_equal true, res["ok"]
     assert_equal "obj", res["format"]
     assert_equal [[path, { triangulated_faces: true }]], @model.imports
-    assert_equal [[:start, "Import Scene"], :commit], @model.log
+    assert_empty @model.log
   end
 
-  def test_import_scene_aborts_on_failure
+  def test_import_scene_reports_failure
     path = tmp_file("asset.dae", "x")
     @model.import_ok = false
     err = assert_raises(StructuredError) { H.import_scene("path" => path) }
     assert_equal(-32603, err.code)
-    assert_equal [[:start, "Import Scene"], :abort], @model.log
+    assert_empty @model.log
   end
 
   def test_import_scene_validates_before_operation

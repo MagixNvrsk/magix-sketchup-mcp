@@ -395,17 +395,33 @@ module MCPforSketchUp
         { "dictionaries" => dictionaries }
       end
 
+      def self.validate_attr_value!(value)
+        case value
+        when String, Integer, Float, TrueClass, FalseClass, Time
+          value
+        when Array
+          value.each { |item| validate_attr_value!(item) }
+          value
+        else
+          raise Core::StructuredError.new(-32602,
+            "attribute value must be a string, number, boolean, time or array; " \
+            "#{value.class} is not supported by SketchUp attribute dictionaries " \
+            "(store JSON objects as a string)")
+        end
+      end
+
       def self.set_attribute(params)
         dictionary = V.require_string(params, "dictionary")
         key = V.require_string(params, "key")
         unless params.key?("value")
           raise Core::StructuredError.new(-32602, "missing required field: value")
         end
+        value = validate_attr_value!(params["value"])
         model = E.active_model!
         O.run(model, "Set Attribute (#{dictionary}.#{key})") do
           target = resolve_attr_target(model, params)
           dict = target.attribute_dictionary(dictionary, true)
-          dict[key] = params["value"]
+          dict[key] = value
           { "ok" => true, "dictionary" => dictionary, "key" => key }
         end
       end
