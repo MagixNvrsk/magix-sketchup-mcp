@@ -46,6 +46,22 @@ Then ask Claude things like:
 - *"Export the scene as STL for 3D printing"*
 - *"Build a small arts-and-crafts cabinet using `eval_ruby` with dovetails"*
 
+### Building and installing the SketchUp extension from a checkout
+
+If you edit `mcp_for_sketchup/`, rebuild and install the extension into the newest
+SketchUp `Plugins` directory:
+
+```bash
+rake plugin:build     # -> mcp_for_sketchup/mcp_for_sketchup_v<version>.rbz
+rake plugin:install   # builds, replaces the installed extension, then restart SketchUp
+```
+
+The release version lives in the repo-root `VERSION` file; `rake plugin:install`
+replaces `mcp_for_sketchup/` and `mcp_for_sketchup.rb` in SketchUp's Plugins
+directory. Set `SKETCHUP_PLUGINS_DIR` to install somewhere else.
+`uv run python scripts/dev_call.py --doctor` prints client/plugin versions,
+the installed plugin path and the update command.
+
 ## Tools
 
 | Category | Tools |

@@ -20,10 +20,16 @@ class TestVersionPair < Minitest::Test
   end
 
   def test_package_rb_version_matches_server_version
+    version_file = File.join(ROOT, "VERSION")
+    assert File.file?(version_file), "repo-root VERSION file missing: #{version_file}"
+    version = File.read(version_file, encoding: "UTF-8").strip
+    assert_equal server_version, version,
+      "VERSION (#{version}) != Compat::SERVER_VERSION (#{server_version})"
+
     src = File.read(File.join(ROOT, "mcp_for_sketchup", "package.rb"), encoding: "UTF-8")
-    m = src.match(/^VERSION = '([^']+)'/)
-    refute_nil m, "package.rb: строка VERSION = '...' не найдена"
-    assert_equal server_version, m[1],
-      "package.rb VERSION (#{m[1]}) != Compat::SERVER_VERSION (#{server_version})"
+    assert_includes src, "VERSION_FILE",
+      "package.rb must read the repo-root VERSION file instead of hard-coding a copy"
+    assert_nil src[/^VERSION\s*=\s*['"]/, 0],
+      "package.rb must not keep its own VERSION literal"
   end
 end

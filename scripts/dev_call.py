@@ -32,10 +32,52 @@ async def _call(tool: str, arguments: dict) -> dict:
         await close_connection()
 
 
+def _doctor() -> int:
+    """Print client/plugin versions, installed plugin path and update command."""
+    from sketchup_mcp import __version__ as client_version
+    from sketchup_mcp import compat
+
+    print(f"client: sketchup-mcp2 v{client_version} (needs plugin v{compat.MIN_RUBY} or newer)")
+    plugins = compat.installed_plugin_dir()
+    if plugins is None:
+        print("installed plugin: not found (set SKETCHUP_PLUGINS_DIR to point at Plugins)")
+    else:
+        version = compat.installed_plugin_version(plugins)
+        print(f"installed plugin: {plugins / 'mcp_for_sketchup'} "
+              f"(version {version or 'unknown'})")
+    status = 0
+    try:
+        result = asyncio.run(_call("get_version", {}))
+        content = result.get("content") if isinstance(result, dict) else None
+        if isinstance(content, list) and content and isinstance(content[0], dict) \
+                and "text" in content[0]:
+            text = content[0]["text"]
+        else:
+            text = json.dumps(result, ensure_ascii=False)
+        try:
+            payload = json.loads(text)
+            if isinstance(payload, dict) and "ruby_version" in payload:
+                print(f"live plugin: v{payload.get('ruby_version')} "
+                      f"(needs client v{payload.get('min_compatible_python')} or newer)")
+            else:
+                print(f"live plugin: {text}")
+        except (TypeError, json.JSONDecodeError):
+            print(f"live plugin: {text}")
+    except (ConnectionError, OSError) as exc:
+        print(f"live plugin: unreachable ({exc})")
+        status = 1
+    except SketchUpError as exc:
+        print(f"live plugin: {exc}")
+        status = 1
+    print("update installed plugin: rake plugin:build plugin:install (then restart SketchUp)")
+    return status
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Directly call one sketchup-mcp2 MCP tool, without an MCP client.")
-    parser.add_argument("tool", help="Wire tool name, e.g. get_model_info or list_components")
+    parser.add_argument("tool", nargs="?",
+                        help="Wire tool name, e.g. get_model_info or list_components")
     parser.add_argument("--args", default="{}",
                         help="JSON object with the tool arguments (default: {})")
     parser.add_argument("--args-file",
@@ -43,7 +85,13 @@ def main() -> int:
                              "that mangle quoted JSON)")
     parser.add_argument("--raw", action="store_true",
                         help="Print the whole MCP result envelope instead of its text")
+    parser.add_argument("--doctor", action="store_true",
+                        help="Print client/plugin versions, installed plugin path and update command")
     ns = parser.parse_args()
+    if ns.doctor:
+        return _doctor()
+    if not ns.tool:
+        parser.error("tool is required unless --doctor is used")
 
     try:
         if ns.args_file:

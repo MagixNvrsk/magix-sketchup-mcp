@@ -3,7 +3,23 @@ require 'zip'
 require 'fileutils'
 
 EXTENSION_NAME = 'mcp_for_sketchup'
-VERSION = '0.7.0'
+# Do not use __dir__ here: when package.rb is started by a relative path on
+# Windows under a non-ASCII directory, Ruby's __FILE__ can carry a mangled
+# codepage path, while Dir.pwd is the correct Unicode working directory.
+# Documented invocation is `cd mcp_for_sketchup && ruby package.rb`.
+VERSION_FILE = [
+  ENV['MCP_FOR_SKETCHUP_VERSION_FILE'],
+  File.expand_path('../VERSION', Dir.pwd),
+  File.expand_path('VERSION', Dir.pwd)
+].compact.find { |path| File.file?(path) }
+unless VERSION_FILE
+  abort "missing VERSION file (run from mcp_for_sketchup or the repo root; " \
+        "looked at ../VERSION and VERSION under #{Dir.pwd})"
+end
+VERSION = File.read(VERSION_FILE, encoding: 'UTF-8').strip
+unless VERSION.match?(/\A\d+\.\d+\.\d+\z/)
+  abort "VERSION must be X.Y.Z, got #{VERSION.inspect} in #{VERSION_FILE}"
+end
 
 # There is exactly one build, so there are no options to parse — but silence is
 # the wrong answer to an argument. `package.rb --variant=warehouse` used to

@@ -7,7 +7,10 @@ older one. docs/release.md §1 says when the floors move.
 """
 from __future__ import annotations
 
+import os
 import re
+import sys
+from pathlib import Path
 
 from sketchup_mcp import __version__ as CLIENT_VERSION
 from sketchup_mcp.errors import IncompatibleVersionError
@@ -68,6 +71,56 @@ def check_ruby_version(server_version: str | None) -> None:
         raise IncompatibleVersionError(_msg_ruby_too_old(server_version))
 
 
+def installed_plugin_dir() -> Path | None:
+    """Return the newest SketchUp Plugins directory on this machine, if any.
+
+    ``SKETCHUP_PLUGINS_DIR`` overrides discovery (and is used by tests/CI and
+    ``scripts/dev_call.py --doctor``). The installed plugin is the
+    ``mcp_for_sketchup`` folder plus the ``mcp_for_sketchup.rb`` loader inside
+    this directory.
+    """
+    override = os.environ.get("SKETCHUP_PLUGINS_DIR")
+    if override and override.strip():
+        return Path(override).expanduser()
+    if os.name == "nt":
+        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "SketchUp"
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support" / "SketchUp"
+    else:
+        base = Path.home() / ".config" / "SketchUp"
+    if not base.is_dir():
+        return None
+    dirs = sorted(base.glob("SketchUp */SketchUp/Plugins"),
+                  key=lambda p: p.parent.parent.name, reverse=True)
+    for candidate in dirs:
+        if candidate.is_dir():
+            return candidate
+    return None
+
+
+def installed_plugin_version(plugins_dir: Path | None = None) -> str | None:
+    """Read ``ext.version`` from the installed loader ``mcp_for_sketchup.rb``."""
+    directory = plugins_dir or installed_plugin_dir()
+    if directory is None:
+        return None
+    try:
+        text = (directory / "mcp_for_sketchup.rb").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    match = re.search(r"ext\.version\s*=\s*['\"]([^'\"]+)['\"]", text)
+    return match.group(1) if match else None
+
+
+def _plugin_location_hint() -> str:
+    directory = installed_plugin_dir()
+    if directory is None:
+        return ""
+    version = installed_plugin_version(directory)
+    suffix = f" v{version}" if version else ""
+    return (f" Installed plugin directory: {directory} (mcp_for_sketchup{suffix}); "
+            "update it from the repository with `rake plugin:install`.")
+
+
 def _msg_ruby_too_old(rv: str) -> str:
     # Names the floor and points at the latest plugin: with no upper bound,
     # any plugin at or above MIN_RUBY works, and the newest one is the safe
@@ -75,7 +128,8 @@ def _msg_ruby_too_old(rv: str) -> str:
     return (
         f"SketchUp plugin v{rv} is too old for sketchup-mcp2 v{CLIENT_VERSION} "
         f"(needs plugin v{MIN_RUBY} or newer). "
-        "Install the latest mcp_for_sketchup .rbz from the GitHub releases page. "
+        "Install the latest mcp_for_sketchup .rbz from the GitHub releases page."
+        f"{_plugin_location_hint()} "
         "Call `get_version` to inspect handshake state."
     )
 
@@ -95,6 +149,7 @@ def _msg_ruby_unauthenticated(rv: str) -> str:
 def _msg_ruby_missing() -> str:
     return (
         "SketchUp plugin pre-dates version-compat checking. "
-        "Install the latest mcp_for_sketchup .rbz from the GitHub releases page. "
+        "Install the latest mcp_for_sketchup .rbz from the GitHub releases page."
+        f"{_plugin_location_hint()} "
         "Call `get_version` to inspect handshake state."
     )
