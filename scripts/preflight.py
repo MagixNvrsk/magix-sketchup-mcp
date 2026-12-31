@@ -55,6 +55,22 @@ def check_versions() -> tuple[bool, str]:
     return True, f"VERSION={version} matches pyproject / __init__ / loader"
 
 
+def check_knowledge() -> tuple[bool, str]:
+    """Синхронизация docs/knowledge-base.md и генерируемого MCP-промпта."""
+    script = SCRIPTS / "knowledge_sync.py"
+    if not script.exists():
+        return False, "scripts/knowledge_sync.py not found"
+    proc = subprocess.run([sys.executable, str(script), "--check"], cwd=ROOT,
+                          capture_output=True, text=True, encoding="utf-8")
+    detail = (proc.stdout or proc.stderr or "").strip()
+    if proc.returncode != 0:
+        return False, detail[-400:] or f"exited {proc.returncode}"
+    prefix = "[OK] knowledge: "
+    if detail.startswith(prefix):
+        detail = detail[len(prefix):]
+    return True, detail or "knowledge base synced"
+
+
 def check_compile() -> tuple[bool, str]:
     errors = []
     files = sorted(SCRIPTS.glob("*.py"))
@@ -159,7 +175,8 @@ def main() -> int:
     parser.add_argument("--full", action="store_true", help="same as --tests --live")
     args = parser.parse_args()
 
-    checks = [("versions", check_versions), ("compile", check_compile), ("dry-run", check_dry_run)]
+    checks = [("versions", check_versions), ("knowledge", check_knowledge),
+              ("compile", check_compile), ("dry-run", check_dry_run)]
     if args.tests or args.full:
         checks.append(("pytest", check_tests))
     if args.live or args.full:

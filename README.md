@@ -83,7 +83,7 @@ the installed plugin path and the update command.
 - Several MCP clients can be connected at once; their calls run one at a time on SketchUp's UI thread.
 - The MCP prompt `sketchup_modeling_strategy`, in your client's slash menu, teaches the model the project's conventions and known traps.
 
-For Ruby recipes that drive the SketchUp API directly — framed walls, roofs, joist arrays, `follow_me` extrusions — see the [cookbook](https://github.com/zinin/sketchup-mcp2/blob/master/docs/sketchup-ruby-cookbook.md).
+For Ruby recipes that drive the SketchUp API directly — framed walls, roofs, joist arrays, `follow_me` extrusions — see the [SketchUp Ruby Cookbook](docs/knowledge-base.md#sketchup-ruby-cookbook-eval_ruby).
 
 ## Configuration
 
@@ -130,7 +130,7 @@ To report a vulnerability, see [SECURITY.md](https://github.com/zinin/sketchup-m
 
 ## Troubleshooting
 
-[docs/troubleshooting.md](https://github.com/zinin/sketchup-mcp2/blob/master/docs/troubleshooting.md) covers the common problems: SketchUp not reachable, a missing or rejected token, `IncompatibleVersionError`, tool-call timeouts, a frozen UI on big requests, and a client that times out at startup.
+[Troubleshooting](docs/knowledge-base.md#troubleshooting) covers the common problems: SketchUp not reachable, a missing or rejected token, `IncompatibleVersionError`, tool-call timeouts, a frozen UI on big requests, and a client that times out at startup.
 
 ## Contributing
 
