@@ -281,17 +281,23 @@ async def build_phase(b: Bench, conn, phase_name: str, parts: list[dict],
 
 
 async def paint_materials(b: Bench, conn, created: list[dict],
-                          materials: list[tuple[str, str]]) -> dict:
+                          materials: list[tuple]) -> dict:
     b.phase = "materials"
     started = time.perf_counter()
     create_t = 0.0
-    for name, color in materials:
-        _, dt = await b.call(conn, "create_material", {"name": name, "color": color})
+    for item in materials:
+        name, color = item[0], item[1]
+        args = {"name": name, "color": color}
+        if len(item) > 2 and item[2] is not None:
+            args["alpha"] = float(item[2])
+        _, dt = await b.call(conn, "create_material", args)
         create_t += dt
+    # Textured groups get their textured material in paint_textures; skip base colour paint there.
+    targets = [c for c in created if not c.get("tex")]
     paint_t = 0.0
     painted = 0
-    for i in range(0, len(created), PAINT_CHUNK):
-        chunk = created[i:i + PAINT_CHUNK]
+    for i in range(0, len(targets), PAINT_CHUNK):
+        chunk = targets[i:i + PAINT_CHUNK]
         calls = [{"tool": "set_material", "arguments": {"id": str(c["id"]), "material": c["mat"]}}
                  for c in chunk]
         res, dt = await b.call(conn, "batch", {"calls": calls})
@@ -305,26 +311,35 @@ async def paint_materials(b: Bench, conn, created: list[dict],
 
 
 async def paint_textures(b: Bench, conn, created: list[dict]) -> dict:
-    """Apply texture materials to selected groups via set_texture (timed)."""
+    """Create each texture material once, then reuse it via batched set_material."""
     b.phase = "textures"
     started = time.perf_counter()
-    textured = 0
-    mats: list[str] = []
+    groups: dict[str, list[tuple[dict, dict]]] = {}
     for item in created:
         tex = item.get("tex")
-        if not tex:
-            continue
-        args = {
-            "id": str(item["id"]),
-            "texture": tex["file"],
-            "material": tex["material"],
-            "width_mm": tex["width_mm"],
-            "height_mm": tex["height_mm"],
-        }
-        await b.call(conn, "set_texture", args)
+        if tex:
+            groups.setdefault(tex["material"], []).append((item, tex))
+    textured = 0
+    mats = list(groups.keys())
+    for mat, items in groups.items():
+        first_item, first_tex = items[0]
+        await b.call(conn, "set_texture", {
+            "id": str(first_item["id"]),
+            "texture": first_tex["file"],
+            "material": mat,
+            "width_mm": first_tex["width_mm"],
+            "height_mm": first_tex["height_mm"],
+        })
         textured += 1
-        if tex["material"] not in mats:
-            mats.append(tex["material"])
+        rest = [it for it, _ in items[1:]]
+        for i in range(0, len(rest), PAINT_CHUNK):
+            chunk = rest[i:i + PAINT_CHUNK]
+            calls = [{"tool": "set_material", "arguments": {"id": str(c["id"]), "material": mat}}
+                     for c in chunk]
+            res, _ = await b.call(conn, "batch", {"calls": calls})
+            if not isinstance(res, dict) or res.get("ok") is not True:
+                raise RuntimeError(f"texture paint batch failed: {res!r}")
+            textured += len(chunk)
     elapsed = time.perf_counter() - started
     return {"seconds": round(elapsed, 3), "textured": textured, "materials": mats}
 
@@ -352,9 +367,45 @@ async def smooth_curved(b: Bench, conn, created: list[dict], chunk: int = 80) ->
     return {"seconds": round(elapsed, 3), "smoothed": len(ids), "edges": edges_total}
 
 
+async def assign_layers_by_prefix(b: Bench, conn, layer_names: list[str]) -> dict:
+    """Create layers via MCP and assign groups by '<LayerName>__...' name prefix."""
+    b.phase = "layers"
+    started = time.perf_counter()
+    create_t = 0.0
+    for name in layer_names:
+        _, dt = await b.call(conn, "create_layer", {"name": name})
+        create_t += dt
+    code = r'''
+require 'json'
+m = Sketchup.active_model
+assigned = 0
+missing_layers = []
+groups = m.entities.grep(Sketchup::Group)
+groups.each do |g|
+  prefix = g.name.to_s.split("__", 2)[0]
+  layer = prefix.empty? ? nil : m.layers[prefix]
+  if layer
+    g.layer = layer
+    assigned += 1
+  else
+    missing_layers << g.name unless g.name.to_s.empty?
+  end
+end
+{assigned: assigned, total_groups: groups.length, missing: missing_layers.first(10),
+ layers: m.layers.map { |l| l.name }}.to_json
+'''
+    res, _ = await b.call(conn, "eval_ruby", {"code": code})
+    info = json_from_ruby(res)
+    elapsed = time.perf_counter() - started
+    info["seconds"] = round(elapsed, 3)
+    info["create_seconds"] = round(create_t, 3)
+    return info
+
+
 async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]]],
-                            materials: list[tuple[str, str]], out_dir: Path,
+                            materials: list[tuple], out_dir: Path,
                             prefix: str, smoke: bool = False,
+                            layers: list[str] | None = None,
                             camera_vec=(0.8, -1.7, 0.45), camera_distance_factor: float = 1.95,
                             camera_fov: float = 35.0, width: int = 1400,
                             height: int = 1000) -> dict:
@@ -378,6 +429,7 @@ async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]
     geom_elapsed = time.perf_counter() - geom_start
 
     info1, _ = await b.call(conn, "get_model_info", {})
+    layer_stats = await assign_layers_by_prefix(b, conn, layers) if layers else None
     smooth_stats = await smooth_curved(b, conn, created)
     material_stats = await paint_materials(b, conn, created, materials)
     texture_stats = await paint_textures(b, conn, created)
@@ -401,6 +453,7 @@ async def build_scene_level(conn, level: str, phases: list[tuple[str, list[dict]
         "inner_calls": stats["inner_calls"],
         "phase_seconds": {k: round(v, 3) for k, v in stats["phase_seconds"].items()},
         "phase_parts": stats["phase_parts"],
+        "layers": layer_stats,
         "smoothing": smooth_stats,
         "materials": material_stats,
         "textures": texture_stats,
