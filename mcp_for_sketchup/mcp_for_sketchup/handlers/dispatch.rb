@@ -107,6 +107,7 @@ module MCPforSketchUp
         get_face_texture get_rendering_options list_styles
         get_viewport_screenshot get_version
         measure_distance measure_area measure_angle
+        get_camera list_scenes list_section_planes
       ].freeze
 
       # M-29 (spec §7.4): the arguments each wire name's handler reads. Any
@@ -173,6 +174,17 @@ module MCPforSketchUp
         "set_rendering_options"   => %w[options],
         "list_styles"             => %w[],
         "set_style"               => %w[name index],
+        "get_camera"              => %w[],
+        "set_camera"              => %w[eye target up perspective fov height_mm],
+        "zoom_to"                 => %w[ids],
+        "list_scenes"             => %w[],
+        "create_scene"            => %w[name description select],
+        "update_scene"            => %w[index name new_name description recapture],
+        "select_scene"            => %w[index name],
+        "create_section_plane"    => %w[origin normal name activate],
+        "set_section_plane"       => %w[id origin normal name active],
+        "list_section_planes"     => %w[],
+        "shadow_info"             => %w[options],
       }.freeze
 
       # Names the first unknown argument in the order the client sent them. A
@@ -246,6 +258,17 @@ module MCPforSketchUp
         when "set_rendering_options"   then Handlers::View.set_rendering_options(params)
         when "list_styles"             then Handlers::View.list_styles(params)
         when "set_style"               then Handlers::View.set_style(params)
+        when "get_camera"              then Handlers::Scene.get_camera(params)
+        when "set_camera"              then Handlers::Scene.set_camera(params)
+        when "zoom_to"                 then Handlers::Scene.zoom_to(params)
+        when "list_scenes"             then Handlers::Scene.list_scenes(params)
+        when "create_scene"            then Handlers::Scene.create_scene(params)
+        when "update_scene"            then Handlers::Scene.update_scene(params)
+        when "select_scene"            then Handlers::Scene.select_scene(params)
+        when "create_section_plane"    then Handlers::Scene.create_section_plane(params)
+        when "set_section_plane"       then Handlers::Scene.set_section_plane(params)
+        when "list_section_planes"     then Handlers::Scene.list_section_planes(params)
+        when "shadow_info"             then Handlers::Scene.shadow_info(params)
         else
           raise Core::StructuredError.new(-32601, "unknown tool: #{tool}")
         end

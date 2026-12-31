@@ -75,6 +75,17 @@ EXPECTED = {
     "set_rendering_options": (False, False, True, False),
     "list_styles": (True, False, True, False),
     "set_style": (False, False, True, False),
+    "get_camera": (True, False, True, False),
+    "set_camera": (False, False, True, False),
+    "zoom_to": (False, False, True, False),
+    "list_scenes": (True, False, True, False),
+    "create_scene": (False, False, False, False),
+    "update_scene": (False, False, True, False),
+    "select_scene": (False, False, True, False),
+    "create_section_plane": (False, False, False, False),
+    "set_section_plane": (False, False, True, False),
+    "list_section_planes": (True, False, True, False),
+    "shadow_info": (False, False, True, False),
 }
 
 
@@ -98,7 +109,8 @@ def test_retry_safe_tools_are_the_read_only_ones():
         "list_layers", "list_entities", "list_materials", "get_selection",
         "get_face_texture", "get_rendering_options", "list_styles",
         "get_viewport_screenshot", "get_version",
-        "measure_distance", "measure_area", "measure_angle"}
+        "measure_distance", "measure_area", "measure_angle",
+        "get_camera", "list_scenes", "list_section_planes"}
 
 
 def test_wire_names_cover_the_renamed_tools_only():

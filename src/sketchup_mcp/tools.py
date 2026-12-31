@@ -1917,3 +1917,245 @@ async def measure_angle(
     if edge_id2 is not None:
         args["edge_id2"] = str(edge_id2)
     return await _call(ctx, "measure_angle", **args)
+
+
+# ---------------------------------------------------------------------------
+# M4: camera, scenes, section planes and shadow info
+# ---------------------------------------------------------------------------
+
+@_tool
+async def get_camera(ctx: Context) -> str | CallToolResult:
+    """Read the active view camera (read-only).
+
+    Returns: JSON {camera: {eye[3], target[3], up[3], perspective, fov|null,
+    height_mm|null}}. Eye and target are world millimetres; fov is degrees;
+    height_mm is the visible vertical extent for an orthographic camera.
+    """
+    return await _call(ctx, "get_camera")
+
+
+@_tool
+async def set_camera(
+    ctx: Context,
+    eye: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Camera eye position [x, y, z] in world mm"),
+    ] = None,
+    target: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Camera look-at target [x, y, z] in world mm"),
+    ] = None,
+    up: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Camera up direction vector [x, y, z], not parallel to eye-target"),
+    ] = None,
+    perspective: Annotated[
+        Optional[bool],
+        Field(description="true for perspective camera, false for orthographic"),
+    ] = None,
+    fov: Annotated[
+        Optional[float],
+        Field(gt=0, lt=180, description="Field of view in degrees for a perspective camera"),
+    ] = None,
+    height_mm: Annotated[
+        Optional[float],
+        Field(gt=0, description="Visible vertical extent in mm for an orthographic camera"),
+    ] = None,
+) -> str | CallToolResult:
+    """Change the active view camera (no undo step; UI state).
+
+    Only the given fields change; the rest are kept from the current camera.
+    At least one field is required. Returns: JSON {ok: true, camera{...}}.
+    """
+    args: dict = {}
+    for key, value in (("eye", eye), ("target", target), ("up", up),
+                       ("perspective", perspective), ("fov", fov),
+                       ("height_mm", height_mm)):
+        if value is not None:
+            args[key] = value
+    return await _call(ctx, "set_camera", **args)
+
+
+@_tool
+async def zoom_to(
+    ctx: Context,
+    ids: Annotated[
+        Optional[list[EntityId]],
+        Field(description="Entity IDs to frame; when omitted, frames the selection or whole model"),
+    ] = None,
+) -> str | CallToolResult:
+    """Frame given entities, the current selection, or the whole model (no undo step).
+
+    Returns: JSON {ok: true, mode: "entities"|"selection"|"extents", count,
+    camera{...}}.
+    """
+    args: dict = {}
+    if ids is not None:
+        args["ids"] = [str(v) for v in ids]
+    return await _call(ctx, "zoom_to", **args)
+
+
+@_tool
+async def list_scenes(ctx: Context) -> str | CallToolResult:
+    """List model scenes/pages (read-only).
+
+    Returns: JSON {scenes: [{index, name, description, selected}],
+    selected: name|null}.
+    """
+    return await _call(ctx, "list_scenes")
+
+
+@_tool
+async def create_scene(
+    ctx: Context,
+    name: Annotated[str, Field(min_length=1, description="New scene name (must be unique)")],
+    description: Annotated[
+        Optional[str],
+        Field(min_length=1, description="Optional scene description"),
+    ] = None,
+    select: Annotated[
+        bool,
+        Field(description="Select the new scene after creating it"),
+    ] = True,
+) -> str | CallToolResult:
+    """Create a scene capturing the current view and style (one undo step).
+
+    Returns: JSON {ok: true, scene{index, name, description, selected}}.
+    """
+    args: dict = {"name": name, "select": select}
+    if description is not None:
+        args["description"] = description
+    return await _call(ctx, "create_scene", **args)
+
+
+@_tool
+async def update_scene(
+    ctx: Context,
+    index: Annotated[Optional[int], Field(description="Scene index from list_scenes")] = None,
+    name: Annotated[Optional[str], Field(min_length=1, description="Existing scene name")] = None,
+    new_name: Annotated[Optional[str], Field(min_length=1, description="New scene name")] = None,
+    description: Annotated[
+        Optional[str],
+        Field(min_length=1, description="New scene description"),
+    ] = None,
+    recapture: Annotated[
+        bool,
+        Field(description="Update the scene snapshot from the current view"),
+    ] = True,
+) -> str | CallToolResult:
+    """Rename, describe or recapture an existing scene (one undo step).
+
+    Identify the scene by index or current name (not both). Returns:
+    JSON {ok: true, scene{index, name, description, selected}}.
+    """
+    args: dict = {"recapture": recapture}
+    for key, value in (("index", index), ("name", name),
+                       ("new_name", new_name), ("description", description)):
+        if value is not None:
+            args[key] = value
+    return await _call(ctx, "update_scene", **args)
+
+
+@_tool
+async def select_scene(
+    ctx: Context,
+    index: Annotated[Optional[int], Field(description="Scene index from list_scenes")] = None,
+    name: Annotated[Optional[str], Field(min_length=1, description="Scene name")] = None,
+) -> str | CallToolResult:
+    """Make an existing scene the selected scene (no undo step; UI state).
+
+    Pass exactly one of index or name. Returns: JSON {ok: true, scene{...}}.
+    """
+    args: dict = {}
+    if index is not None:
+        args["index"] = index
+    if name is not None:
+        args["name"] = name
+    return await _call(ctx, "select_scene", **args)
+
+
+@_tool
+async def create_section_plane(
+    ctx: Context,
+    origin: Annotated[
+        Annotated[list[float], Field(min_length=3, max_length=3)],
+        Field(description="A point on the section plane [x, y, z] in world mm"),
+    ],
+    normal: Annotated[
+        Annotated[list[float], Field(min_length=3, max_length=3)],
+        Field(description="Section plane normal direction [x, y, z] (non-zero)"),
+    ],
+    name: Annotated[Optional[str], Field(min_length=1, description="Optional section plane name")] = None,
+    activate: Annotated[
+        bool,
+        Field(description="Make the new section plane active"),
+    ] = True,
+) -> str | CallToolResult:
+    """Create a section plane through origin with the given normal (one undo step).
+
+    Returns: JSON {ok: true, section_plane{id, name, active, origin[3],
+    normal[3]}}.
+    """
+    args: dict = {"origin": origin, "normal": normal, "activate": activate}
+    if name is not None:
+        args["name"] = name
+    return await _call(ctx, "create_section_plane", **args)
+
+
+@_tool
+async def set_section_plane(
+    ctx: Context,
+    id: EntityId,
+    origin: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="New point on the section plane [x, y, z] in world mm"),
+    ] = None,
+    normal: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="New section plane normal direction [x, y, z]"),
+    ] = None,
+    name: Annotated[Optional[str], Field(min_length=1, description="New section plane name")] = None,
+    active: Annotated[Optional[bool], Field(description="Activate or deactivate the section plane")] = None,
+) -> str | CallToolResult:
+    """Update a section plane's plane, name or active state (one undo step).
+
+    Returns: JSON {ok: true, section_plane{id, name, active, origin, normal}}.
+    """
+    args: dict = {"id": str(id)}
+    for key, value in (("origin", origin), ("normal", normal),
+                       ("name", name), ("active", active)):
+        if value is not None:
+            args[key] = value
+    return await _call(ctx, "set_section_plane", **args)
+
+
+@_tool
+async def list_section_planes(ctx: Context) -> str | CallToolResult:
+    """List section planes in the model (read-only).
+
+    Returns: JSON {section_planes: [{id, name, active, origin[3], normal[3]}],
+    active_id: id|null}.
+    """
+    return await _call(ctx, "list_section_planes")
+
+
+@_tool
+async def shadow_info(
+    ctx: Context,
+    options: Annotated[
+        Optional[dict],
+        Field(description="Optional shadow_info key -> value map to update; omit to read all"),
+    ] = None,
+) -> str | CallToolResult:
+    """Read or update SketchUp shadow info (no undo step; UI state).
+
+    Unknown keys are refused with -32602; a failure restores earlier keys set
+    by the same call. ShadowTime accepts an ISO 8601 string.
+
+    Returns: JSON {options: {key: value, ...}} (read) or {ok: true, options:
+    {key: applied_value, ...}} (write).
+    """
+    args: dict = {}
+    if options is not None:
+        args["options"] = options
+    return await _call(ctx, "shadow_info", **args)

@@ -97,6 +97,18 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "set_rendering_options": _hints(False, idempotent=True),
     "list_styles": _READ,
     "set_style": _hints(False, idempotent=True),
+    # M4: camera, scenes, section planes and shadow info.
+    "get_camera": _READ,
+    "set_camera": _hints(False, idempotent=True),
+    "zoom_to": _hints(False, idempotent=True),
+    "list_scenes": _READ,
+    "create_scene": _hints(False),
+    "update_scene": _hints(False, idempotent=True),
+    "select_scene": _hints(False, idempotent=True),
+    "create_section_plane": _hints(False),
+    "set_section_plane": _hints(False, idempotent=True),
+    "list_section_planes": _READ,
+    "shadow_info": _hints(False, idempotent=True),
 }
 
 # MCP tool name -> wire name, where they differ.

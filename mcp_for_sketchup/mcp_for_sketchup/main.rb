@@ -39,6 +39,7 @@ module MCPforSketchUp
     handlers/eval
     handlers/system
     handlers/view
+    handlers/scene
     core/server
     core/application
     ui/settings_validator

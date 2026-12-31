@@ -53,6 +53,7 @@ require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/materials"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/operations"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/model"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/joints"
+require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/scene"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/dispatch"
 
 class TestHandlerAtomicity < Minitest::Test
@@ -116,13 +117,43 @@ class TestHandlerAtomicity < Minitest::Test
     end
   end
 
+  class FakePage
+    attr_accessor :name, :description
+    def initialize(name)
+      @name = name
+      @description = ""
+    end
+    def update
+      true
+    end
+  end
+
+  class FakePages
+    include Enumerable
+    def initialize
+      @pages = [FakePage.new("P")]
+    end
+    def each(&block)
+      @pages.each(&block)
+    end
+    def add(name)
+      FakePage.new(name)
+    end
+  end
+
+  class FakeModelEntities
+    def add_section_plane(_plane)
+      nil
+    end
+  end
+
   # Logs [:start, label], :commit and :abort, and nothing else.
   # find_entity_by_id resolves registered entities, layers.add makes a layer
   # and materials already holds "red". active_entities is where
   # create_component builds; its first call there, add_group, is that row's
   # failure, so the object needs no methods of its own.
   class RecordingModel
-    attr_reader :log, :active_entities, :layers, :materials
+    attr_reader :log, :active_entities, :layers, :materials, :pages, :entities
 
     def initialize
       @log = []
@@ -130,6 +161,8 @@ class TestHandlerAtomicity < Minitest::Test
       @active_entities = Object.new
       @layers = FakeLayers.new
       @materials = { "red" => FakeMaterial.new("red") }
+      @pages = FakePages.new
+      @entities = FakeModelEntities.new
     end
 
     def register(entity)
@@ -244,6 +277,14 @@ class TestHandlerAtomicity < Minitest::Test
      %i[find_entity_by_id], "Set Texture (Red)"],
     [H::Materials, :position_texture, { "id" => "1" },
      %i[find_entity_by_id], "Position Texture"],
+    [H::Scene, :create_scene, { "name" => "S" },
+     %i[pages add], "Create Scene (S)"],
+    [H::Scene, :update_scene, { "index" => 0, "new_name" => "S2" },
+     %i[pages each], "Update Scene"],
+    [H::Scene, :create_section_plane, { "origin" => [0, 0, 0], "normal" => [0, 0, 1] },
+     %i[entities add_section_plane], "Create Section Plane"],
+    [H::Scene, :set_section_plane, { "id" => "1", "name" => "X" },
+     %i[find_entity_by_id], "Set Section Plane"],
   ].freeze
 
   # The handlers whose row call runs to the end over these fakes.
