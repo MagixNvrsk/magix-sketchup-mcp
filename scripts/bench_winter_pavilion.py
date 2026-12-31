@@ -963,7 +963,7 @@ async def main_async(args, launch_time: datetime):
             conn, "max", phases, MATERIALS, out_dir, prefix="winter-pavilion",
             smoke=args.smoke, layers=LAYERS,
             transparent_back_material=True,
-            rendering_options={"MaterialTransparency": True, "ModelTransparency": True},
+            rendering_options={"MaterialTransparency": True, "ModelTransparency": False},
             camera_vec=(0.9, -1.5, 0.55), camera_distance_factor=2.1,
             camera_fov=32.0, width=1800, height=1200,
             post_geometry=cut_roof_with_booleans,

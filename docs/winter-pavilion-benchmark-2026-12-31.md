@@ -1,16 +1,16 @@
-# Тест: зимний павильон с мангальной печью по референсу
+﻿# Тест: зимний павильон с мангальной печью по референсу
 
 Дата: 2026-12-31. Модель построена через живой MCP-мост `sketchup-mcp2` **v0.11.0** в SketchUp Pro 2027 (27.0.267) на Windows. Единицы — миллиметры, реальный масштаб; кирпич 250 × 120 × 65 мм, шов 10 мм.
 
 ## Финальный прогон (после исправлений)
 
-- **Скрипт:** `scripts/bench_winter_pavilion.py` (живой прогон в `C:/skwork/winter-pavilion-final3`, `--smoke`).
-- **Результат:** 1679/1679 деталей, 17 батчей, 1846 внутренних вызовов, `errors: []`, `smoke.ok: true`, `save.ok: true` (`modified: false`), `.skp` — 2 009 166 байт.
-- **Геометрия:** **4.882 с**, **2.91 мс/деталь**. Фазы: site 0.380 / trees 0.379 / pavilion 0.571 / roof 0.343 / bbq 3.208 с.
+- **Скрипт:** `scripts/bench_winter_pavilion.py` (живой прогон в `C:/skwork/winter-pavilion-final4`, `--smoke`).
+- **Результат:** 1679/1679 деталей, 17 батчей, 1846 внутренних вызовов, `errors: []`, `smoke.ok: true`, `save.ok: true` (`modified: false`), `.skp` — 1 971 645 байт.
+- **Геометрия:** **3.829 с**, **2.28 мс/деталь**. Фазы: site 0.316 / trees 0.350 / pavilion 0.236 / roof 0.219 / bbq 2.707 с.
 - **Булевы вырезы кровли:** 2 цельных каттера (510 × 510 и 320 × 320 мм), **8 операций `boolean_operation(difference)`**: `Roof_Rafters__rafter__00361` (1), `Roof_Lathing__batten__00385` (2), `Roof_Finish__shingle__00400…00402` (5).
-- **Слои:** 1679/1679 назначено, `missing: []`, 29 слоёв + `Layer0`; 3.711 с.
-- **Сглаживание:** 244 группы, 9060 рёбер, 0.395 с. **Материалы:** 0.397 с. **Текстуры:** 1556 групп, 2.654 с.
-- **Рендеры:** reference-view 3.437 с, hero 2.865 с, bbq 4.014 с, roof 1.673 с; все `ok: true`.
+- **Слои:** 1679/1679 назначено, `missing: []`, 29 слоёв + `Layer0`; 2.965 с.
+- **Сглаживание:** 244 группы, 9060 рёбер, 0.319 с. **Материалы:** 0.396 с. **Текстуры:** 1556 групп, 2.232 с.
+- **Рендеры:** reference-view 2.918 с, hero 1.718 с, bbq 3.159 с, roof 1.615 с; все `ok: true`. `MaterialTransparency: true`, `ModelTransparency: false` — прозрачно только стекло, без X-ray всей модели.
 - **Валидатор `geometry_check.py`:** `7 passed, 0 failed, 1 skipped` — 26 стропил опираются на мауэрлаты при допуске ±5 мм (макс. заглубление нижней кромки 3.94 мм), конёк горизонтален, 4 накосных стропила в 4 квадрантах, 4 стойки на фундаментах, верх стен/мауэрлаты без зазора, стойки вертикальны; `openings` пропущен в демо-профиле.
 
 ## Исправленные узлы
@@ -41,7 +41,7 @@
 
 - `--dry-run`: `ok: true`, 1679 деталей, 0 ошибок.
 - Живой прогон: `parts_created == parts_planned == 1679`, `errors: []`, `smoke.ok: true`.
-- Сохранение: `ok: true`, путь `C:/skwork/winter-pavilion-final3/winter-pavilion-max.skp`, `modified: false`, размер 2 009 166 байт.
+- Сохранение: `ok: true`, путь `C:/skwork/winter-pavilion-final4/winter-pavilion-max.skp`, `modified: false`, размер 1 971 645 байт.
 - Слои: `assigned: 1679`, `total_groups: 1679`, `missing: []`.
 - Булевы вырезы: 8 операций difference (2 каттера × пересекающиеся группы), все вернули новые id; каттеры удалены.
 - **Геометрический валидатор:** первый прогон выявил 2 из 26 стропил (`x=±3420`) с зазором 9.54 мм над мауэрлатом. Причина — в генераторе уклон стропила считался от полной длины свеса, хотя балка начиналась на 50 мм ближе к коньку. Стартовая отметка исправлена на `EAVE_Z + 50·PITCH − 30`; пересборка final3 и повторный `geometry_check.py --profile winter-pavilion --phases roof,walls,openings` дали **7 PASS / 0 FAIL / 1 SKIP**.
@@ -75,6 +75,7 @@
 - Данные прогона: [`benchmarks/winter-pavilion/results.json`](../benchmarks/winter-pavilion/results.json)
 - Текстуры: [`benchmarks/winter-pavilion/textures/`](../benchmarks/winter-pavilion/textures/)
 - Генераторы: [`scripts/bench_winter_pavilion.py`](../scripts/bench_winter_pavilion.py), [`scripts/winter_textures.py`](../scripts/winter_textures.py)
-- Повтор: `python scripts/bench_winter_pavilion.py --dry-run`, затем `python scripts/bench_winter_pavilion.py --out-dir C:/skwork/winter-pavilion-final3 --smoke`.
+- Повтор: `python scripts/bench_winter_pavilion.py --dry-run`, затем `python scripts/bench_winter_pavilion.py --out-dir C:/skwork/winter-pavilion-final4 --smoke`.
 - Проверка геометрии: `python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings` (нужен живой SketchUp с открытой моделью).
 - Знания и текстуры: `python scripts/kb.py check`; `python scripts/knowledge_sync.py --check`.
+
