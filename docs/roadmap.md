@@ -29,6 +29,136 @@
   (`tools.py` + Ruby-хендлер + `dispatch.rb`), поднимает минорную версию форка
   синхронно на обеих сторонах, чтобы исключить тихий рассинхрон клиента и плагина.
 
+## Текущие шаги: ревью после тестовой сцены (2026-12-31)
+
+Очередь работ по итогам прогона тестовой сцены на версии 0.7.0. M3b уже влит
+(`16e540b`, тесты и фикс `01d99f9`); сначала закрываем пункты ниже, затем
+продолжаем M4–M7 по основному роадмапу. Каждый шаг — отдельный коммит с QA
+(Python + Ruby) и регрессионным тестом; живые проверки — через `dev_call.py`.
+
+### Шаг 1. Разблокировать мост и синхронизировать версии
+- Пересобрать `.rbz` из текущего `mcp_for_sketchup`, установить через Extension
+  Manager и перезапустить SketchUp: в репозитории уже 0.7.0, но установленный
+  плагин может оставаться 0.6.0 и валить handshake с `IncompatibleVersionError`.
+  Горячая перезагрузка из `C:\skwork\sk_mcp2` установленный плагин не заменяет.
+- В `Rakefile` (сейчас только `test`) добавить `plugin:build` (обёртка над
+  существующим `mcp_for_sketchup/package.rb`) и `plugin:install` (установка
+  `.rbz` в Plugins), описать в README. Пересборку не писать с нуля.
+- Убрать рассинхрон версий: единый источник или CI-тест, сверяющий
+  `pyproject.toml`, `src/sketchup_mcp/__init__.py`, `compat.py` (`MIN_RUBY`),
+  `mcp_for_sketchup.rb` (`ext.version`), `package.rb` (`VERSION`),
+  `core/compat.rb` (`SERVER_VERSION`, `MIN_PYTHON`) и метаданные/`uv.lock`.
+- В `scripts/dev_call.py` добавить `--doctor`: печатать версии клиента и
+  плагина, путь установленного плагина и команду обновления. В сообщении
+  `compat.py` об устаревшем плагине указать путь/подсказку, что именно обновить.
+
+### Шаг 2. create_component: строгая валидация dimensions по типу
+- В `src/sketchup_mcp/tools.py:162-167` сейчас `Field(ge=0.1)` на каждом
+  элементе `dimensions`, из-за чего `cylinder` с `[280, 0, 1800]` падает в
+  Pydantic ещё до Ruby, хотя `[1]` для cylinder/cone игнорируется.
+- Заменить поэлементную схему на `model_validator(mode="after")` по `type`:
+  cube — все три `>= 0.1`; cylinder/cone — `[0]` и `[2] >= 1.0`, `[1]` любой;
+  sphere — `[0] >= 1.0`, `[1]`/`[2]` игнорируются.
+- Синхронизировать тексты ошибок с Ruby `validate_min_dimensions!`
+  (`handlers/geometry.rb`; там валидация по типу уже есть).
+- Тесты: `[280, 0, 1800]` cylinder, `[600, 0, 900]` cone, `[400, 0, 0]` sphere.
+
+### Шаг 3. explode: актуальные new_entity_ids и устойчивый delete_entities
+- `handlers/model.rb:510-528`: `new_entity_ids` собираются из `entity.explode`
+  с проверкой `child.valid?` внутри операции, но SketchUp при коммите
+  объединяет копланарные грани и удаляет часть рёбер — id становятся
+  устаревшими (наблюдалось у агента: из 56 id следующий `delete_entities` упал
+  на отсутствующем `570635`).
+- Снимать `before` по `entity.parent.entities` до `explode`, а новые id
+  вычислять после коммита (post-commit hook в `Helpers::Operation.run` или
+  эквивалент); тест: `explode`, затем все возвращённые id валидны и
+  `delete_entities`/`get_component_info` не падают.
+- `delete_entities` (`handlers/geometry.rb:785+`) сейчас делает
+  `raw_ids.map { |id| E.find_deep!(id) }` до удаления, поэтому один устаревший
+  id отменяет весь вызов. Добавить явный режим устойчивого удаления
+  (`ignore_missing: true` или возврат `{deleted, missing}`) с проверкой каждого
+  id; атомарное поведение по умолчанию сохранить.
+
+### Шаг 4. fillet_edges: авто-сглаживание рёбер скругления
+- В `handlers/operations.rb` `run_edge_op` после получения `fresh`
+  (`:334`) не выставляет `soft`/`smooth`; для скругления из 8 сегментов видны
+  жёсткие кромки.
+- Только для `Fillet Edges`, до `describe_entity`: для рёбер результата с двумя
+  смежными гранями и углом между ними не выше порога выставить
+  `edge.soft = true`, `edge.smooth = true`. Порог — параметр
+  `soften_angle_deg` (по умолчанию 30°) и/или `max(2.5 * 90.0 / segments, 5.0)`;
+  для фаски не включать.
+- Добавить `softened_edges` в stats ответа; тест: после `fillet_edges` на кубе
+  рёбра скругления `soft? == true` и `smooth? == true`, после `chamfer_edges`
+  сглаживания нет; визуальная проверка скриншотом.
+
+### Шаг 5. Контракт геометрии и purge
+- `tools.py` для `intersect_entities` и `outer_shell` молчит о судьбе исходных
+  тел (агент наблюдал удаление обоих исходников). Явно описать в docstring
+  «consumes target and tool; originals are removed» и вернуть
+  `consumed_ids`/`originals_deleted` (либо сохранять оригиналы — решение
+  зафиксировать). Добавить контрактный тест на семантику исходников.
+- `purge_materials` сейчас вызывает только `model.materials.purge_unused`;
+  после удаления шаблонной фигуры остаётся неиспользуемое определение
+  (`Colin_Watch1`). Добавить очистку `definitions.purge_unused` (отдельным
+  инструментом или в составе purge с явным контрактом) либо задокументировать
+  раздельное поведение; учесть будущий `purge_model` в M6.
+
+### Шаг 6. Имена инструментов, discovery и DX dev_call
+- `dev_call.py` принимает только wire-имена; добавить перевод MCP-имён через
+  `annotations.WIRE_NAMES` (`chamfer_edge → chamfer_edges`,
+  `fillet_edge → fillet_edges`, `export_scene → export`), `--list` и понятную
+  ошибку. `face_area` в текущем репозитории отсутствует — инструмент уже
+  называется `measure_area` с обеих сторон, алиас не нужен.
+- В `dispatch.rb` в сообщении `unknown argument` перечислять допустимые
+  аргументы (`allowed: ...`). Алиасы в `dispatch.rb` добавлять только после
+  обновления `tests/test_contract.py` (там закреплены wire-имена); на первом
+  шаге достаточно `dev_call.py`.
+- `dev_call.py`: добавить `--out FILE` для `get_viewport_screenshot` (декодировать
+  `png_base64` в файл, не печатать огромный JSON в консоль); `--batch-file`/JSONL
+  — см. шаг 8.
+
+### Шаг 7. Живые интеграционные проверки (не только unit)
+- `tests/test_contract_wire.py` уже гоняет каждый MCP-инструмент через реальный
+  клиент/сокет и echo-server `test/contract/echo_server.rb`, но не через
+  настоящий SketchUp. Добавить отдельный живой сценарий/скрипт с временной
+  сценой и откатом: `measure_*`, `chamfer_edges`/`fillet_edges`,
+  `create_component` (cylinder/cone/sphere с игнорируемыми dimensions),
+  `explode → delete_entities`, `intersect_entities`/`outer_shell`, флаги текстур.
+- Регрессия из M3b: живой smoke нашёл `Face#texture_positioned?(material)` и
+  `texture_projected?(material)` (в SketchUp 2027 обязателен аргумент
+  `material`); закрепить проверку в живом сценарии. Найденные дефекты
+  фиксировать в `docs/bugs.md` по правилам M7.
+
+### Шаг 8. Скорость и dev-цикл
+- Соединение: в `connection.py` singleton уже есть, но `scripts/dev_call.py:32`
+  закрывает соединение после каждого вызова, а сборщики запускают новый процесс
+  Python на фазу. Держать один процесс/соединение на все вызовы, убрать
+  `close_connection()` из каждого шага; в `dev_call.py` добавить `--batch-file`
+  (JSONL-команды через одно соединение) или REPL.
+- `core/server.rb:11`: `TIMER_INTERVAL = 0.1` даёт до ~100 мс ожидания на тик.
+  Сначала замерить задержки и CPU в простое, затем пробовать 0.02–0.01 с;
+  `IO.select` не блокировать на UI-потоке SketchUp, следить за отзывчивостью.
+- `batch`: поддержка именованных результатов `{"tool": ..., "as": "seat", ...}`
+  и ссылок `{"$ref": "seat.id"}` (валидация ссылок/циклов, один undo-шаг,
+  сохранить `BATCH_FORBIDDEN` для `eval_ruby`/`open_context`/`close_context`).
+- Дисциплина ответов: `response_format="concise"`, `limit`/`offset`,
+  `find_components` с фильтрами вместо полного дампа; скриншоты `max_size`
+  800–1200 и только по необходимости; `get_model_info` — в конце этапа.
+- Тяжёлая геометрия: профилировать `run_edge_op` и поиск живого ребра
+  (`find_current_edge_spec`), при подтверждении добавить кэш/подпись; уже
+  существующий `edge_indices` использовать для выборки рёбер; добавить
+  длительность в stats.
+- Бенчмарк-скрипт (вне CI, требует SketchUp): 100 `get_model_info` на одном
+  соединении; 20 `create_component` в одном `batch` против 20 отдельных;
+  один `fillet_edges` на кубе — время и число `softened_edges`.
+
+### После закрытия очереди
+- Продолжить основной роадмап: M4 → M5 → M6 → M7; M3b уже влит.
+- Критерий выхода из текущей очереди: установленный плагин 0.7.0 проходит
+  handshake, все новые багфиксы/тесты зелёные (Python + Ruby без новых падений),
+  живой smoke по шагу 7 выполнен и записан в `docs/test-results-2026-12-31.md`.
+
 ## Этап 0. Фундамент (2–3 дня)
 
 - `Helpers::Entities.find_deep!` — поиск сущности по `entityID` на любой глубине.
