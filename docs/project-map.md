@@ -1,6 +1,6 @@
 # Карта проекта `sketchup-mcp2`
 
-Версия **0.7.0**. Форк `MagixNvrsk/sketchup-mcp2`: MCP-сервер (Python) + расширение SketchUp (Ruby).
+Версия **0.11.0**. Форк `MagixNvrsk/sketchup-mcp2`: MCP-сервер (Python) + расширение SketchUp (Ruby).
 
 ## Быстрая навигация
 
@@ -15,7 +15,7 @@
   - `helpers/`, `ui/`.
 - **Сборка/версия:** `VERSION`, `Rakefile`, `mcp_for_sketchup/package.rb`, `mcp_for_sketchup/mcp_for_sketchup.rb`.
 - **Тесты:** `tests/` (Python, pytest), `test/test_*.rb` + `test/run_all.rb` (Ruby).
-- **Документация:** `docs/roadmap.md`, `docs/mcp-extension-cheatsheet.md`, `docs/sketchup-ruby-cookbook.md`, `docs/live-testing.md`, `docs/troubleshooting.md`, `docs/test-results-2026-12-31.md`, отчёты бенчмарков.
+- **Документация:** `AGENTS.md` (вход для ИИ), `docs/knowledge-base.md` (каноническая база знаний), `docs/roadmap.md`, `docs/mcp-extension-cheatsheet.md`, `docs/sketchup-ruby-cookbook.md`, `docs/live-testing.md`, `docs/troubleshooting.md`, `docs/test-results-2026-12-31.md`, отчёты бенчмарков.
 - **Скрипты:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/mcp_common.py`, `scripts/mcp_bench_common.py`, `scripts/bench_scene.py`, `scripts/bench_landmark.py`, `scripts/bench_colosseum.py`.
 - **Бенчмарки/артефакты:** `benchmarks/eiffel/`, `benchmarks/colosseum/`.
 - **Плейбуки:** `docs/playbooks/`.

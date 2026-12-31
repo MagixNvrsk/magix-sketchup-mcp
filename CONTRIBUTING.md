@@ -23,7 +23,7 @@ Source layout:
 - **Python**: `src/sketchup_mcp/{tools,connection,config,compat,errors,prompts,auth}.py`
 - **Ruby**: `mcp_for_sketchup/mcp_for_sketchup/{core,handlers,helpers,ui}/`
 
-[`CLAUDE.md`](CLAUDE.md) holds the project's working notes and non-obvious constraints (unit conversions, reversed boolean semantics, framing details, etc.).
+[`AGENTS.md`](AGENTS.md) is the entry point for AI agents; the canonical project working notes and non-obvious constraints (unit conversions, reversed boolean semantics, framing details, etc.) live in [`docs/knowledge-base.md`](docs/knowledge-base.md).
 
 ## Build the extension from source
 
