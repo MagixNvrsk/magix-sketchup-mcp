@@ -946,3 +946,305 @@ async def get_version(ctx: Context) -> str:
 
     compatible = python_accepts_ruby and ruby_accepts_python
     return _payload(ruby_version, ruby_min, compatible, py_error or ruby_error)
+
+
+# ---------------------------------------------------------------------------
+# M1 tools: selection, editing context, transforms, copies, metadata, batch
+# ---------------------------------------------------------------------------
+
+@_tool
+async def list_entities(
+    ctx: Context,
+    entity_id: Annotated[
+        Optional[EntityId],
+        Field(description="Group or component instance whose contents to list; omit to "
+                          "list the current edit context (model root or open group)"),
+    ] = None,
+    types: Annotated[
+        Optional[list[Literal["face", "edge", "vertex", "group", "component"]]],
+        Field(description="Only these entity types; omit for all five"),
+    ] = None,
+    limit: Annotated[int, Field(ge=1, le=500,
+                                description="Max rows per page (1..500)")] = 100,
+    offset: Annotated[int, Field(ge=0, description="Row offset for pagination")] = 0,
+    response_format: Annotated[
+        Literal["concise", "detailed"],
+        Field(description="concise: id/type/name/bbox_mm; detailed adds length_mm, depth, "
+                          "shared, definition"),
+    ] = "detailed",
+) -> str | CallToolResult:
+    """List the entities inside a container: faces, edges, vertices, groups, components.
+
+    Read-only. With entity_id (a group or component instance) lists that
+    container's contents; without it lists the current edit context (the model
+    root, or the group/component open for editing). Rows are in WORLD
+    coordinates: bbox_mm is the world bounding box, edges also have length_mm,
+    groups/components carry the same row as get_component_info (depth, shared,
+    definition, bbox_mm); vertices are {id, type} only. Use the ids with
+    set_selection, transform_entities and set_material.
+
+    Returns: JSON {entities[], total, offset, truncated} — if truncated,
+    request the next page with offset += limit.
+    """
+    args: dict = {"limit": limit, "offset": offset, "response_format": response_format}
+    if entity_id is not None:
+        args["entity_id"] = str(entity_id)
+    if types is not None:
+        args["types"] = list(types)
+    return await _call(ctx, "list_entities", **args)
+
+
+@_tool
+async def set_selection(
+    ctx: Context,
+    ids: Annotated[
+        Optional[list[EntityId]],
+        Field(description="Entity IDs to select (from list_entities / get_selection / "
+                          "list_components); omit or empty with mode=replace to clear"),
+    ] = None,
+    mode: Annotated[
+        Literal["replace", "add", "remove", "toggle"],
+        Field(description="How to apply ids to the current selection"),
+    ] = "replace",
+) -> str | CallToolResult:
+    """Change the SketchUp UI selection to the given entity IDs.
+
+    Accepts any entity ID: groups, components, faces, edges. mode=replace
+    clears first; add, remove and toggle update the existing selection. Works
+    in the current edit context only. Not a model edit, so it adds no undo step.
+
+    Returns: JSON {count, ids[]}.
+    """
+    args: dict = {"mode": mode}
+    if ids is not None:
+        args["ids"] = [str(i) for i in ids]
+    return await _call(ctx, "set_selection", **args)
+
+
+@_tool
+async def open_context(
+    ctx: Context,
+    id: EntityId,
+) -> str | CallToolResult:
+    """Open a group or component instance for editing (Model#active_path=).
+
+    The entity becomes the open edit context, as double-clicking it in
+    SketchUp does; get_model_info.editing then lists it. A shared instance can
+    be opened; mutating tools still refuse edits shared by several copies.
+
+    Returns: JSON {editing[], opened_id}.
+    """
+    return await _call(ctx, "open_context", id=str(id))
+
+
+@_tool
+async def close_context(ctx: Context) -> str | CallToolResult:
+    """Close one level of the open edit context (a no-op at the model root).
+
+    Returns: JSON {editing[]}.
+    """
+    return await _call(ctx, "close_context")
+
+
+@_tool
+async def transform_entities(
+    ctx: Context,
+    ids: Annotated[
+        list[EntityId],
+        Field(min_length=1, description="Entity IDs: groups, components, faces or edges "
+                                        "(from list_entities / get_selection)"),
+    ],
+    move: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="World translation [dx, dy, dz] in mm, relative"),
+    ] = None,
+    rotation: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Relative degrees about world X, then Y, then Z axes through "
+                          "the combined world bbox center"),
+    ] = None,
+    scale: Annotated[
+        Optional[
+            Annotated[list[float], Field(min_length=3, max_length=3),
+                      AfterValidator(_validate_scale_nonzero)]
+        ],
+        Field(description="Relative scale factors along world axes about the combined "
+                          "world bbox center, each |s| > 1e-9"),
+    ] = None,
+    mirror: Annotated[
+        Optional[Literal["x", "y", "z"]],
+        Field(description="Mirror about the world X, Y or Z axis through the combined "
+                          "world bbox center (equivalent to scale -1 on that axis)"),
+    ] = None,
+) -> str | CallToolResult:
+    """Move, rotate, scale or mirror entities — whole objects or raw faces and edges.
+
+    Targets: groups and component instances, faces and edges (ids from
+    list_entities). The action is one world-space transform about the combined
+    world bbox center of the targets, in mm and degrees: rotation first, then
+    scale/mirror, then move. Vertices cannot be transformed on their own —
+    transform the edge or face that owns them. Editing a face or edge inside a
+    component/group placed more than once is refused with -32602 (it would
+    change every copy); moving a shared instance itself is allowed.
+
+    Returns: JSON {entities: [{id, name, type, bbox_mm|null}]} in world
+    coordinates; read bbox_mm to verify the result.
+    """
+    args: dict = {"ids": [str(i) for i in ids]}
+    if move is not None:
+        args["move"] = move
+    if rotation is not None:
+        args["rotation"] = rotation
+    if scale is not None:
+        args["scale"] = scale
+    if mirror is not None:
+        args["mirror"] = mirror
+    return await _call(ctx, "transform_entities", **args)
+
+
+@_tool
+async def copy_entities(
+    ctx: Context,
+    ids: Annotated[
+        list[EntityId],
+        Field(min_length=1, description="Group or component instance IDs to copy"),
+    ],
+    count: Annotated[int, Field(ge=1, le=100,
+                                description="Number of copies to create (1..100)")] = 1,
+    offset: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Linear array step [dx, dy, dz] in mm between copies; copy k is "
+                          "shifted k*offset from its source"),
+    ] = None,
+    angle_deg: Annotated[
+        Optional[float],
+        Field(description="Circular array angle in degrees between adjacent copies about "
+                          "axis through pivot"),
+    ] = None,
+    axis: Annotated[
+        Literal["x", "y", "z"],
+        Field(description="Rotation axis for a circular array"),
+    ] = "z",
+    pivot: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Circular array center [x, y, z] in mm world coordinates; "
+                          "default: combined world bbox center of the sources"),
+    ] = None,
+) -> str | CallToolResult:
+    """Copy groups and component instances: a linear or a circular array.
+
+    Use offset (world mm step, linear array) or angle_deg (degrees between
+    copies, circular array about axis through pivot) — not both. The whole
+    call is one undo step. A group copy is made unique; component copies share
+    their definition. A source inside a component/group placed more than once
+    is refused with -32602.
+
+    Returns: JSON {created: [{id, name, type, bbox_mm|null}], count}.
+    """
+    args: dict = {"ids": [str(i) for i in ids], "count": count, "axis": axis}
+    if offset is not None:
+        args["offset"] = offset
+    if angle_deg is not None:
+        args["angle_deg"] = angle_deg
+    if pivot is not None:
+        args["pivot"] = pivot
+    return await _call(ctx, "copy_entities", **args)
+
+
+@_tool
+async def rename_entity(
+    ctx: Context,
+    id: EntityId,
+    name: Annotated[
+        Optional[str],
+        Field(description="New name for the group/component instance"),
+    ] = None,
+    description: Annotated[
+        Optional[str],
+        Field(description="New description; for a component instance it belongs to the "
+                          "definition and is refused when that definition has other copies"),
+    ] = None,
+) -> str | CallToolResult:
+    """Rename a group/component and/or set its description.
+
+    For a component instance the description lives on the ComponentDefinition;
+    a definition placed more than once is refused with -32602 — make the copy
+    unique first (make_unique). Groups have no description, so setting one on
+    a group fails with -32602.
+
+    Returns: JSON {id, name, type, layer, depth, shared, definition?, bbox_mm|null,
+    description}.
+    """
+    args: dict = {"id": str(id)}
+    if name is not None:
+        args["name"] = name
+    if description is not None:
+        args["description"] = description
+    return await _call(ctx, "rename_entity", **args)
+
+
+@_tool
+async def make_unique(
+    ctx: Context,
+    id: EntityId,
+) -> str | CallToolResult:
+    """Make this group/component instance independent of its copies.
+
+    The instance gets its own definition (SketchUp's Make Unique); edits to it
+    no longer affect the other instances. Refused (-32602) for entities inside
+    a shared definition (make the outer copy unique first) and non-group ids.
+
+    Returns: JSON {id, name, type, layer, depth, shared, definition?, bbox_mm|null}.
+    """
+    return await _call(ctx, "make_unique", id=str(id))
+
+
+@_tool
+async def explode(
+    ctx: Context,
+    id: EntityId,
+) -> str | CallToolResult:
+    """Explode (ungroup) a group or component instance into its contents.
+
+    The instance is removed and its children are moved into its parent. An
+    entity inside a component/group placed more than once is refused (-32602).
+
+    Returns: JSON {ok: true, id, type, name, new_entity_ids[]}.
+    """
+    return await _call(ctx, "explode", id=str(id))
+
+
+@_tool
+async def redo(ctx: Context) -> str | CallToolResult:
+    """Redo the last undone step of SketchUp's shared undo stack.
+
+    Runs Edit → Redo through Sketchup.send_action("editRedo:"); like undo it
+    answers before SketchUp processes it, so check the model afterwards.
+
+    Returns: JSON {ok: true}.
+    """
+    return await _call(ctx, "redo")
+
+
+@_tool
+async def batch(
+    ctx: Context,
+    calls: Annotated[
+        list[dict],
+        Field(min_length=1,
+              description="Ordered calls: [{tool: '<MCP tool name>', arguments: {...}}, ...]; "
+                          "undo/redo/batch are refused inside"),
+    ],
+) -> str | CallToolResult:
+    """Run several tool calls in ONE undo step, all-or-nothing.
+
+    Each entry names a tool (an MCP tool name such as create_component or
+    set_material) and its arguments object. The whole list runs inside one
+    SketchUp operation: if any call fails, the earlier calls of the batch are
+    rolled back too. undo, redo and batch itself are refused inside. Calls run
+    in order; an id created by an earlier call is not known when writing the
+    later arguments.
+
+    Returns: JSON {ok: true, count, results: [{tool, ok: true, result}]}.
+    """
+    return await _call(ctx, "batch", calls=calls)

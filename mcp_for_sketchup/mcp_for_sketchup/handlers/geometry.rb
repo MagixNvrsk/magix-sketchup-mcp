@@ -316,6 +316,175 @@ module MCPforSketchUp
           entity.transform!(F.transformation(F.conjugate(F.rotation(center, i, deg), parent)))
         end
       end
+
+      # ----- M1: transform_entities / copy_entities --------------------------
+
+      # World-space action from the transform_entities arguments: rotation in
+      # degrees about the world X, then Y, then Z axes through `center`, then
+      # scale (and/or mirror) about `center`, then a world translation in mm.
+      # Standard matrix composition: W = T * S * R.
+      def self.world_action(center, move_mm, rotation, scale, mirror)
+        w = F::IDENTITY
+        if rotation
+          rx, ry, rz = rotation
+          w = F.multiply(F.rotation(center, 0, rx), w)
+          w = F.multiply(F.rotation(center, 1, ry), w)
+          w = F.multiply(F.rotation(center, 2, rz), w)
+        end
+        factors = scale ? scale.dup : nil
+        if mirror
+          factors ||= [1.0, 1.0, 1.0]
+          index = { "x" => 0, "y" => 1, "z" => 2 }[mirror]
+          factors = factors.dup
+          factors[index] = -factors[index]
+        end
+        w = F.multiply(F.scaling(center, *factors), w) if factors
+        if move_mm
+          delta = move_mm.map { |v| U.mm_to_inch(v) }
+          w = F.multiply(F.translation(*delta), w)
+        end
+        w
+      end
+
+      # Move / rotate / scale / mirror several entities at once, whole objects
+      # or raw faces and edges. The action is one world-space transform about
+      # the centre of their combined world bbox; mm and degrees at the boundary.
+      def self.transform_entities(params)
+        raw_ids = params["ids"]
+        unless raw_ids.is_a?(Array) && !raw_ids.empty?
+          raise Core::StructuredError.new(-32602, "field ids must be a non-empty array")
+        end
+        move = V.optional_coords3(params, "move")
+        rotation = V.optional_coords3(params, "rotation")
+        scale = V.optional_coords3(params, "scale")
+        mirror = V.optional_enum(params, "mirror", %w[x y z])
+        if move.nil? && rotation.nil? && scale.nil? && mirror.nil?
+          raise Core::StructuredError.new(-32602,
+            "transform_entities needs at least one of move, rotation, scale, mirror")
+        end
+        scale&.each_with_index do |s, i|
+          next if s.abs > 1e-9
+          raise Core::StructuredError.new(-32602,
+            "field scale[#{i}] must be non-zero (|s| > 1e-9), got #{s}")
+        end
+        model = E.active_model!
+        O.run(model, "Transform Entities") do
+          targets = raw_ids.map { |raw| E.find_deep!(raw) }
+          targets.each do |entity|
+            unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance) ||
+                   entity.is_a?(Sketchup::Face) || entity.is_a?(Sketchup::Edge)
+              raise Core::StructuredError.new(-32602,
+                "transform_entities supports groups, components, faces and edges; " \
+                "entity #{entity.entityID} is a #{entity.typename}. Transform a vertex " \
+                "through the edge or face that owns it.")
+            end
+            F.require_unshared!(entity, "entity #{entity.entityID}")
+          end
+          boxes = targets.map { |e| F.entity_box(e, F.placement(e).matrix) }.compact
+          if boxes.empty?
+            raise Core::StructuredError.new(-32602,
+              "the selected entities have no geometry to move, rotate or scale")
+          end
+          lo = (0..2).map { |i| boxes.map { |b| b[0][i] }.min }
+          hi = (0..2).map { |i| boxes.map { |b| b[1][i] }.max }
+          center = F.center([lo, hi])
+          world = world_action(center, move, rotation, scale, mirror)
+
+          sub_entities = {}
+          targets.each do |entity|
+            if entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+              parent = F.placement(entity).matrix
+              entity.transform!(F.transformation(F.conjugate(world, parent)))
+            else
+              holding = entity.parent
+              entries = holding.respond_to?(:entities) ? holding.entities : holding
+              sub_entities[entries] ||= []
+              sub_entities[entries] << entity
+            end
+          end
+          sub_entities.each do |entries, list|
+            parent = F.placement(list.first).matrix
+            entries.transform_entities(F.transformation(F.conjugate(world, parent)), list)
+          end
+          { "entities" => targets.map { |e| describe_entity(e) } }
+        end
+      end
+
+      # Copies groups and component instances: a linear array with `offset`
+      # (the step between copies, mm) or a circular array with `angle_deg`
+      # (the angle between copies, degrees) about `axis` through `pivot`
+      # (default: the combined world bbox centre). Each copy is its own undo-
+      # step neighbour: the whole call is one undo step.
+      def self.copy_entities(params)
+        raw_ids = params["ids"]
+        unless raw_ids.is_a?(Array) && !raw_ids.empty?
+          raise Core::StructuredError.new(-32602, "field ids must be a non-empty array")
+        end
+        count = V.optional_int_range(params, "count", min: 1, max: 100, default: 1)
+        offset = V.optional_coords3(params, "offset")
+        angle = V.optional_number(params, "angle_deg", nil)
+        axis = V.optional_enum(params, "axis", %w[x y z], "z")
+        pivot = V.optional_coords3(params, "pivot")
+        if offset && !angle.nil?
+          raise Core::StructuredError.new(-32602,
+            "pass either offset (linear array) or angle_deg (circular array), not both")
+        end
+        if !angle.nil? && angle.abs <= 1e-9
+          raise Core::StructuredError.new(-32602,
+            "field angle_deg must be non-zero, got #{angle}")
+        end
+        model = E.active_model!
+        O.run(model, "Copy Entities") do
+          sources = raw_ids.map { |raw| E.find_deep!(raw) }
+          sources.each do |entity|
+            unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+              raise Core::StructuredError.new(-32602,
+                "copy_entities supports groups and component instances only; " \
+                "entity #{entity.entityID} is a #{entity.typename}")
+            end
+            F.require_unshared!(entity, "entity #{entity.entityID}")
+          end
+          center = nil
+          if angle
+            if pivot
+              center = pivot.map { |v| U.mm_to_inch(v) }
+            else
+              boxes = sources.map { |e| F.entity_box(e, F.placement(e).matrix) }.compact
+              if boxes.empty?
+                raise Core::StructuredError.new(-32602,
+                  "source entities have no geometry to compute a pivot; pass pivot")
+              end
+              lo = (0..2).map { |i| boxes.map { |b| b[0][i] }.min }
+              hi = (0..2).map { |i| boxes.map { |b| b[1][i] }.max }
+              center = F.center([lo, hi])
+            end
+          end
+          axis_index = { "x" => 0, "y" => 1, "z" => 2 }[axis]
+          created = []
+          sources.each do |source|
+            parent_matrix = F.placement(source).matrix
+            container = source.parent.entities
+            count.times do |k|
+              step = k + 1
+              world =
+                if angle
+                  F.rotation(center, axis_index, angle * step)
+                else
+                  step_offset = offset || [0.0, 0.0, 0.0]
+                  F.translation(*step_offset.map { |v| U.mm_to_inch(v) * step })
+                end
+              copy = container.add_instance(source.definition, source.transformation)
+              if copy.is_a?(Sketchup::Group) && copy.respond_to?(:make_unique)
+                copy.make_unique
+              end
+              copy.transform!(F.transformation(F.conjugate(world, parent_matrix)))
+              copy.name = source.name unless source.name.to_s.empty?
+              created << copy
+            end
+          end
+          { "created" => created.map { |c| describe_entity(c) }, "count" => created.length }
+        end
+      end
     end
   end
 end

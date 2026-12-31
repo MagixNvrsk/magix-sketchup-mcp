@@ -273,6 +273,302 @@ module MCPforSketchUp
         end
         { "entities" => entities }
       end
+
+      # ===== redo ============================================================
+      #
+      # SketchUp's Ruby API has no Model#redo either: like undo, programmatic
+      # redo dispatches the editRedo action so it follows the same path as
+      # Edit → Redo in the menu.
+
+      def self.redo(_params)
+        E.active_model!
+        Sketchup.send_action("editRedo:")
+        { "ok" => true }
+      end
+
+      # ===== list_entities ===================================================
+      #
+      # Read-only view of one container's contents: the current edit context
+      # (no entity_id) or the entities of a group / component instance
+      # (entity_id). Rows carry a WORLD bbox_mm, so the agent can pick face or
+      # edge ids for set_selection and transform_entities. Vertices are listed
+      # as {id, type} only.
+
+      ENTITY_TYPES = %w[face edge vertex group component].freeze
+
+      def self.entity_type_of(entity)
+        case entity
+        when Sketchup::Group then "group"
+        when Sketchup::ComponentInstance then "component"
+        when Sketchup::Face then "face"
+        when Sketchup::Edge then "edge"
+        when Sketchup::Vertex then "vertex"
+        else nil
+        end
+      end
+
+      def self.list_entities(params)
+        types = params["types"]
+        unless types.nil? || (types.is_a?(Array) && !types.empty? &&
+                              types.all? { |t| t.is_a?(String) && ENTITY_TYPES.include?(t) })
+          raise Core::StructuredError.new(-32602,
+            "field types must be a non-empty array of #{ENTITY_TYPES.join('/')}")
+        end
+        limit, offset, response_format = pagination_params(params)
+        model = E.active_model!
+        container_entities =
+          if params.key?("entity_id")
+            cid = V.require_id(params, "entity_id")
+            container = E.find_deep!(cid)
+            E.require_group_or_component!(container, "entity #{cid}")
+            E.entity_collection(container)
+          else
+            model.active_entities
+          end
+        rows = []
+        container_entities.each do |entity|
+          type = entity_type_of(entity)
+          next if type.nil?
+          next if types && !types.include?(type)
+          rows << if type == "group" || type == "component"
+                    describe_placed(entity)
+                  elsif type == "edge"
+                    {
+                      "id" => entity.entityID,
+                      "type" => type,
+                      "bbox_mm" => F.world_bbox_mm(entity),
+                      "length_mm" => U.inch_to_mm(entity.length)
+                    }
+                  elsif type == "face"
+                    { "id" => entity.entityID, "type" => type,
+                      "bbox_mm" => F.world_bbox_mm(entity) }
+                  else
+                    { "id" => entity.entityID, "type" => type }
+                  end
+        end
+        page = rows.slice(offset, limit) || []
+        if response_format == "concise"
+          page = page.map { |r| r.slice("id", "type", "name", "bbox_mm") }
+        end
+        {
+          "entities"  => page,
+          "total"     => rows.length,
+          "offset"    => offset,
+          "truncated" => offset + page.length < rows.length
+        }
+      end
+
+      # ===== set_selection ===================================================
+      #
+      # Replaces/updates the UI selection with the given entity ids (faces,
+      # edges, groups, components — anything find_deep! resolves). Not a model
+      # edit: runs without an operation so it does not add an undo step.
+
+      def self.set_selection(params)
+        mode = V.optional_enum(params, "mode", %w[replace add remove toggle], "replace")
+        raw_ids = params["ids"]
+        unless raw_ids.nil? || raw_ids.is_a?(Array)
+          raise Core::StructuredError.new(-32602, "field ids must be an array of entity IDs")
+        end
+        model = E.active_model!
+        selection = model.selection
+        targets = Array(raw_ids).map { |raw| E.find_deep!(raw) }
+        selection.clear if mode == "replace"
+        targets.each do |entity|
+          case mode
+          when "replace", "add" then selection.add(entity)
+          when "remove" then selection.remove(entity)
+          when "toggle" then selection.toggle(entity)
+          end
+        end
+        { "count" => selection.length, "ids" => selection.map(&:entityID) }
+      end
+
+      # ===== open_context / close_context ====================================
+      #
+      # Editing context is UI state: Model#active_path= takes the chain of
+      # instances from the model root to the open group/component, nil closes
+      # every level. Path building follows the copy already open for editing,
+      # otherwise the first placed copy (Frames.followed's rule).
+
+      def self.context_path(entity)
+        model = E.active_model!
+        path = [entity]
+        container = entity.parent
+        guard = 0
+        while container.is_a?(Sketchup::ComponentDefinition)
+          guard += 1
+          if guard > 64
+            raise Core::StructuredError.new(-32603,
+              "the entity is nested too deep to open for editing")
+          end
+          instances = container.instances.select(&:valid?)
+          parent_instance = (model.active_path || []).find { |i| i.definition == container } ||
+                            instances.find do |i|
+                              holding = i.parent
+                              !holding.is_a?(Sketchup::ComponentDefinition) ||
+                                holding.count_used_instances.positive?
+                            end
+          parent_instance ||= instances.first
+          break if parent_instance.nil?
+          path.unshift(parent_instance)
+          container = parent_instance.parent
+        end
+        path
+      end
+
+      def self.open_context(params)
+        id = V.require_id(params)
+        model = E.active_model!
+        entity = E.find_deep!(id)
+        E.require_group_or_component!(entity, "entity #{id}")
+        path = context_path(entity)
+        model.active_path = path
+        { "editing" => F.editing(model), "opened_id" => entity.entityID }
+      end
+
+      def self.close_context(_params)
+        model = E.active_model!
+        path = model.active_path || []
+        parent_path = path[0...-1] || []
+        model.active_path = parent_path.empty? ? nil : parent_path
+        { "editing" => F.editing(model) }
+      end
+
+      # ===== rename_entity ====================================================
+      #
+      # Renames a group/component instance (name) and sets its description.
+      # For a component instance the description belongs to the definition, so
+      # a definition placed more than once is refused — make_unique first.
+
+      def self.rename_entity(params)
+        id = V.require_id(params)
+        name = params.key?("name") ? V.require_string(params, "name") : nil
+        description = nil
+        if params.key?("description")
+          description = params["description"]
+          unless description.is_a?(String)
+            raise Core::StructuredError.new(-32602, "field description must be a string")
+          end
+        end
+        if name.nil? && description.nil?
+          raise Core::StructuredError.new(-32602,
+            "rename_entity needs name and/or description")
+        end
+        model = E.active_model!
+        O.run(model, "Rename Entity") do
+          entity = E.find_deep!(id)
+          E.require_group_or_component!(entity, "entity #{id}")
+          entity.name = name unless name.nil?
+          unless description.nil?
+            if entity.is_a?(Sketchup::ComponentInstance)
+              copies = entity.definition.instances.length
+              if copies > 1
+                raise Core::StructuredError.new(-32602,
+                  "entity #{id} shares its component definition with #{copies - 1} other " \
+                  "copy/copies; the description belongs to the definition. Make this copy " \
+                  "unique first (make_unique), then retry")
+              end
+              entity.definition.description = description
+            elsif entity.respond_to?(:description=)
+              entity.description = description
+            else
+              raise Core::StructuredError.new(-32602,
+                "entity #{id} (#{entity.typename}) has no description to set")
+            end
+          end
+          row = describe_placed(entity)
+          row["description"] =
+            if entity.is_a?(Sketchup::ComponentInstance)
+              entity.definition.description
+            elsif entity.respond_to?(:description)
+              entity.description
+            end
+          row
+        end
+      end
+
+      # ===== make_unique ======================================================
+
+      def self.make_unique(params)
+        id = V.require_id(params)
+        model = E.active_model!
+        O.run(model, "Make Unique") do
+          entity = E.find_deep!(id)
+          E.require_group_or_component!(entity, "entity #{id}")
+          unless entity.respond_to?(:make_unique)
+            raise Core::StructuredError.new(-32602,
+              "entity #{id} (#{entity.typename}) does not support make_unique")
+          end
+          entity.make_unique
+          describe_placed(entity)
+        end
+      end
+
+      # ===== explode ==========================================================
+
+      def self.explode(params)
+        id = V.require_id(params)
+        model = E.active_model!
+        O.run(model, "Explode") do
+          entity = E.find_deep!(id)
+          E.require_group_or_component!(entity, "entity #{id}")
+          F.require_unshared!(entity, "entity #{id}")
+          type = entity.is_a?(Sketchup::Group) ? "group" : "component"
+          name = entity.name
+          result = entity.explode
+          new_ids = []
+          if result.is_a?(Array)
+            result.each do |child|
+              next unless child.respond_to?(:entityID)
+              new_ids << child.entityID if child.valid?
+            end
+          end
+          { "ok" => true, "id" => id, "type" => type, "name" => name,
+            "new_entity_ids" => new_ids }
+        end
+      end
+
+      # ===== batch ============================================================
+      #
+      # Runs an ordered list of tool calls in ONE undo step: the outer
+      # Operation.run holds the transaction and every mutating handler inside
+      # joins it (Operation.run's reentrancy flag). An error in any call
+      # aborts the whole batch. undo/redo/batch itself are refused inside.
+
+      BATCH_FORBIDDEN = %w[batch undo redo].freeze
+
+      def self.batch(params)
+        calls = params["calls"]
+        unless calls.is_a?(Array) && !calls.empty?
+          raise Core::StructuredError.new(-32602,
+            "field calls must be a non-empty array of {tool, arguments}")
+        end
+        entries = calls.each_with_index.map do |entry, index|
+          unless entry.is_a?(Hash) && entry["tool"].is_a?(String) && !entry["tool"].empty?
+            raise Core::StructuredError.new(-32602,
+              "calls[#{index}] must be an object with a non-empty string field tool")
+          end
+          if BATCH_FORBIDDEN.include?(entry["tool"])
+            raise Core::StructuredError.new(-32602,
+              "calls[#{index}]: #{entry['tool']} cannot be run inside batch")
+          end
+          arguments = entry["arguments"].nil? ? {} : entry["arguments"]
+          unless arguments.is_a?(Hash)
+            raise Core::StructuredError.new(-32602,
+              "calls[#{index}].arguments must be an object")
+          end
+          { "tool" => entry["tool"], "arguments" => arguments }
+        end
+        model = E.active_model!
+        O.run(model, "Batch") do
+          results = entries.map do |entry|
+            value = MCPforSketchUp::Handlers::Dispatch.call_handler(entry["tool"], entry["arguments"])
+            { "tool" => entry["tool"], "ok" => true, "result" => value }
+          end
+          { "ok" => true, "count" => results.length, "results" => results }
+        end
+      end
     end
   end
 end

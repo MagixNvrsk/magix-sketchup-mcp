@@ -199,6 +199,19 @@ class TestHandlerAtomicity < Minitest::Test
      %i[layers add], "Create Layer (L)"],
     [H::Joints, :create_mortise_tenon, { "mortise_id" => "1", "tenon_id" => "2" },
      %i[find_entity_by_id], "Mortise and Tenon"],
+    [H::Geometry, :transform_entities, { "ids" => ["1"], "move" => [1, 0, 0] },
+     %i[find_entity_by_id], "Transform Entities"],
+    [H::Geometry, :copy_entities, { "ids" => ["1"], "offset" => [1, 0, 0] },
+     %i[find_entity_by_id], "Copy Entities"],
+    [H::Model, :rename_entity, { "id" => "1", "name" => "renamed" },
+     %i[find_entity_by_id], "Rename Entity"],
+    [H::Model, :make_unique, { "id" => "1" },
+     %i[find_entity_by_id], "Make Unique"],
+    [H::Model, :explode, { "id" => "1" },
+     %i[find_entity_by_id], "Explode"],
+    [H::Model, :batch, { "calls" => [{ "tool" => "create_component",
+                                       "arguments" => { "type" => "cube", "dimensions" => [10, 10, 10] } }] },
+     %i[active_entities add_group], "Batch"],
   ].freeze
 
   # The handlers whose row call runs to the end over these fakes.

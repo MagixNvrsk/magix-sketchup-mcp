@@ -18,6 +18,20 @@ module MCPforSketchUp
       # otherwise answer with a success for edits that were rolled back.
       # To finish a block early, use `next value`.
       def self.run(model, label)
+        # Batch reentrancy (M1): when a handler runs inside an outer
+        # Operation.run (the batch tool), it joins that operation instead of
+        # opening a nested start/commit pair — SketchUp's operation stack has
+        # no nested transactions. Any exception still propagates to the outer
+        # call, whose ensure aborts the whole batch.
+        if @depth.to_i > 0
+          @depth += 1
+          begin
+            return yield
+          ensure
+            @depth -= 1
+          end
+        end
+        @depth = 1
         model.start_operation(label, true)
         completed = false
         raised = false
@@ -30,6 +44,7 @@ module MCPforSketchUp
           raised = true # for the ensure; the exception goes on as it is
           raise
         ensure
+          @depth = 0
           unless completed
             safe_abort(model)
             raise left_early(label) unless raised

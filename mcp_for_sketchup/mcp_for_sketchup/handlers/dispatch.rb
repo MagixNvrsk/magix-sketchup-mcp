@@ -103,7 +103,7 @@ module MCPforSketchUp
       # must stay a subset of this list (tests/test_contract.py reads both).
       READ_ONLY_TOOLS = %w[
         get_model_info list_components get_component_info find_components
-        list_layers get_selection get_viewport_screenshot get_version
+        list_layers list_entities get_selection get_viewport_screenshot get_version
       ].freeze
 
       # M-29 (spec §7.4): the arguments each wire name's handler reads. Any
@@ -134,6 +134,17 @@ module MCPforSketchUp
         "get_selection"           => %w[],
         "get_viewport_screenshot" => %w[max_size view_preset zoom_extents style restore_view],
         "get_version"             => %w[],
+        "list_entities"           => %w[entity_id types limit offset response_format],
+        "set_selection"           => %w[ids mode],
+        "open_context"            => %w[id],
+        "close_context"           => %w[],
+        "transform_entities"      => %w[ids move rotation scale mirror],
+        "copy_entities"           => %w[ids count offset angle_deg axis pivot],
+        "rename_entity"           => %w[id name description],
+        "make_unique"             => %w[id],
+        "explode"                 => %w[id],
+        "redo"                    => %w[],
+        "batch"                   => %w[calls],
       }.freeze
 
       # Names the first unknown argument in the order the client sent them. A
@@ -169,6 +180,17 @@ module MCPforSketchUp
         when "get_selection"         then Handlers::Model.get_selection(params)
         when "get_viewport_screenshot" then Handlers::View.viewport_screenshot(params)
         when "get_version"             then Handlers::System.get_version(params)
+        when "list_entities"           then Handlers::Model.list_entities(params)
+        when "set_selection"           then Handlers::Model.set_selection(params)
+        when "open_context"            then Handlers::Model.open_context(params)
+        when "close_context"           then Handlers::Model.close_context(params)
+        when "rename_entity"           then Handlers::Model.rename_entity(params)
+        when "make_unique"             then Handlers::Model.make_unique(params)
+        when "explode"                 then Handlers::Model.explode(params)
+        when "redo"                    then Handlers::Model.redo(params)
+        when "batch"                   then Handlers::Model.batch(params)
+        when "transform_entities"      then Handlers::Geometry.transform_entities(params)
+        when "copy_entities"           then Handlers::Geometry.copy_entities(params)
         else
           raise Core::StructuredError.new(-32601, "unknown tool: #{tool}")
         end

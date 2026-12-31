@@ -76,6 +76,48 @@ module MCPforSketchUp
         entity.material = identity[:material] unless identity[:material].nil?
         entity
       end
+
+      # Find an entity by its persistent id anywhere in the model, not only at
+      # the top level: faces, edges and vertices inside groups and components
+      # included (M1). Falls back from Model#find_entity_by_id to a bounded
+      # traversal of every definition once — a definition placed twice holds
+      # the same sub-entities, so visiting it once is enough.
+      def self.find_deep!(id)
+        int_id =
+          begin
+            Integer(id.to_s, 10)
+          rescue ArgumentError, TypeError
+            raise E.new(-32602, "field id must be an integer ID, got #{id.inspect}")
+          end
+        model = active_model!
+        root = model.find_entity_by_id(int_id)
+        return root if root && root.valid?
+
+        visited = {}
+        walk = lambda do |entities|
+          entities.each do |entity|
+            return entity if entity.entityID == int_id && entity.valid?
+            next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+            definition = entity.definition
+            key = definition.object_id
+            next if visited[key]
+            visited[key] = true
+            found = walk.call(definition.entities)
+            return found if found
+          end
+          nil
+        end
+
+        found = walk.call(model.entities)
+        return found if found
+        model.definitions.each do |definition|
+          next if visited[definition.object_id]
+          visited[definition.object_id] = true
+          found = walk.call(definition.entities)
+          return found if found
+        end
+        raise E.new(-32602, "entity #{int_id} not found")
+      end
     end
   end
 end

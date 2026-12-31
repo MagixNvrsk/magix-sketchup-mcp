@@ -42,6 +42,7 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     # READ_ONLY_TOOLS (dispatch.rb) lists it too.
     "get_viewport_screenshot": _READ,
     "get_version": _READ,
+    "list_entities": _READ,
     "create_component": _hints(False),
     # Writes a new file on the SketchUp host each time.
     "export_scene": _hints(False),
@@ -56,6 +57,17 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "create_mortise_tenon": _hints(False, destructive=True),
     "undo": _hints(False, destructive=True),
     "eval_ruby": _hints(False, destructive=True, open_world=True),
+    # M1 tools (foundation batch).
+    "set_selection": _hints(False),
+    "open_context": _hints(False, idempotent=True),
+    "close_context": _hints(False, idempotent=True),
+    "transform_entities": _hints(False, destructive=True),
+    "copy_entities": _hints(False),
+    "rename_entity": _hints(False, idempotent=True),
+    "make_unique": _hints(False),
+    "explode": _hints(False, destructive=True),
+    "redo": _hints(False, destructive=True),
+    "batch": _hints(False, destructive=True),
 }
 
 # MCP tool name -> wire name, where they differ.
