@@ -76,6 +76,15 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "soften_smooth": _hints(False, destructive=True),
     "outer_shell": _hints(False, destructive=True),
     "delete_entities": _hints(False, destructive=True),
+    # M2 finish + M3a materials.
+    "list_materials": _READ,
+    "offset_edges": _hints(False, destructive=True),
+    "intersect_entities": _hints(False, destructive=True),
+    "create_guide": _hints(False),
+    "create_material": _hints(False),
+    "edit_material": _hints(False, idempotent=True),
+    "unpaint": _hints(False, destructive=True, idempotent=True),
+    "purge_materials": _hints(False, destructive=True),
 }
 
 # MCP tool name -> wire name, where they differ.

@@ -57,6 +57,14 @@ EXPECTED = {
     "soften_smooth": (False, True, False, False),
     "outer_shell": (False, True, False, False),
     "delete_entities": (False, True, False, False),
+    "list_materials": (True, False, True, False),
+    "offset_edges": (False, True, False, False),
+    "intersect_entities": (False, True, False, False),
+    "create_guide": (False, False, False, False),
+    "create_material": (False, False, False, False),
+    "edit_material": (False, False, True, False),
+    "unpaint": (False, True, True, False),
+    "purge_materials": (False, True, False, False),
 }
 
 
@@ -77,8 +85,8 @@ def test_the_annotations_are_the_decided_ones():
 def test_retry_safe_tools_are_the_read_only_ones():
     assert connection._RETRY_SAFE_TOOLS == read_only_wire_names() == {
         "get_model_info", "list_components", "get_component_info", "find_components",
-        "list_layers", "list_entities", "get_selection", "get_viewport_screenshot",
-        "get_version"}
+        "list_layers", "list_entities", "list_materials", "get_selection",
+        "get_viewport_screenshot", "get_version"}
 
 
 def test_wire_names_cover_the_renamed_tools_only():

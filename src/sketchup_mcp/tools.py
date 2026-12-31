@@ -1448,3 +1448,174 @@ async def delete_entities(
     Returns: JSON {ok: true, deleted}.
     """
     return await _call(ctx, "delete_entities", ids=[str(i) for i in ids])
+
+
+# ---------------------------------------------------------------------------
+# M2 finish (offset/intersect/guides) and M3a materials
+# ---------------------------------------------------------------------------
+
+@_tool
+async def offset_edges(
+    ctx: Context,
+    ids: Annotated[
+        list[EntityId],
+        Field(min_length=3, description="Edge ids forming one closed planar loop (from list_entities)"),
+    ],
+    distance: Annotated[
+        float,
+        Field(description="Offset in mm: positive grows the loop outward, negative shrinks it; non-zero"),
+    ],
+) -> str | CallToolResult:
+    """Offset a closed planar loop of straight edges by distance mm (spike).
+
+    The edges must form a single simple closed loop in one group/definition.
+    Positive distance grows the loop outward, negative shrinks it. Curved
+    edges, non-planar loops and non-closed sets are refused. One undo step;
+    the new loop is added to the same entities collection.
+
+    Returns: JSON {ok: true, edge_ids[]}.
+    """
+    return await _call(ctx, "offset_edges", ids=[str(i) for i in ids], distance=distance)
+
+
+@_tool
+async def intersect_entities(
+    ctx: Context,
+    target_id: EntityId,
+    tool_id: EntityId,
+) -> str | CallToolResult:
+    """Solid Tools → Intersect of two overlapping manifold solid groups.
+
+    Returns: JSON {id, name, type, bbox_mm{min,max}|null}.
+    """
+    return await _call(ctx, "intersect_entities", target_id=str(target_id), tool_id=str(tool_id))
+
+
+@_tool
+async def create_guide(
+    ctx: Context,
+    type: Annotated[
+        Literal["line", "point"],
+        Field(description="line: infinite construction line through start→end; point: construction point at position"),
+    ],
+    start: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Construction line first point [x, y, z] in mm"),
+    ] = None,
+    end: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Construction line second point [x, y, z] in mm"),
+    ] = None,
+    position: Annotated[
+        Optional[Annotated[list[float], Field(min_length=3, max_length=3)]],
+        Field(description="Construction point position [x, y, z] in mm"),
+    ] = None,
+) -> str | CallToolResult:
+    """Create a construction line (type=line: start/end) or point (type=point: position).
+
+    Returns: JSON {ok: true, id, type: "cline"|"cpoint"}.
+    """
+    args: dict = {"type": type}
+    for key, value in (("start", start), ("end", end), ("position", position)):
+        if value is not None:
+            args[key] = value
+    return await _call(ctx, "create_guide", **args)
+
+
+@_tool
+async def list_materials(ctx: Context) -> str | CallToolResult:
+    """List all materials in the model (read-only).
+
+    Returns: JSON {materials: [{name, color, rgb[3], alpha, texture|null,
+    metallic|null, roughness|null}]}.
+    """
+    return await _call(ctx, "list_materials")
+
+
+@_tool
+async def create_material(
+    ctx: Context,
+    name: Annotated[str, Field(min_length=1, description="Unique material name (use edit_material if it exists)")],
+    color: Annotated[
+        Optional[str],
+        Field(description="Hex color '#rrggbb' (optional, default white)"),
+    ] = None,
+    alpha: Annotated[
+        Optional[float], Field(ge=0, le=1, description="Opacity 0..1 (optional)"),
+    ] = None,
+    metallic: Annotated[
+        Optional[float], Field(ge=0, le=1, description="PBR metallic factor 0..1 (optional)"),
+    ] = None,
+    roughness: Annotated[
+        Optional[float], Field(ge=0, le=1, description="PBR roughness factor 0..1 (optional)"),
+    ] = None,
+) -> str | CallToolResult:
+    """Create a material with optional color, opacity and PBR factors.
+
+    One undo step. An existing material name is refused with -32602 (use
+    edit_material). PBR factors need SketchUp support for metallic_factor /
+    roughness_factor.
+
+    Returns: JSON {name, color, rgb[3], alpha, texture|null, metallic|null, roughness|null}.
+    """
+    args: dict = {"name": name}
+    for key, value in (("color", color), ("alpha", alpha), ("metallic", metallic), ("roughness", roughness)):
+        if value is not None:
+            args[key] = value
+    return await _call(ctx, "create_material", **args)
+
+
+@_tool
+async def edit_material(
+    ctx: Context,
+    name: Annotated[str, Field(min_length=1, description="Name of an existing material")],
+    color: Annotated[
+        Optional[str],
+        Field(description="New hex color '#rrggbb' (optional)"),
+    ] = None,
+    alpha: Annotated[
+        Optional[float], Field(ge=0, le=1, description="New opacity 0..1 (optional)"),
+    ] = None,
+    metallic: Annotated[
+        Optional[float], Field(ge=0, le=1, description="New PBR metallic factor 0..1 (optional)"),
+    ] = None,
+    roughness: Annotated[
+        Optional[float], Field(ge=0, le=1, description="New PBR roughness factor 0..1 (optional)"),
+    ] = None,
+) -> str | CallToolResult:
+    """Edit color, opacity and/or PBR factors of an existing material.
+
+    Only the given fields change. One undo step. -32602 when the material
+    does not exist or a value is out of range.
+
+    Returns: JSON {name, color, rgb[3], alpha, texture|null, metallic|null, roughness|null}.
+    """
+    args: dict = {"name": name}
+    for key, value in (("color", color), ("alpha", alpha), ("metallic", metallic), ("roughness", roughness)):
+        if value is not None:
+            args[key] = value
+    return await _call(ctx, "edit_material", **args)
+
+
+@_tool
+async def unpaint(
+    ctx: Context,
+    id: EntityId,
+) -> str | CallToolResult:
+    """Remove the material from a group, component instance, face or edge.
+
+    Direct faces of a group/component are cleared too (the copy is made unique
+    first); an entity inside a shared definition is refused with -32602.
+
+    Returns: JSON {id, name, type, bbox_mm{min,max}|null}.
+    """
+    return await _call(ctx, "unpaint", id=str(id))
+
+
+@_tool
+async def purge_materials(ctx: Context) -> str | CallToolResult:
+    """Remove unused materials from the model (Materials#purge_unused).
+
+    Returns: JSON {ok: true, removed, remaining}.
+    """
+    return await _call(ctx, "purge_materials")

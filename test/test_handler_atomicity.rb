@@ -226,6 +226,20 @@ class TestHandlerAtomicity < Minitest::Test
      %i[find_entity_by_id], "Outer Shell"],
     [H::Geometry, :delete_entities, { "ids" => ["1"] },
      %i[find_entity_by_id], "Delete Entities"],
+    [H::Geometry, :offset_edges, { "ids" => ["1", "2", "3"], "distance" => 10 },
+     %i[find_entity_by_id], "Offset Edges"],
+    [H::Geometry, :intersect_entities, { "target_id" => "1", "tool_id" => "2" },
+     %i[find_entity_by_id], "Intersect Entities"],
+    [H::Geometry, :create_guide, { "type" => "line", "start" => [0, 0, 0], "end" => [1, 0, 0] },
+     %i[active_entities], "Create Guide"],
+    [H::Materials, :create_material, { "name" => "blue" },
+     %i[materials add], "Create Material"],
+    [H::Materials, :edit_material, { "name" => "red", "alpha" => 0.5 },
+     [:materials, :[]], "Edit Material"],
+    [H::Materials, :unpaint, { "id" => "1" },
+     %i[find_entity_by_id], "Unpaint"],
+    [H::Materials, :purge_materials, {},
+     %i[materials purge_unused], "Purge Materials"],
   ].freeze
 
   # The handlers whose row call runs to the end over these fakes.

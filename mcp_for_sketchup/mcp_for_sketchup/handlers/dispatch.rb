@@ -103,7 +103,8 @@ module MCPforSketchUp
       # must stay a subset of this list (tests/test_contract.py reads both).
       READ_ONLY_TOOLS = %w[
         get_model_info list_components get_component_info find_components
-        list_layers list_entities get_selection get_viewport_screenshot get_version
+        list_layers list_entities list_materials get_selection
+        get_viewport_screenshot get_version
       ].freeze
 
       # M-29 (spec §7.4): the arguments each wire name's handler reads. Any
@@ -152,6 +153,14 @@ module MCPforSketchUp
         "soften_smooth"           => %w[id angle_deg soft smooth],
         "outer_shell"             => %w[target_id tool_id],
         "delete_entities"         => %w[ids],
+        "offset_edges"            => %w[ids distance],
+        "intersect_entities"      => %w[target_id tool_id],
+        "create_guide"            => %w[type start end position],
+        "list_materials"          => %w[],
+        "create_material"         => %w[name color alpha metallic roughness],
+        "edit_material"           => %w[name color alpha metallic roughness],
+        "unpaint"                 => %w[id],
+        "purge_materials"         => %w[],
       }.freeze
 
       # Names the first unknown argument in the order the client sent them. A
@@ -205,6 +214,14 @@ module MCPforSketchUp
         when "soften_smooth"           then Handlers::Geometry.soften_smooth(params)
         when "outer_shell"             then Handlers::Geometry.outer_shell(params)
         when "delete_entities"         then Handlers::Geometry.delete_entities(params)
+        when "offset_edges"            then Handlers::Geometry.offset_edges(params)
+        when "intersect_entities"      then Handlers::Geometry.intersect_entities(params)
+        when "create_guide"            then Handlers::Geometry.create_guide(params)
+        when "list_materials"          then Handlers::Materials.list_materials(params)
+        when "create_material"         then Handlers::Materials.create_material(params)
+        when "edit_material"           then Handlers::Materials.edit_material(params)
+        when "unpaint"                 then Handlers::Materials.unpaint(params)
+        when "purge_materials"         then Handlers::Materials.purge_materials(params)
         else
           raise Core::StructuredError.new(-32601, "unknown tool: #{tool}")
         end

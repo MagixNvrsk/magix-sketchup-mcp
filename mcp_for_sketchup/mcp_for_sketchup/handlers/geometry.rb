@@ -764,6 +764,197 @@ module MCPforSketchUp
           { "ok" => true, "deleted" => deleted }
         end
       end
+
+      # ----- M2 finish: offset_edges / intersect_entities / create_guide -------
+
+      def self.cross3(a, b)
+        [a[1] * b[2] - a[2] * b[1],
+         a[2] * b[0] - a[0] * b[2],
+         a[0] * b[1] - a[1] * b[0]]
+      end
+
+      def self.dot3(a, b)
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+      end
+
+      # Solid Tools → Intersect of two manifold solid groups.
+      def self.intersect_entities(params)
+        target_id = V.require_id(params, "target_id")
+        tool_id = V.require_id(params, "tool_id")
+        if target_id == tool_id
+          raise Core::StructuredError.new(-32602, "target_id and tool_id must be different entities")
+        end
+        model = E.active_model!
+        O.run(model, "Intersect Entities") do
+          target = E.find_deep!(target_id)
+          tool = E.find_deep!(tool_id)
+          [["target_id", target_id, target], ["tool_id", tool_id, tool]].each do |label, id, ent|
+            unless ent.is_a?(Sketchup::Group)
+              raise Core::StructuredError.new(-32602,
+                "intersect_entities needs groups; #{label} #{id} is a #{ent.typename}")
+            end
+            F.require_unshared!(ent, "entity #{id}")
+          end
+          result = target.intersect(tool)
+          if result.nil?
+            raise Core::StructuredError.new(-32603,
+              "intersect returned nothing; both groups must be manifold solids and overlap")
+          end
+          describe_entity(result)
+        end
+      end
+
+      # Orders the edges into one closed loop of vertex positions (inches) or
+      # raises -32602 for anything else.
+      def self.offset_loop_points(edges)
+        adj = Hash.new { |h, k| h[k] = [] }
+        edges.each do |e|
+          a, b = e.vertices.map { |v| v.position.to_a }
+          adj[a] << [b, e] unless adj[a].any? { |p, _| p == b }
+          adj[b] << [a, e] unless adj[b].any? { |p, _| p == a }
+        end
+        unless adj.values.all? { |list| list.length == 2 }
+          raise Core::StructuredError.new(-32602,
+            "offset_edges needs one closed loop of edges (every vertex shared by exactly 2 edges)")
+        end
+        start = adj.keys.first
+        pts = [start]
+        prev_edge = nil
+        cur = start
+        loop do
+          nxt = adj[cur].find { |_, e| !e.equal?(prev_edge) }
+          break if nxt.nil?
+          nxt_pt, edge = nxt
+          prev_edge = edge
+          break if nxt_pt == start
+          pts << nxt_pt
+          cur = nxt_pt
+          if pts.length > edges.length
+            raise Core::StructuredError.new(-32602, "offset_edges loop did not close")
+          end
+        end
+        unless pts.length == edges.length
+          raise Core::StructuredError.new(-32602, "offset_edges needs a single simple closed loop")
+        end
+        pts
+      end
+
+      # Offset a closed planar loop of straight edges by distance mm:
+      # positive grows the loop outward, negative shrinks it. Spike limits:
+      # a simple closed loop of straight edges in one group/definition.
+      def self.offset_edges(params)
+        raw_ids = params["ids"]
+        unless raw_ids.is_a?(Array) && raw_ids.length >= 3
+          raise Core::StructuredError.new(-32602, "field ids must be an array of at least 3 edge IDs")
+        end
+        distance = params["distance"]
+        raise Core::StructuredError.new(-32602, "missing required field: distance") if distance.nil?
+        unless distance.is_a?(Numeric)
+          raise Core::StructuredError.new(-32602, "field distance must be a number")
+        end
+        if distance.abs <= 1e-9
+          raise Core::StructuredError.new(-32602, "field distance must be non-zero, got #{distance}")
+        end
+        model = E.active_model!
+        O.run(model, "Offset Edges") do
+          edges = raw_ids.map do |raw|
+            e = E.find_deep!(raw)
+            unless e.is_a?(Sketchup::Edge)
+              raise Core::StructuredError.new(-32602,
+                "offset_edges needs edges; entity #{e.entityID} is a #{e.typename}")
+            end
+            F.require_unshared!(e, "entity #{e.entityID}")
+            e
+          end
+          containers = edges.map { |e| container_of(e) }
+          unless containers.all? { |c| c.equal?(containers.first) }
+            raise Core::StructuredError.new(-32602,
+              "offset_edges needs edges from the same group/definition")
+          end
+          container = containers.first
+          pts = offset_loop_points(edges)
+          n = pts.length
+          nx = ny = nz = 0.0
+          n.times do |i|
+            a = pts[i]
+            b = pts[(i + 1) % n]
+            nx += (a[1] - b[1]) * (a[2] + b[2])
+            ny += (a[2] - b[2]) * (a[0] + b[0])
+            nz += (a[0] - b[0]) * (a[1] + b[1])
+          end
+          nlen = Math.sqrt(nx * nx + ny * ny + nz * nz)
+          if nlen < 1e-12
+            raise Core::StructuredError.new(-32602, "offset_edges needs a non-degenerate planar loop")
+          end
+          normal = [nx / nlen, ny / nlen, nz / nlen]
+          dist = U.mm_to_inch(distance.to_f)
+          units = []
+          offs = []
+          n.times do |i|
+            a = pts[i]
+            b = pts[(i + 1) % n]
+            e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+            el = Math.sqrt(dot3(e, e))
+            raise Core::StructuredError.new(-32602, "offset_edges needs non-zero edges") if el < 1e-12
+            u = [e[0] / el, e[1] / el, e[2] / el]
+            units << u
+            out = cross3(u, normal)
+            offs << [a[0] + out[0] * dist, a[1] + out[1] * dist, a[2] + out[2] * dist]
+          end
+          new_pts = []
+          n.times do |i|
+            prev = (i - 1) % n
+            p1 = offs[prev]
+            d1 = units[prev]
+            p2 = offs[i]
+            d2 = units[i]
+            c = cross3(d1, d2)
+            cn = dot3(c, c)
+            if cn < 1e-12
+              out = cross3(d2, normal)
+              new_pts << [pts[i][0] + out[0] * dist,
+                          pts[i][1] + out[1] * dist,
+                          pts[i][2] + out[2] * dist]
+            else
+              w = [p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]]
+              t = dot3(cross3(w, d2), c) / cn
+              new_pts << [p1[0] + d1[0] * t, p1[1] + d1[1] * t, p1[2] + d1[2] * t]
+            end
+          end
+          ring = (new_pts + [new_pts.first]).map do |p|
+            Geom::Point3d.new(p[0], p[1], p[2])
+          end
+          created = container.add_edges(ring)
+          { "ok" => true,
+            "edge_ids" => Array(created).map { |e| e.respond_to?(:entityID) ? e.entityID : nil }.compact }
+        end
+      end
+
+      # Construction line (type=line: start/end) or construction point
+      # (type=point: position) in the current edit context.
+      def self.create_guide(params)
+        type = V.require_enum(params, "type", %w[line point])
+        model = E.active_model!
+        O.run(model, "Create Guide") do
+          ents = model.active_entities
+          if type == "line"
+            start = V.require_coords3(params, "start")
+            finish = V.require_coords3(params, "end")
+            guide = ents.add_cline(pt_mm(start), pt_mm(finish))
+            if guide.nil?
+              raise Core::StructuredError.new(-32603, "could not create construction line")
+            end
+            { "ok" => true, "id" => guide.entityID, "type" => "cline" }
+          else
+            position = V.require_coords3(params, "position")
+            guide = ents.add_cpoint(pt_mm(position))
+            if guide.nil?
+              raise Core::StructuredError.new(-32603, "could not create construction point")
+            end
+            { "ok" => true, "id" => guide.entityID, "type" => "cpoint" }
+          end
+        end
+      end
     end
   end
 end

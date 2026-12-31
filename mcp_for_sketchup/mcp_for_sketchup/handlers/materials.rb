@@ -134,6 +134,122 @@ module MCPforSketchUp
           entity.material = material
         end
       end
+
+      # ===== M3a: material library ============================================
+
+      def self.describe_material(m)
+        color = m.color
+        {
+          "name" => m.name,
+          "color" => color ? color.to_s : nil,
+          "rgb" => color ? color.to_a[0, 3] : nil,
+          "alpha" => m.alpha,
+          "texture" => (m.texture ? m.texture.filename : nil),
+          "metallic" => (m.respond_to?(:metallic_factor) ? m.metallic_factor : nil),
+          "roughness" => (m.respond_to?(:roughness_factor) ? m.roughness_factor : nil)
+        }
+      end
+
+      def self.list_materials(_params)
+        model = E.active_model!
+        { "materials" => model.materials.map { |m| describe_material(m) } }
+      end
+
+      HEX_RE = /\A#\h{6}\z/.freeze
+
+      def self.hex_color!(value, key)
+        unless value.is_a?(String) && HEX_RE.match?(value)
+          raise Core::StructuredError.new(-32602,
+            "field #{key} must be a '#rrggbb' hex color string, got #{value.inspect}")
+        end
+        r = value[1..2].to_i(16)
+        g = value[3..4].to_i(16)
+        b = value[5..6].to_i(16)
+        Sketchup::Color.new(r, g, b)
+      end
+
+      def self.optional_unit!(params, key)
+        return nil unless params.key?(key)
+        v = params[key]
+        raise Core::StructuredError.new(-32602, "field #{key} must be a number") unless v.is_a?(Numeric)
+        unless v >= 0.0 && v <= 1.0
+          raise Core::StructuredError.new(-32602, "field #{key} must be in 0..1, got #{v}")
+        end
+        v.to_f
+      end
+
+      def self.apply_material_props!(material, params)
+        material.color = hex_color!(params["color"], "color") if params.key?("color")
+        material.alpha = optional_unit!(params, "alpha") if params.key?("alpha")
+        if params.key?("metallic")
+          unless material.respond_to?(:metallic_factor=)
+            raise Core::StructuredError.new(-32603, "this material has no metallic_factor")
+          end
+          material.metallic_factor = optional_unit!(params, "metallic")
+        end
+        if params.key?("roughness")
+          unless material.respond_to?(:roughness_factor=)
+            raise Core::StructuredError.new(-32603, "this material has no roughness_factor")
+          end
+          material.roughness_factor = optional_unit!(params, "roughness")
+        end
+      end
+
+      def self.create_material(params)
+        name = V.require_string(params, "name")
+        hex_color!(params["color"], "color") if params.key?("color")
+        %w[alpha metallic roughness].each { |k| optional_unit!(params, k) if params.key?(k) }
+        model = E.active_model!
+        O.run(model, "Create Material") do
+          if model.materials[name]
+            raise Core::StructuredError.new(-32602,
+              "material '#{name}' already exists; use edit_material")
+          end
+          material = model.materials.add(name)
+          apply_material_props!(material, params)
+          describe_material(material)
+        end
+      end
+
+      def self.edit_material(params)
+        name = V.require_string(params, "name")
+        hex_color!(params["color"], "color") if params.key?("color")
+        %w[alpha metallic roughness].each { |k| optional_unit!(params, k) if params.key?(k) }
+        model = E.active_model!
+        O.run(model, "Edit Material") do
+          material = model.materials[name]
+          raise Core::StructuredError.new(-32602, "material '#{name}' not found") if material.nil?
+          apply_material_props!(material, params)
+          describe_material(material)
+        end
+      end
+
+      def self.unpaint(params)
+        id = V.require_id(params)
+        model = E.active_model!
+        O.run(model, "Unpaint") do
+          entity = E.find_deep!(id)
+          require_paintable!(entity, id)
+          F.require_unshared!(entity, "entity #{id}")
+          if entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+            E.mutable_entity_collection(entity).grep(Sketchup::Face).each { |f| f.material = nil }
+            entity.material = nil
+          else
+            entity.material = nil
+          end
+          MCPforSketchUp::Handlers::Geometry.describe_entity(entity)
+        end
+      end
+
+      def self.purge_materials(_params)
+        model = E.active_model!
+        O.run(model, "Purge Materials") do
+          before = model.materials.length
+          model.materials.purge_unused
+          { "ok" => true, "removed" => before - model.materials.length,
+            "remaining" => model.materials.length }
+        end
+      end
     end
   end
 end
