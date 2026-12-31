@@ -6,6 +6,7 @@
 
 | Task triggers (EN / RU) | Topic | Load when |
 |---|---|---|
+| solid, boolean, CSG, monolith, overlap, mortar, joint, arch, voussoir / сплошной, монолит, пересечение, булева, шов, раствор, арка, клин | [solid_modeling.md](solid_modeling.md) | Building complex assemblies from multiple solids: monolithic volumes, CSG cuts/unions, non-overlapping joints, roofs and brick arches |
 | roof, rafters, ridge, hip rafters, lathing, eave, chimney cutout / кровля, стропила, конёк, накосные, обрешётка, свес, дымоход, вырез | [roof.md](roof.md) | Building or changing any roof structure, inspecting roof bearing, ridge, hips or penetrations |
 | walls, masonry, brick, lintel, bond beam, wall plate, window quarter / стены, кладка, кирпич, перемычка, армопояс, мауэрлат, четверть | [walls.md](walls.md) | Building walls, masonry, wall top/wall plate, wall openings or checking wall geometry |
 | window, door, opening, glazing, window sill, installation seam / окна, двери, проём, остекление, отлив, монтажный шов | [openings.md](openings.md) | Placing or validating windows, doors, glazing bays, sills or installation seams |

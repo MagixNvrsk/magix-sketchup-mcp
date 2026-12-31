@@ -13,6 +13,7 @@ Instructions for AI agents in `sketchup-mcp2`. This file is the small always-loa
 
 ## Core invariants (always)
 
+- **Solid modeling:** monolithic closed solids by functional role by default; individual bricks only when explicitly requested. No overlapping solid volumes — union for monoliths, difference for cutouts/notches, intersection for trimming; joints are disjoint fillers/gaps. Load `knowledge/solid_modeling.md` for multi-solid assemblies.
 - MCP arguments/results are **mm** and **degrees**; coordinates/`bbox_mm` are world coordinates. SketchUp Ruby uses inches.
 - Typed MCP tools first; `eval_ruby` only for lifecycle/camera/diagnostics and when typed tools cannot express the operation.
 - One mutating call = one undo step via `Helpers::Operation.run`; verify `bbox_mm`/result after mutation.
