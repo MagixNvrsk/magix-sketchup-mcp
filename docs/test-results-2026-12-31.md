@@ -67,3 +67,17 @@ QA перед коммитом измерителей (`d5f789d`):
 - Дополнительно: `measure_area id=570702` → `40000.000000000146`; `measure_angle p1=[20200,0,0], apex=[20100,0,0], p2=[20100,200,0]` → `90.0`.
 
 Уборка: `REVIEW_SMOKE_CUBE` удалён отдельной операцией (`smoke_left: 0`), модель не сохранялась (`path=""`, `modified=true`). На момент проверки после уборки в модели было: entities 54, groups 33, components 1, Edge 12, Face 6, ConstructionLine 1, ConstructionPoint 1 (кроме smoke, в модели присутствовали изменения, сделанные вне smoke).
+
+## M3b: модульные тесты и живой smoke
+
+Коммит `16e540b` (`feat(mcp): M3b textures, rendering options and styles`); тесты и фикс после него.
+
+- Python: добавлен `tests/test_m3b_tools.py` (10 тестов на аргументы обёрток); `uv run --no-sync pytest tests/ -q` → `291 passed, 1 skipped in 3.07s`.
+- Ruby: добавлен `test/test_z_m3b.rb` (21 тест, 115 assertions: текстуры, `rendering_options`, стили); `ruby test/run_all.rb` → `873 runs, 3689 assertions, 4 failures, 4 errors, 1 skips` — 8 известных падений Windows, новых нет.
+- Живой smoke через `scripts/dev_call.py` (SketchUp 2027 pid 11552, плагин перезагружен на `0.7.0`): модель `sketchup-test-scene` (`C:\Users\Админ\Documents\MultiTool\HomeChats\Chat-11\sketchup-test-scene.skp`, `modified=true`, не сохранялась), временный куб `REVIEW_M3B_CUBE` id `570934`, грань `570943`.
+  - `set_texture`: texture `C:/skwork/tex-probe.png`, material `REVIEW_M3B_TEX`, `width_mm=100`, `height_mm=100` → `texture.width_mm=100.0`, `height_mm=100.0`, image `64×64`; материал назначен грани.
+  - `get_face_texture` до позиционирования: `material="REVIEW_M3B_TEX"`, `texture.filename="C:/skwork/tex-probe.png"`, `positioned=false`, `projected=false`.
+  - `position_texture` (`rotation_deg=30`, `front=true`) прошёл без ошибки. Живой smoke выявил дефект: `Face#texture_positioned?(material)` и `texture_projected?(material)` в SketchUp 2027 требуют аргумент `material`; вызов без него давал `ArgumentError`, который `rescue` превращал в `false`. Исправлено; после перезагрузки `get_face_texture` вернул `positioned=true`, `projected=false`.
+  - `get_rendering_options keys=["RenderMode","Texture"]` → `{"RenderMode":2,"Texture":true}`; `set_rendering_options {"RenderMode":3}` → `{"ok":true,"options":{"RenderMode":3}}`; восстановлено `{"RenderMode":2}`.
+  - `list_styles` → `[{index:0,name:"[Simple Style]",description:"[Default face colors. Blue sky and gray background color.]",selected:true}]`, `selected="[Simple Style]"`; `set_style {"name":"[Simple Style]"}` → `ok:true`.
+- Уборка: `REVIEW_M3B_CUBE` удалён, материал `REVIEW_M3B_TEX` удалён (`removed_group:true`, `removed_material:true`), `smoke_left:0`, `material_left:false`, `RenderMode=2`, стиль `[Simple Style]`, состав модели вернулся к исходным `36` сущностям (`33` группы, `1` компонент); модель не сохранялась.

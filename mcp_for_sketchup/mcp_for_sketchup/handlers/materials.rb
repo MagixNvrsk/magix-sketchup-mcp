@@ -6,6 +6,7 @@ module MCPforSketchUp
       E = MCPforSketchUp::Helpers::Entities
       O = MCPforSketchUp::Helpers::Operation
       F = MCPforSketchUp::Helpers::Frames
+      U = MCPforSketchUp::Helpers::Units
 
       NAMED_COLORS = {
         "red"     => [255, 0, 0],
@@ -268,8 +269,8 @@ module MCPforSketchUp
       def self.face_texture_info(face)
         material = face.material
         texture = material && material.texture
-        positioned = texture ? (face.texture_positioned? rescue false) : false
-        projected = texture ? (face.texture_projected? rescue false) : false
+        positioned = texture ? (face.texture_positioned?(material) rescue false) : false
+        projected = texture ? (face.texture_projected?(material) rescue false) : false
         {
           "id" => face.entityID,
           "type" => "face",
