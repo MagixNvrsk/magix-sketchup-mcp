@@ -86,6 +86,11 @@ EXPECTED = {
     "set_section_plane": (False, False, True, False),
     "list_section_planes": (True, False, True, False),
     "shadow_info": (False, False, True, False),
+    "read_export_file": (True, False, True, False),
+    "save_model": (False, False, True, False),
+    "save_as": (False, False, False, False),
+    "open_model": (False, True, False, False),
+    "import_scene": (False, False, False, False),
 }
 
 
@@ -110,7 +115,7 @@ def test_retry_safe_tools_are_the_read_only_ones():
         "get_face_texture", "get_rendering_options", "list_styles",
         "get_viewport_screenshot", "get_version",
         "measure_distance", "measure_area", "measure_angle",
-        "get_camera", "list_scenes", "list_section_planes"}
+        "get_camera", "list_scenes", "list_section_planes", "read_export_file"}
 
 
 def test_wire_names_cover_the_renamed_tools_only():

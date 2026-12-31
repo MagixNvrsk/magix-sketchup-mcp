@@ -109,6 +109,12 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "set_section_plane": _hints(False, idempotent=True),
     "list_section_planes": _READ,
     "shadow_info": _hints(False, idempotent=True),
+    # M5: files, export reading, save/open and import.
+    "read_export_file": _READ,
+    "save_model": _hints(False, idempotent=True),
+    "save_as": _hints(False),
+    "open_model": _hints(False, destructive=True),
+    "import_scene": _hints(False),
 }
 
 # MCP tool name -> wire name, where they differ.

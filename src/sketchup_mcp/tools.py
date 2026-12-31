@@ -348,22 +348,32 @@ async def set_material(
 async def export_scene(
     ctx: Context,
     format: Annotated[
-        Literal["skp", "obj", "dae", "stl", "png", "jpg"],
+        Literal["skp", "obj", "dae", "stl", "png", "jpg", "dwg", "dxf", "pdf"],
         Field(description="skp (native), obj / dae / stl (geometry), "
-                          "png / jpg (viewport render)"),
+                          "dwg / dxf / pdf (CAD and 2D CAD/PDF), png / jpg (viewport render)"),
     ] = "skp",
+    scope: Annotated[
+        Literal["all", "selection"],
+        Field(description="all (default) or selection (obj, dae, stl, dwg, dxf, pdf only)"),
+    ] = "all",
 ) -> str | CallToolResult:
     """Export the current scene to a temp file on the SketchUp host.
 
-    Formats: skp (native), obj / dae / stl (geometry), png / jpg (viewport
-    render, default 1920×1080). The file is written on the machine running
-    SketchUp — on a split-host setup the path is not directly readable here.
-    An untitled model cannot be exported to skp (-32602) — the user must save
-    it first; other formats work.
+    Formats: skp (native), obj / dae / stl (geometry), dwg / dxf / pdf (CAD
+    and 2D), png / jpg (viewport render, default 1920×1080). scope=selection
+    exports only selected entities and is supported for obj, dae, stl, dwg,
+    dxf and pdf; it is refused for skp, png and jpg (-32602). The file is
+    written on the machine running SketchUp — on a split-host setup the path
+    is not directly readable here (use read_export_file). An untitled model
+    cannot be exported to skp (-32602) — the user must save it first; other
+    formats work.
 
     Returns: JSON {path, format}.
     """
-    return await _call(ctx, "export", format=format)
+    args: dict = {"format": format}
+    if scope != "all":
+        args["scope"] = scope
+    return await _call(ctx, "export", **args)
 
 
 # Pydantic always sends the sized defaults (50/25/10 mm) on the wire, so they
@@ -2159,3 +2169,109 @@ async def shadow_info(
     if options is not None:
         args["options"] = options
     return await _call(ctx, "shadow_info", **args)
+
+
+# ---------------------------------------------------------------------------
+# M5: files, export reading, save/open and import
+# ---------------------------------------------------------------------------
+
+@_tool
+async def read_export_file(
+    ctx: Context,
+    path: Annotated[
+        str,
+        Field(min_length=1, description="Path to an exported file on the SketchUp host"),
+    ],
+    max_bytes: Annotated[
+        Optional[int],
+        Field(gt=0, le=20 * 1024 * 1024, description="Maximum bytes to read (default 5 MiB, cap 20 MiB)"),
+    ] = None,
+) -> str | CallToolResult:
+    """Read an exported file from the SketchUp host as base64 (read-only).
+
+    Only files with an export extension (skp, obj, dae, stl, png, jpg, jpeg,
+    dwg, dxf, pdf) and up to max_bytes are readable. For split-host setups.
+
+    Returns: JSON {path, format, size, encoding: "base64", base64}.
+    """
+    args: dict = {"path": path}
+    if max_bytes is not None:
+        args["max_bytes"] = max_bytes
+    return await _call(ctx, "read_export_file", **args)
+
+
+@_tool
+async def save_model(ctx: Context) -> str | CallToolResult:
+    """Save the active model to its current path (no overwrite prompt).
+
+    Refused with -32602 when the model has never been saved (no path); use
+    save_as for an untitled model.
+
+    Returns: JSON {ok: true, path}.
+    """
+    return await _call(ctx, "save_model")
+
+
+@_tool
+async def save_as(
+    ctx: Context,
+    path: Annotated[
+        str,
+        Field(min_length=1, description="Explicit destination path ending with .skp"),
+    ],
+) -> str | CallToolResult:
+    """Save the active model under a new explicit path, without overwriting.
+
+    Refused with -32602 when the file already exists, the directory is
+    missing, or the path does not end with .skp.
+
+    Returns: JSON {ok: true, path}.
+    """
+    return await _call(ctx, "save_as", path=path)
+
+
+@_tool
+async def open_model(
+    ctx: Context,
+    path: Annotated[
+        str,
+        Field(min_length=1, description="Path to an existing .skp model on the SketchUp host"),
+    ],
+    force: Annotated[
+        bool,
+        Field(description="Open even when the active model has unsaved changes"),
+    ] = False,
+) -> str | CallToolResult:
+    """Open a .skp model in SketchUp with protection for unsaved changes.
+
+    Refused with -32602 when the active model has unsaved changes unless
+    force=true. Entity IDs change after opening; re-read the model.
+
+    Returns: JSON {ok: true, path, note}.
+    """
+    return await _call(ctx, "open_model", path=path, force=force)
+
+
+@_tool
+async def import_scene(
+    ctx: Context,
+    path: Annotated[
+        str,
+        Field(min_length=1, description="Path to a file to import on the SketchUp host"),
+    ],
+    options: Annotated[
+        Optional[dict],
+        Field(description="Optional SketchUp import options object (provider-specific)"),
+    ] = None,
+) -> str | CallToolResult:
+    """Import a model or image into the active model as one undo step.
+
+    Allowed extensions: skp, dae, dwg, dxf, stl, obj, png, jpg, jpeg. The
+    file must exist on the SketchUp host.
+
+    Returns: JSON {ok: true, path, format}.
+    """
+    args: dict = {"path": path}
+    if options is not None:
+        args["options"] = options
+    return await _call(ctx, "import_scene", **args)

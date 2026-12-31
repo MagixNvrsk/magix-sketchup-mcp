@@ -51,6 +51,7 @@ require_relative "../mcp_for_sketchup/mcp_for_sketchup/helpers/frames"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/geometry"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/materials"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/operations"
+require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/files"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/model"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/joints"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/scene"
@@ -285,6 +286,9 @@ class TestHandlerAtomicity < Minitest::Test
      %i[entities add_section_plane], "Create Section Plane"],
     [H::Scene, :set_section_plane, { "id" => "1", "name" => "X" },
      %i[find_entity_by_id], "Set Section Plane"],
+    [H::Files, :import_scene,
+     { "path" => File.expand_path("fixtures/atomic_import.obj", __dir__) },
+     %i[import], "Import Scene"],
   ].freeze
 
   # The handlers whose row call runs to the end over these fakes.

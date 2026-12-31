@@ -1,4 +1,5 @@
 # mcp_for_sketchup/mcp_for_sketchup/handlers/export.rb
+require "base64"
 require "fileutils"
 require "tmpdir"
 
@@ -8,11 +9,21 @@ module MCPforSketchUp
       V = MCPforSketchUp::Helpers::Validation
       E = MCPforSketchUp::Helpers::Entities
 
-      FORMATS = %w[skp obj dae stl png jpg jpeg].freeze
+      FORMATS = %w[skp obj dae stl png jpg jpeg dwg dxf pdf].freeze
+      SCOPES = %w[all selection].freeze
+      SELECTION_FORMATS = %w[obj dae stl dwg dxf pdf].freeze
+      READ_MAX_DEFAULT = 5 * 1024 * 1024
+      READ_MAX_LIMIT = 20 * 1024 * 1024
 
       def self.export(params)
         format = V.require_enum(params, "format", FORMATS).downcase
         format = "jpeg" if format == "jpg"
+        scope = params.key?("scope") ? V.require_enum(params, "scope", SCOPES) : "all"
+        if scope == "selection" && !SELECTION_FORMATS.include?(format)
+          raise Core::StructuredError.new(-32602,
+            "scope=selection is not supported for format #{format}; " \
+            "use all, or one of: #{SELECTION_FORMATS.join(', ')}")
+        end
         model = E.active_model!
 
         # M-05: a .skp export of a never-saved model is refused, before
@@ -40,9 +51,11 @@ module MCPforSketchUp
         # phantom path.
         ok = case format
              when "skp"            then save_skp(model, export_path)
-             when "obj"            then export_obj(model, export_path)
-             when "dae"            then export_dae(model, export_path)
-             when "stl"            then export_stl(model, export_path)
+             when "obj"            then export_obj(model, export_path, scope)
+             when "dae"            then export_dae(model, export_path, scope)
+             when "stl"            then export_stl(model, export_path, scope)
+             when "dwg", "dxf"     then export_dwg_dxf(model, export_path, scope)
+             when "pdf"            then export_pdf(model, export_path, scope)
              when "png", "jpeg"    then export_image(model, export_path, format, params)
              end
         unless ok
@@ -71,21 +84,34 @@ module MCPforSketchUp
         File.join(temp_dir, "sketchup_export_#{timestamp}.#{format}")
       end
 
-      def self.export_obj(model, path)
-        model.export(path, {
+      def self.selection_options(scope, options = {})
+        return options unless scope == "selection"
+        options.merge(selectionset_only: true)
+      end
+
+      def self.export_obj(model, path, scope = "all")
+        model.export(path, selection_options(scope, {
           triangulated_faces:  true,
           doublesided_faces:   true,   # T-15: официальное имя ключа (double_sided_faces молча игнорировался)
           edges:               false,
           texture_maps:        true
-        })
+        }))
       end
 
-      def self.export_dae(model, path)
-        model.export(path, { triangulated_faces: true })
+      def self.export_dae(model, path, scope = "all")
+        model.export(path, selection_options(scope, { triangulated_faces: true }))
       end
 
-      def self.export_stl(model, path)
-        model.export(path, { units: "model" })
+      def self.export_stl(model, path, scope = "all")
+        model.export(path, selection_options(scope, { units: "model" }))
+      end
+
+      def self.export_dwg_dxf(model, path, scope = "all")
+        model.export(path, selection_options(scope, { show_summary: false }))
+      end
+
+      def self.export_pdf(model, path, scope = "all")
+        model.export(path, selection_options(scope, {}))
       end
 
       # Upper bound chosen to keep View#write_image from blowing the SketchUp
@@ -118,6 +144,40 @@ module MCPforSketchUp
             "field #{key} must be in (0, #{MAX_IMAGE_DIMENSION}], got #{v}")
         end
         v
+      end
+
+      # Read an exported file back from the SketchUp host (for split-host
+      # setups). Only files with an export extension are readable, and only up
+      # to max_bytes (default 5 MiB, cap 20 MiB) so a huge asset cannot blow
+      # up the JSON-RPC frame or the client's memory.
+      def self.read_export_file(params)
+        path = V.require_string(params, "path")
+        max_bytes = params.key?("max_bytes") ? params["max_bytes"] : READ_MAX_DEFAULT
+        unless max_bytes.is_a?(Integer) && max_bytes.between?(1, READ_MAX_LIMIT)
+          raise Core::StructuredError.new(-32602,
+            "field max_bytes must be an integer in 1..#{READ_MAX_LIMIT}")
+        end
+        unless File.file?(path)
+          raise Core::StructuredError.new(-32602, "export file not found: #{path}")
+        end
+        format = File.extname(path).downcase.sub(".", "")
+        unless FORMATS.include?(format)
+          raise Core::StructuredError.new(-32602,
+            "unsupported export file format: #{format.empty? ? '(none)' : format} " \
+            "(allowed: #{FORMATS.join(', ')})")
+        end
+        size = File.size(path)
+        if size > max_bytes
+          raise Core::StructuredError.new(-32602,
+            "export file is too large: #{size} bytes (max_bytes=#{max_bytes})")
+        end
+        {
+          "path" => path,
+          "format" => format,
+          "size" => size,
+          "encoding" => "base64",
+          "base64" => Base64.strict_encode64(File.binread(path))
+        }
       end
     end
   end

@@ -108,6 +108,7 @@ module MCPforSketchUp
         get_viewport_screenshot get_version
         measure_distance measure_area measure_angle
         get_camera list_scenes list_section_planes
+        read_export_file
       ].freeze
 
       # M-29 (spec §7.4): the arguments each wire name's handler reads. Any
@@ -121,8 +122,8 @@ module MCPforSketchUp
         "delete_component"        => %w[id],
         "transform_component"     => %w[id position rotation scale],
         "set_material"            => %w[id material],
-        "export"                  => %w[format width height],
-        "export_scene"            => %w[format width height],
+        "export"                  => %w[format width height scope],
+        "export_scene"            => %w[format width height scope],
         "boolean_operation"       => %w[target_id tool_id operation delete_originals],
         "chamfer_edges"           => %w[entity_id distance edge_indices],
         "fillet_edges"            => %w[entity_id radius segments edge_indices],
@@ -185,6 +186,11 @@ module MCPforSketchUp
         "set_section_plane"       => %w[id origin normal name active],
         "list_section_planes"     => %w[],
         "shadow_info"             => %w[options],
+        "read_export_file"        => %w[path max_bytes],
+        "save_model"              => %w[],
+        "save_as"                 => %w[path],
+        "open_model"              => %w[path force],
+        "import_scene"            => %w[path options],
       }.freeze
 
       # Names the first unknown argument in the order the client sent them. A
@@ -269,6 +275,11 @@ module MCPforSketchUp
         when "set_section_plane"       then Handlers::Scene.set_section_plane(params)
         when "list_section_planes"     then Handlers::Scene.list_section_planes(params)
         when "shadow_info"             then Handlers::Scene.shadow_info(params)
+        when "read_export_file"        then Handlers::Export.read_export_file(params)
+        when "save_model"              then Handlers::Files.save_model(params)
+        when "save_as"                 then Handlers::Files.save_as(params)
+        when "open_model"              then Handlers::Files.open_model(params)
+        when "import_scene"            then Handlers::Files.import_scene(params)
         else
           raise Core::StructuredError.new(-32601, "unknown tool: #{tool}")
         end
