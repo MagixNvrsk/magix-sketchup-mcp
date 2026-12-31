@@ -98,24 +98,51 @@ class TestZ_M6 < Minitest::Test
 
   class FakeLayer
     attr_accessor :name, :color, :visible
-    attr_reader :entityID
+    attr_reader :entityID, :folder
     def initialize(name, id = 1)
       @name = name
       @entityID = id
       @visible = true
       @color = nil
+      @folder = nil
     end
     def visible?
       @visible
+    end
+    def folder=(f)
+      @folder.layers.delete(self) if @folder.respond_to?(:layers)
+      @folder = f
+      f.layers << self if f && f.respond_to?(:layers) && !f.layers.include?(self)
+    end
+  end
+
+  class FakeFolder
+    attr_accessor :name, :layers, :folders, :folder
+    def initialize(name)
+      @name = name
+      @layers = []
+      @folders = []
+      @folder = nil
+    end
+    def folder=(parent)
+      @folder.folders.delete(self) if @folder.respond_to?(:folders)
+      @folder = parent
+      parent.folders << self if parent && !parent.folders.include?(self)
+    end
+    def add_folder(name)
+      f = FakeFolder.new(name)
+      f.folder = self
+      f
     end
   end
 
   class FakeLayers
     include Enumerable
-    attr_reader :removed
+    attr_reader :removed, :folders
     def initialize
       @layers = [FakeLayer.new("Untagged", 0), FakeLayer.new("Walls", 1)]
       @removed = []
+      @folders = []
     end
     def each(&block)
       @layers.each(&block)
@@ -132,10 +159,51 @@ class TestZ_M6 < Minitest::Test
       @layers << l
       l
     end
+    def add_folder(name)
+      f = FakeFolder.new(name)
+      @folders << f
+      f
+    end
     def remove(layer)
       @removed << layer
       @layers.delete(layer)
       true
+    end
+  end
+
+  class FakeHatchPattern
+    attr_reader :name
+    def initialize(name)
+      @name = name
+    end
+  end
+
+  class FakeHatchPatterns
+    include Enumerable
+    attr_accessor :selected_hatch_pattern
+    def initialize
+      @patterns = []
+      @selected_hatch_pattern = nil
+    end
+    def each(&block)
+      @patterns.each(&block)
+    end
+    def add(name, _path)
+      p = FakeHatchPattern.new(name)
+      @patterns << p
+      p
+    end
+    def [](name)
+      @patterns.find { |p| p.name == name }
+    end
+  end
+
+  class FakeMaterial
+    attr_reader :name
+    attr_accessor :hatch_pattern
+    def initialize(name)
+      @name = name
+      @hatch_pattern = nil
     end
   end
 
@@ -146,6 +214,13 @@ class TestZ_M6 < Minitest::Test
     end
     def length
       @items.length
+    end
+    def [](key)
+      if key.is_a?(String)
+        @items.find { |i| i.respond_to?(:name) && (i.name == key || i.name.casecmp?(key)) }
+      else
+        @items[key]
+      end
     end
     def purge_unused
       @items.clear
@@ -280,7 +355,7 @@ class TestZ_M6 < Minitest::Test
   class FakeModel
     include AttrHost
     attr_reader :entities, :layers, :options, :axes, :definitions, :materials,
-                :pages, :selection, :log
+                :pages, :selection, :log, :hatch_patterns
     attr_accessor :north_angle, :latitude, :longitude
     def initialize
       attr_init
@@ -288,8 +363,10 @@ class TestZ_M6 < Minitest::Test
       @layers = FakeLayers.new
       @options = FakeOptions.new
       @axes = FakeAxes.new
+      @hatch_patterns = FakeHatchPatterns.new
       @definitions = FakeCollection.new([1, 2])
-      @materials = FakeCollection.new([1, 2, 3])
+      @materials = FakeCollection.new([FakeMaterial.new("Mat1"), FakeMaterial.new("Mat2"),
+                                       FakeMaterial.new("Mat3")])
       @pages = FakeCollection.new([1])
       @selection = []
       @log = []
@@ -459,6 +536,48 @@ class TestZ_M6 < Minitest::Test
   end
 
   # ---------- visibility ----------
+
+  def test_layer_folders
+    res = H.create_layer_folder("name" => "Building")
+    assert_equal "Building", res["name"]
+    res = H.create_layer_folder("name" => "Roof", "parent" => "Building")
+    assert_equal "Building", res["parent"]
+    res = H.set_layer_folder("name" => "Walls", "folder" => "Roof")
+    assert_equal "Roof", res["folder"]
+    tree = H.list_layer_folders({})["folders"]
+    building = tree.find { |f| f["name"] == "Building" }
+    refute_nil building
+    roof = building["folders"].find { |f| f["name"] == "Roof" }
+    refute_nil roof
+    assert_equal ["Walls"], roof["layers"]
+    res = H.set_layer_folder("name" => "Walls")
+    assert_nil res["folder"]
+    tree = H.list_layer_folders({})["folders"]
+    roof = tree.find { |f| f["name"] == "Building" }["folders"].find { |f| f["name"] == "Roof" }
+    assert_equal [], roof["layers"]
+    err = assert_raises(StructuredError) { H.set_layer_folder("name" => "Walls", "folder" => "No") }
+    assert_equal(-32602, err.code)
+  end
+
+  def test_hatch_patterns
+    path = File.expand_path("fixtures/atomic_hatch.skh", __dir__)
+    res = H.add_hatch_pattern("name" => "Brick", "path" => path)
+    assert_equal "Brick", res["name"]
+    assert_equal ["Brick"], H.list_hatch_patterns({})["patterns"]
+    res = H.set_hatch_pattern("material" => "Mat1", "pattern" => "Brick")
+    assert_equal "Brick", res["pattern"]
+    assert_equal({ "material" => "Mat1", "pattern" => "Brick" },
+                 H.get_hatch_pattern("material" => "Mat1"))
+    res = H.set_hatch_pattern("material" => "Mat1")
+    assert_nil res["pattern"]
+    assert_nil H.get_hatch_pattern("material" => "Mat1")["pattern"]
+    err = assert_raises(StructuredError) { H.add_hatch_pattern("name" => "Brick", "path" => path) }
+    assert_equal(-32602, err.code)
+    err = assert_raises(StructuredError) do
+      H.set_hatch_pattern("material" => "Mat1", "pattern" => "Missing")
+    end
+    assert_equal(-32602, err.code)
+  end
 
   def test_visibility_isolate_show_all
     g2 = @model.register(FakeGroup.new(2))

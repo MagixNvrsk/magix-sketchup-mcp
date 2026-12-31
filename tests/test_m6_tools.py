@@ -87,3 +87,34 @@ async def test_visibility_tools(dispatch_conn):
     dispatch_conn.send_command.assert_called_with("isolate", {})
     await mcp.call_tool("show_all", {})
     dispatch_conn.send_command.assert_called_with("show_all", {})
+
+
+async def test_layer_folder_tools(dispatch_conn):
+    await mcp.call_tool("list_layer_folders", {})
+    dispatch_conn.send_command.assert_called_with("list_layer_folders", {})
+    await mcp.call_tool("create_layer_folder", {"name": "Roof", "parent": "Building"})
+    dispatch_conn.send_command.assert_called_with(
+        "create_layer_folder", {"name": "Roof", "parent": "Building"})
+    await mcp.call_tool("set_layer_folder", {"name": "Walls", "folder": "Roof"})
+    dispatch_conn.send_command.assert_called_with(
+        "set_layer_folder", {"name": "Walls", "folder": "Roof"})
+    await mcp.call_tool("set_layer_folder", {"name": "Walls"})
+    dispatch_conn.send_command.assert_called_with(
+        "set_layer_folder", {"name": "Walls"})
+
+
+async def test_hatch_pattern_tools(dispatch_conn):
+    await mcp.call_tool("list_hatch_patterns", {})
+    dispatch_conn.send_command.assert_called_with("list_hatch_patterns", {})
+    await mcp.call_tool("add_hatch_pattern", {"name": "Brick", "path": "C:/p/brick.skh"})
+    dispatch_conn.send_command.assert_called_with(
+        "add_hatch_pattern", {"name": "Brick", "path": "C:/p/brick.skh"})
+    await mcp.call_tool("set_hatch_pattern", {"material": "Wall", "pattern": "Brick"})
+    dispatch_conn.send_command.assert_called_with(
+        "set_hatch_pattern", {"material": "Wall", "pattern": "Brick"})
+    await mcp.call_tool("set_hatch_pattern", {"material": "Wall"})
+    dispatch_conn.send_command.assert_called_with(
+        "set_hatch_pattern", {"material": "Wall"})
+    await mcp.call_tool("get_hatch_pattern", {"material": "Wall"})
+    dispatch_conn.send_command.assert_called_with(
+        "get_hatch_pattern", {"material": "Wall"})

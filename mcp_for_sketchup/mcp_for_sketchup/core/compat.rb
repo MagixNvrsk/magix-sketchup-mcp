@@ -5,7 +5,7 @@ module MCPforSketchUp
       # SERVER_VERSION mirrors the wire-field `server_version` and avoids
       # shadowing Ruby's global `::RUBY_VERSION` (the interpreter version).
       # This is the SketchUp PLUGIN version, bumped at release time.
-      SERVER_VERSION = "0.10.0"
+      SERVER_VERSION = "0.11.0"
 
       # Oldest sketchup-mcp2 client this plugin works with — mirror of
       # compat.py::MIN_RUBY. There is no upper bound: the newer side of a pair

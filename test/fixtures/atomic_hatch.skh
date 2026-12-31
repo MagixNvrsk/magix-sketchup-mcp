@@ -1,0 +1,1 @@
+; atomic test fixture (never loaded; handler fails before file parsing)

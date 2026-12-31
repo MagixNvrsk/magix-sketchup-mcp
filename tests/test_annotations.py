@@ -110,6 +110,13 @@ EXPECTED = {
     "set_visibility": (False, False, True, False),
     "isolate": (False, False, True, False),
     "show_all": (False, False, True, False),
+    "list_layer_folders": (True, False, True, False),
+    "create_layer_folder": (False, False, False, False),
+    "set_layer_folder": (False, False, True, False),
+    "list_hatch_patterns": (True, False, True, False),
+    "add_hatch_pattern": (False, False, False, False),
+    "set_hatch_pattern": (False, False, True, False),
+    "get_hatch_pattern": (True, False, True, False),
 }
 
 
@@ -135,7 +142,8 @@ def test_retry_safe_tools_are_the_read_only_ones():
         "get_viewport_screenshot", "get_version",
         "measure_distance", "measure_area", "measure_angle",
         "get_camera", "list_scenes", "list_section_planes", "read_export_file",
-        "get_attribute", "list_attributes", "get_statistics"}
+        "get_attribute", "list_attributes", "get_statistics",
+        "list_layer_folders", "list_hatch_patterns", "get_hatch_pattern"}
 
 
 def test_wire_names_cover_the_renamed_tools_only():

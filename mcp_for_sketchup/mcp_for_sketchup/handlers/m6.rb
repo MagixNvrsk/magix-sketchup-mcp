@@ -161,6 +161,197 @@ module MCPforSketchUp
         end
       end
 
+      # ===== tag folders =====================================================
+
+      def self.find_folder!(model, name)
+        found = nil
+        walk = lambda do |folders|
+          folders.each do |folder|
+            if found.nil? && folder.name == name
+              found = folder
+              next
+            end
+            walk.call(folder.folders) if found.nil? && folder.respond_to?(:folders)
+          end
+        end
+        layers = model.layers
+        walk.call(layers.folders) if layers.respond_to?(:folders)
+        if found.nil?
+          raise Core::StructuredError.new(-32602, "layer folder not found: #{name}")
+        end
+        found
+      end
+
+      def self.folder_tree(folder)
+        {
+          "name" => folder.name,
+          "layers" => (folder.respond_to?(:layers) ? folder.layers.map(&:name) : []),
+          "folders" => (folder.respond_to?(:folders) ? folder.folders.map { |f| folder_tree(f) } : [])
+        }
+      end
+
+      def self.list_layer_folders(_params)
+        model = E.active_model!
+        folders = []
+        layers = model.layers
+        if layers.respond_to?(:folders)
+          folders = layers.folders.map { |f| folder_tree(f) }
+        end
+        { "folders" => folders }
+      end
+
+      def self.create_layer_folder(params)
+        name = V.require_string(params, "name")
+        parent_name = params.key?("parent") ? V.require_string(params, "parent") : nil
+        model = E.active_model!
+        O.run(model, "Create Layer Folder (#{name})") do
+          unless model.layers.respond_to?(:add_folder)
+            raise Core::StructuredError.new(-32000,
+              "this SketchUp version cannot create layer folders")
+          end
+          folder = model.layers.add_folder(name)
+          if parent_name
+            parent = find_folder!(model, parent_name)
+            if folder.respond_to?(:folder=)
+              folder.folder = parent
+            elsif parent.respond_to?(:add_folder)
+              parent.add_folder(folder)
+            else
+              raise Core::StructuredError.new(-32000,
+                "this SketchUp version cannot nest layer folders")
+            end
+          end
+          { "ok" => true, "name" => folder.name, "parent" => parent_name }
+        end
+      end
+
+      def self.set_layer_folder(params)
+        layer_name = V.require_string(params, "name")
+        folder_name = if params.key?("folder") && !params["folder"].nil?
+                        V.require_string(params, "folder")
+                      end
+        model = E.active_model!
+        O.run(model, "Set Layer Folder") do
+          layer = find_layer!(model, layer_name)
+          if folder_name
+            folder = find_folder!(model, folder_name)
+            if layer.respond_to?(:folder=)
+              layer.folder = folder
+            elsif folder.respond_to?(:add_layer)
+              folder.add_layer(layer)
+            else
+              raise Core::StructuredError.new(-32000,
+                "this SketchUp version cannot put a layer in a folder")
+            end
+            { "ok" => true, "layer" => layer.name, "folder" => folder.name }
+          else
+            if layer.respond_to?(:folder=)
+              layer.folder = nil
+            elsif layer.respond_to?(:folder) && layer.folder.respond_to?(:remove_layer)
+              layer.folder.remove_layer(layer)
+            elsif layer.respond_to?(:folder=)
+              layer.folder = nil
+            end
+            { "ok" => true, "layer" => layer.name, "folder" => nil }
+          end
+        end
+      end
+
+      # ===== hatching ========================================================
+
+      def self.hatch_patterns!(model)
+        unless model.respond_to?(:hatch_patterns) && model.hatch_patterns
+          raise Core::StructuredError.new(-32000,
+            "hatch patterns require SketchUp 2027 or newer")
+        end
+        model.hatch_patterns
+      end
+
+      def self.list_hatch_patterns(_params)
+        model = E.active_model!
+        patterns = []
+        selected = nil
+        if model.respond_to?(:hatch_patterns) && model.hatch_patterns
+          hp = model.hatch_patterns
+          hp.each { |pattern| patterns << pattern.name }
+          if hp.respond_to?(:selected_hatch_pattern) && hp.selected_hatch_pattern
+            selected = hp.selected_hatch_pattern.name
+          end
+        end
+        { "patterns" => patterns, "selected" => selected }
+      end
+
+      def self.add_hatch_pattern(params)
+        name = V.require_string(params, "name")
+        path = V.require_string(params, "path")
+        unless File.extname(path).casecmp?(".skh") && File.file?(path)
+          raise Core::StructuredError.new(-32602,
+            "hatch pattern file not found or not .skh: #{path}")
+        end
+        model = E.active_model!
+        O.run(model, "Add Hatch Pattern (#{name})") do
+          hp = hatch_patterns!(model)
+          existing = nil
+          hp.each do |pattern|
+            existing = pattern if existing.nil? && pattern.name == name
+          end
+          unless existing.nil?
+            raise Core::StructuredError.new(-32602, "hatch pattern '#{name}' already exists")
+          end
+          pattern = hp.add(name, path)
+          raise Core::StructuredError.new(-32603, "failed to add hatch pattern") if pattern.nil?
+          { "ok" => true, "name" => pattern.name }
+        end
+      end
+
+      def self.set_hatch_pattern(params)
+        material_name = V.require_string(params, "material")
+        pattern_name = if params.key?("pattern") && !params["pattern"].nil?
+                         V.require_string(params, "pattern")
+                       end
+        model = E.active_model!
+        O.run(model, "Set Hatch Pattern") do
+          material = model.materials[material_name]
+          if material.nil?
+            raise Core::StructuredError.new(-32602, "material not found: #{material_name}")
+          end
+          unless material.respond_to?(:hatch_pattern=)
+            raise Core::StructuredError.new(-32000,
+              "material hatch_pattern is not supported by this SketchUp version")
+          end
+          if pattern_name.nil?
+            material.hatch_pattern = nil
+            { "ok" => true, "material" => material.name, "pattern" => nil }
+          else
+            hp = hatch_patterns!(model)
+            pattern = nil
+            hp.each do |p|
+              pattern = p if pattern.nil? && p.name == pattern_name
+            end
+            if pattern.nil?
+              raise Core::StructuredError.new(-32602,
+                "hatch pattern not found: #{pattern_name}")
+            end
+            material.hatch_pattern = pattern
+            { "ok" => true, "material" => material.name, "pattern" => pattern.name }
+          end
+        end
+      end
+
+      def self.get_hatch_pattern(params)
+        material_name = V.require_string(params, "material")
+        model = E.active_model!
+        material = model.materials[material_name]
+        if material.nil?
+          raise Core::StructuredError.new(-32602, "material not found: #{material_name}")
+        end
+        pattern = material.respond_to?(:hatch_pattern) ? material.hatch_pattern : nil
+        {
+          "material" => material.name,
+          "pattern" => pattern.nil? ? nil : pattern.name
+        }
+      end
+
       # ===== attributes ======================================================
 
       def self.resolve_attr_target(model, params)

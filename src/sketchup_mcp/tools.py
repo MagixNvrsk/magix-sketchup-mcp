@@ -2564,3 +2564,83 @@ async def isolate(
 async def show_all(ctx: Context) -> str | CallToolResult:
     """Unhide all hidden top-level entities (one undo step). Returns JSON {ok, shown}."""
     return await _call(ctx, "show_all")
+
+
+# ---------------------------------------------------------------------------
+# M6 remainder: tag folders and hatching
+# ---------------------------------------------------------------------------
+
+@_tool
+async def list_layer_folders(ctx: Context) -> str | CallToolResult:
+    """List tag/layer folders as a tree (read-only). Returns JSON {folders}."""
+    return await _call(ctx, "list_layer_folders")
+
+
+@_tool
+async def create_layer_folder(
+    ctx: Context,
+    name: Annotated[str, Field(min_length=1, description="Folder name")],
+    parent: Annotated[Optional[str], Field(min_length=1, description="Optional parent folder name")] = None,
+) -> str | CallToolResult:
+    """Create a tag/layer folder, optionally inside a parent folder (one undo step)."""
+    args: dict = {"name": name}
+    if parent is not None:
+        args["parent"] = parent
+    return await _call(ctx, "create_layer_folder", **args)
+
+
+@_tool
+async def set_layer_folder(
+    ctx: Context,
+    name: Annotated[str, Field(min_length=1, description="Layer/tag name")],
+    folder: Annotated[
+        Optional[str],
+        Field(min_length=1, description="Folder name; omit or null to move the layer to the root"),
+    ] = None,
+) -> str | CallToolResult:
+    """Put a tag/layer into a folder or remove it from one (one undo step)."""
+    args: dict = {"name": name}
+    if folder is not None:
+        args["folder"] = folder
+    return await _call(ctx, "set_layer_folder", **args)
+
+
+@_tool
+async def list_hatch_patterns(ctx: Context) -> str | CallToolResult:
+    """List hatch patterns in the model (read-only). Returns JSON {patterns, selected}."""
+    return await _call(ctx, "list_hatch_patterns")
+
+
+@_tool
+async def add_hatch_pattern(
+    ctx: Context,
+    name: Annotated[str, Field(min_length=1, description="Unique hatch pattern name")],
+    path: Annotated[str, Field(min_length=1, description="Path to a .skh hatch pattern file on the SketchUp host")],
+) -> str | CallToolResult:
+    """Load a .skh hatch pattern into the model (one undo step)."""
+    return await _call(ctx, "add_hatch_pattern", name=name, path=path)
+
+
+@_tool
+async def set_hatch_pattern(
+    ctx: Context,
+    material: Annotated[str, Field(min_length=1, description="Existing material name")],
+    pattern: Annotated[
+        Optional[str],
+        Field(min_length=1, description="Hatch pattern name; omit or null to clear"),
+    ] = None,
+) -> str | CallToolResult:
+    """Assign or clear a hatch pattern on a material (one undo step)."""
+    args: dict = {"material": material}
+    if pattern is not None:
+        args["pattern"] = pattern
+    return await _call(ctx, "set_hatch_pattern", **args)
+
+
+@_tool
+async def get_hatch_pattern(
+    ctx: Context,
+    material: Annotated[str, Field(min_length=1, description="Existing material name")],
+) -> str | CallToolResult:
+    """Read the hatch pattern assigned to a material (read-only)."""
+    return await _call(ctx, "get_hatch_pattern", material=material)

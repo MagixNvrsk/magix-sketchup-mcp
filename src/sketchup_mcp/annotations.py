@@ -135,6 +135,14 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "set_visibility": _hints(False, idempotent=True),
     "isolate": _hints(False, idempotent=True),
     "show_all": _hints(False, idempotent=True),
+    # M6 remainder: tag folders and hatching.
+    "list_layer_folders": _READ,
+    "create_layer_folder": _hints(False),
+    "set_layer_folder": _hints(False, idempotent=True),
+    "list_hatch_patterns": _READ,
+    "add_hatch_pattern": _hints(False),
+    "set_hatch_pattern": _hints(False, idempotent=True),
+    "get_hatch_pattern": _READ,
 }
 
 # MCP tool name -> wire name, where they differ.

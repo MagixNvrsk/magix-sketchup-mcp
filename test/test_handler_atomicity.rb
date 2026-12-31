@@ -326,6 +326,15 @@ class TestHandlerAtomicity < Minitest::Test
      %i[entities], "Isolate"],
     [H::M6, :show_all, {},
      %i[entities], "Show All"],
+    [H::M6, :create_layer_folder, { "name" => "F" },
+     %i[layers add_folder], "Create Layer Folder (F)"],
+    [H::M6, :set_layer_folder, { "name" => "L", "folder" => "F" },
+     %i[layers each], "Set Layer Folder"],
+    [H::M6, :add_hatch_pattern,
+     { "name" => "P", "path" => File.expand_path("fixtures/atomic_hatch.skh", __dir__) },
+     %i[hatch_patterns], "Add Hatch Pattern (P)"],
+    [H::M6, :set_hatch_pattern, { "material" => "red", "pattern" => "P" },
+     %i[materials], "Set Hatch Pattern"],
   ].freeze
 
   # The handlers whose row call runs to the end over these fakes.

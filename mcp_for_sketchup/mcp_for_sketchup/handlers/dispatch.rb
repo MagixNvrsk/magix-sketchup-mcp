@@ -110,6 +110,7 @@ module MCPforSketchUp
         get_camera list_scenes list_section_planes
         read_export_file
         get_attribute list_attributes get_statistics
+        list_layer_folders list_hatch_patterns get_hatch_pattern
       ].freeze
 
       # M-29 (spec §7.4): the arguments each wire name's handler reads. Any
@@ -211,6 +212,13 @@ module MCPforSketchUp
         "set_visibility"          => %w[ids hidden locked],
         "isolate"                 => %w[ids],
         "show_all"                => %w[],
+        "list_layer_folders"      => %w[],
+        "create_layer_folder"     => %w[name parent],
+        "set_layer_folder"        => %w[name folder],
+        "list_hatch_patterns"     => %w[],
+        "add_hatch_pattern"       => %w[name path],
+        "set_hatch_pattern"       => %w[material pattern],
+        "get_hatch_pattern"       => %w[material],
       }.freeze
 
       # Names the first unknown argument in the order the client sent them. A
@@ -319,6 +327,13 @@ module MCPforSketchUp
         when "set_visibility"          then Handlers::M6.set_visibility(params)
         when "isolate"                 then Handlers::M6.isolate(params)
         when "show_all"                then Handlers::M6.show_all(params)
+        when "list_layer_folders"      then Handlers::M6.list_layer_folders(params)
+        when "create_layer_folder"     then Handlers::M6.create_layer_folder(params)
+        when "set_layer_folder"        then Handlers::M6.set_layer_folder(params)
+        when "list_hatch_patterns"     then Handlers::M6.list_hatch_patterns(params)
+        when "add_hatch_pattern"       then Handlers::M6.add_hatch_pattern(params)
+        when "set_hatch_pattern"       then Handlers::M6.set_hatch_pattern(params)
+        when "get_hatch_pattern"       then Handlers::M6.get_hatch_pattern(params)
         else
           raise Core::StructuredError.new(-32601, "unknown tool: #{tool}")
         end
