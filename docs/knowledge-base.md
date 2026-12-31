@@ -11,6 +11,9 @@ Current for version **0.11.0** (verified 2026-12-31).
 - **Full live acceptance:** [`docs/m7-full-checklist.md`](m7-full-checklist.md) — 98/98 PASS on 2026-12-31.
 - **Release process:** [`docs/release.md`](release.md).
 - **History and reports:** `docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, benchmark reports.
+- **Lazy domain knowledge (no SQL):** [`knowledge/INDEX.md`](../knowledge/INDEX.md) is the routing table; open only triggered topic files (roof, walls, openings, foundation, site, floors, heating, loads, textures). `scripts/kb.py topics|get|rules|search|check` is the CLI; `AGENTS.md` stays a short always-loaded core (<= 80 lines). Checked machine rules live in topic metadata (`checked: true`); unchecked topics are notes only.
+- **Geometry postconditions:** `scripts/geometry_check.py` reads checked thresholds from `knowledge/` and validates the live model with typed MCP tools only (no `eval_ruby`). Profiles: `winter-pavilion`, `gazebo`, `normative`. Run `python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings`.
+- **Texture library:** `scripts/texture_library.py` is the single stdlib-only procedural generator/catalog (30 entries, no Pillow); `gazebo_textures.py`, `taj_textures.py`, `winter_textures.py` are thin compatibility wrappers; `knowledge/textures.md` is synced by `knowledge_sync.py`.
 
 > Update this file and related docs whenever behavior changes. Keep the canonical version here; other reference files are thin pointers. The knowledge base is kept in English: English is cheaper and faster for AI models; code identifiers and API names stay as-is.
 
@@ -65,6 +68,13 @@ uv run pytest tests/ -q        # Python (pytest); the wire-contract test runs on
 
 # Live integration smoke-check (requires SketchUp running + plugin started)
 python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 98-tool checklist)
+
+# Lazy knowledge base, geometry postconditions and texture catalog
+python scripts/kb.py check
+python scripts/kb.py topics
+python scripts/kb.py get roof
+python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings
+python scripts/texture_library.py --write-catalog
 ```
 
 - Test baseline at 2026-12-31: Python `330 passed, 1 skipped`; Ruby `986 runs, 4273 assertions, 3 failures, 5 errors, 1 skip` — only the known Windows baseline (4× `TestLogger` EACCES, `TestPackageOutput`, `TestSettingsValidator`, 2× `TestApplicationFileUri`); no new failures are acceptable.

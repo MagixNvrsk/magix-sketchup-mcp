@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 KB_PATH = ROOT / "docs" / "knowledge-base.md"
 CHECKLIST_PATH = ROOT / "docs" / "m7-full-checklist.md"
 GENERATED_PATH = ROOT / "src" / "sketchup_mcp" / "strategy_prompt.py"
+TEXTURES_PATH = ROOT / "knowledge" / "textures.md"
 TOOL_REF_BEGIN = "<!-- BEGIN TOOL REFERENCE -->"
 TOOL_REF_END = "<!-- END TOOL REFERENCE -->"
 BEGIN = "<!-- BEGIN PROMPT:sketchup_modeling_strategy -->"
@@ -302,10 +303,24 @@ def check_knowledge() -> tuple[bool, str]:
     if missing_links:
         errors.append("broken Markdown links: " + ", ".join(sorted(set(missing_links))[:10]))
 
+    # Lazy texture catalog is generated from scripts/texture_library.py.
+    try:
+        scripts_dir = str(ROOT / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from texture_library import catalog_markdown  # noqa: PLC0415
+        expected_textures = normalise_newlines(catalog_markdown())
+        if not TEXTURES_PATH.is_file():
+            errors.append("missing knowledge/textures.md (run scripts/knowledge_sync.py --write)")
+        elif normalise_newlines(TEXTURES_PATH.read_text(encoding="utf-8")) != expected_textures:
+            errors.append("knowledge/textures.md is out of sync with scripts/texture_library.py (run --write)")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"texture catalog check failed: {exc}")
+
     if errors:
         return False, "; ".join(errors)
     return True, (f"prompt synced ({len(prompt)} chars); tool reference synced ({len(annotations)} tools); "
-                  f"VERSION={version}; language=English; links ok")
+                  f"texture catalog synced; VERSION={version}; language=English; links ok")
 
 
 def main() -> int:
@@ -316,7 +331,13 @@ def main() -> int:
         KB_PATH.write_text(kb, encoding="utf-8")
         prompt = extract_prompt_text(kb)
         GENERATED_PATH.write_text(expected_module(prompt), encoding="utf-8")
-        print(f"wrote tool reference ({len(ref.splitlines())} lines) and {GENERATED_PATH.relative_to(ROOT)} ({len(prompt)} chars)")
+        scripts_dir = str(ROOT / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from texture_library import write_catalog  # noqa: PLC0415
+        textures_path = write_catalog(TEXTURES_PATH)
+        print(f"wrote tool reference ({len(ref.splitlines())} lines), {GENERATED_PATH.relative_to(ROOT)} "
+              f"({len(prompt)} chars) and {textures_path.relative_to(ROOT)}")
         return 0
     ok, detail = check_knowledge()
     print(("[OK] " if ok else "[FAIL] ") + "knowledge: " + detail)

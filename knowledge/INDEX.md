@@ -1,0 +1,25 @@
+# Knowledge Index (lazy-load map)
+
+**Do not read every file in this folder.** Read `AGENTS.md` first, then open only the topic(s) triggered by the task (usually one or two). Ordinary geometry, selection, material and camera tasks need no reference topic at all.
+
+`python scripts/kb.py topics` lists topics; `python scripts/kb.py get <topic>` prints one; `python scripts/kb.py rules <topic>` prints its machine-checkable geometry thresholds; `python scripts/kb.py check` validates the index and metadata.
+
+| Task triggers (EN / RU) | Topic | Load when |
+|---|---|---|
+| roof, rafters, ridge, hip rafters, lathing, eave, chimney cutout / кровля, стропила, конёк, накосные, обрешётка, свес, дымоход, вырез | [roof.md](roof.md) | Building or changing any roof structure, inspecting roof bearing, ridge, hips or penetrations |
+| walls, masonry, brick, lintel, bond beam, wall plate, window quarter / стены, кладка, кирпич, перемычка, армопояс, мауэрлат, четверть | [walls.md](walls.md) | Building walls, masonry, wall top/wall plate, wall openings or checking wall geometry |
+| window, door, opening, glazing, window sill, installation seam / окна, двери, проём, остекление, отлив, монтажный шов | [openings.md](openings.md) | Placing or validating windows, doors, glazing bays, sills or installation seams |
+| foundation, soil, frost depth, drainage, apron / фундамент, грунт, промерзание, дренаж, отмостка | [foundation.md](foundation.md) | Designing or checking foundations and ground works (normative profile) |
+| site, soil, grading, drainage, apron, landscaping / участок, грунт, планировка, дренаж, отмостка, благоустройство | [site.md](site.md) | Site planning, ground levels, surface water or landscaping tasks |
+| floor, slab, joist, lag, insulation, floor pie / пол, перекрытие, лага, балка, утеплитель, пирог пола | [floors.md](floors.md) | Designing or checking floors/ceilings and their layers |
+| heating, boiler, radiator, manifold, underfloor heating, flue clearances / отопление, котёл, радиатор, коллектор, тёплый пол, дымоход, отступ | [heating.md](heating.md) | Heating, hydraulics and chimney/flue clearance tasks |
+| snow load, wind load, region, climate / снег, ветер, нагрузка, регион, климат | [loads.md](loads.md) | Selecting climate/load inputs; only for normative design profiles |
+| texture, material, procedural texture, repeat_mm / текстура, материал, процедурная текстура | [textures.md](textures.md) | Choosing or generating procedural textures and repeat sizes |
+
+## Rules for using topics
+
+- A topic is loaded **on demand**, not preloaded wholesale. Do not paste topic contents into unrelated tasks.
+- Every numeric threshold used for acceptance must be marked `checked: true` in its topic metadata (or come from `kb.py rules`). Values marked unchecked are notes only and must not be used as pass/fail thresholds.
+- The `checked` flag describes the metadata/rules block, not every statement in the prose. Normative references that still need verification are kept in prose marked **unverified**.
+- For construction/validation tasks report which topics were consulted: e.g. `KB: roof, walls`.
+- `docs/knowledge-base.md` remains the technical lookup for MCP/architecture/tool details; it is **not** a mandatory per-task read.

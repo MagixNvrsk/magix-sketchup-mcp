@@ -1,20 +1,42 @@
 # AGENTS.md
 
-Instructions for AI agents working in the `sketchup-mcp2` repository.
+Instructions for AI agents in `sketchup-mcp2`. This file is the small always-loaded core (<= 80 lines).
 
-## Mandatory first step
+## Start here — lazy knowledge loading
 
-Before any task, read [`docs/knowledge-base.md`](docs/knowledge-base.md) — the single canonical source of truth for the project: architecture, constraints, commands, configuration, complete tool reference, practical cheatsheet, Ruby cookbook, playbooks, live testing, troubleshooting, performance and MCP prompt.
+- Read this core before any task. Do not read all reference files by default.
+- `docs/knowledge-base.md` is a technical lookup (MCP/architecture/tool details); open relevant sections only when needed, not before every task.
+- For a constructive or domain task open [`knowledge/INDEX.md`](knowledge/INDEX.md), pick only the triggered topic(s) (usually 1–2) and load them with `python scripts/kb.py get <topic>`.
+- Constructive blocks: roof / walls / openings / foundation / floors / heating / loads / textures. Ordinary geometry, selection, color, transforms, export or camera tasks need **no** reference topic.
+- Report consulted topics in the result: e.g. `KB: roof, walls`.
+- Numeric acceptance thresholds come only from topics with `checked: true` (`python scripts/kb.py rules <topic>`). Topics/values marked unchecked are notes, never pass/fail rules.
 
-Old reference docs (`docs/project-map.md`, `docs/mcp-extension-cheatsheet.md`, `docs/sketchup-ruby-cookbook.md`, `docs/live-testing.md`, `docs/troubleshooting.md`, `docs/playbooks/*.md`) are thin pointers to the knowledge base. Historical reports (`docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, benchmark reports) stay as archive.
+## Core invariants (always)
 
-If the knowledge base disagrees with code and tests, the source of truth is code and tests; fix the base in the same change.
+- MCP arguments/results are **mm** and **degrees**; coordinates/`bbox_mm` are world coordinates. SketchUp Ruby uses inches.
+- Typed MCP tools first; `eval_ruby` only for lifecycle/camera/diagnostics and when typed tools cannot express the operation.
+- One mutating call = one undo step via `Helpers::Operation.run`; verify `bbox_mm`/result after mutation.
+- Never log/print the token. Never save the user's model without consent. Work `.skp`/PNG files live in an ASCII directory.
+- Acceptance order: plan/`--dry-run` → smoke → result → **geometry_check PASS**. A FAIL stops acceptance; fix and rerun.
+- Source of truth if docs disagree with code/tests: code and tests; update the knowledge files in the same change.
 
-## Key rules
+## Construction checklist (verify with validator; load the topic for details)
 
-- MCP arguments and results are in **millimeters**, angles in **degrees**, coordinates (`bbox_mm`, `transform_component.position`) are **world coordinates**; SketchUp's internal Ruby API uses inches.
-- Typed MCP tools first; `eval_ruby` only when typed tools cannot express the operation (it runs in inches and creates no undo operation).
-- Every mutating call is one undo step via `Helpers::Operation.run`; verify `bbox_mm`/the result after mutation.
-- Never log or print the token; never save the user's model without explicit consent; keep working `.skp`/PNG files in an ASCII directory.
-- MCP prompt `sketchup_modeling_strategy` is generated from `docs/knowledge-base.md`; after editing the base run `python scripts/knowledge_sync.py --write`.
-- Checks: `python scripts/knowledge_sync.py --check`, `pytest tests/ -q`, `python scripts/preflight.py`; Ruby tests: `ruby test/run_all.rb` (use an ASCII copy if Cyrillic paths cause issues). Full live checklist for all 98 tools: [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
+- **Roof bearing:** rafter ends bear on wall plate / wall top, tolerance ±5 mm. Bounding boxes of rotated rafters are not proof — use world-space edge geometry from typed MCP tools.
+- **Hip rafters:** start at box corners, meet ridge ends, ±5 mm.
+- **Ridge height:** `z_ridge = z_eave + half_span * tan(pitch)`, ±5 mm; set datums explicitly, never "approximately".
+- **Roof penetrations:** cut every intersecting roof layer with boolean difference using pipe-sized cutters; zero lathing/finish intersections with the opening; flashings present.
+- **Walls:** wall top matches datum ±5 mm; verticality drift ≤ ±5 mm; wall plate supported by wall/ring beam without gap.
+- **Openings (normative):** window seat fits ±10 mm, sill/apron below frame, installation seam documented. Demo glazing bays skip this check in the `demo` profile.
+- **Foundation (normative):** below design frost depth or justified insulated slab; demo plinth is not a normative foundation.
+- **Flue/chimney:** channel, clearance to combustibles and roof cutout with flashing; verify current standards before using numbers.
+- **Profiles:** run `demo` checks on demo models and `normative` checks only when verified data exists; do not fail a demo model for missing normative elements.
+
+## Commands
+
+- Knowledge check: `python scripts/kb.py check` · topics: `python scripts/kb.py topics`
+- Geometry validator: `python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings`
+- Preflight: `python scripts/preflight.py` (`--tests`, `--live`, `--full`)
+- Tests: `pytest tests/ -q`; Ruby: `ruby test/run_all.rb` (known Windows baseline: 3 failures, 5 errors, 1 skip).
+- After editing `docs/knowledge-base.md`: `python scripts/knowledge_sync.py --write`; check `--check` (also syncs `knowledge/textures.md`).
+- Full MCP live checklist: [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).

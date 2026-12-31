@@ -4,11 +4,11 @@
 
 > Подключите ИИ-клиент с поддержкой [Model Context Protocol](https://modelcontextprotocol.io/) к SketchUp для управления 3D-моделированием.
 
-Этот репозиторий — **форк** проекта [**zinin/sketchup-mcp2**](https://github.com/zinin/sketchup-mcp2) (который, в свою очередь, вырос из [**mhyrr/sketchup-mcp**](https://github.com/mhyrr/sketchup-mcp)). Здесь расширены инструменты MCP, добавлены батч-транзакции, камера и сцены, экспорт/импорт, теги, штриховки, проверки и бенчмарки.
+Этот репозиторий — **форк** проекта [**zinin/sketchup-mcp2**](https://github.com/zinin/sketchup-mcp2) (который вырос из [**mhyrr/sketchup-mcp**](https://github.com/mhyrr/sketchup-mcp)). Здесь расширены инструменты MCP, добавлены батч-транзакции, камера и сцены, экспорт/импорт, теги, штриховки, **ленивая база знаний**, **геометрический валидатор** и **единая библиотека процедурных текстур**.
 
 Мост состоит из двух частей:
 
-- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `sketchup-mcp2`) — предоставляет ИИ-клиенту типизированные инструменты по протоколу MCP.
+- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `sketchup-mcp2`) — предоставляет ИИ-клиенту 98 типизированных инструментов по протоколу MCP.
 - **Расширение SketchUp (Ruby)** в `mcp_for_sketchup/` — запускает TCP-сервер внутри SketchUp и применяет вызовы к живой модели.
 
 ## Витрина: зимний павильон с мангальной печью (31.12.2026)
@@ -20,43 +20,76 @@
 </tr>
 </table>
 
-Сквозной архитектурный тест: по одному референсному фото через живой MCP-мост построен зимний павильон с мангальной печью — каменный цоколь, деревянный пол, каркас из бруса, панорамное остекление прозрачностью 90 %, вальмовая кровля с реальными вырезами под два дымохода, подшивка, стропила обоих скатов, обрешётка, отдельные слои и процедурные текстуры.
+Сквозной архитектурный тест: по одному референсному фото через живой MCP-мост построен зимний павильон с мангальной печью — каменный цоколь, деревянный пол, каркас из бруса, панорамное остекление прозрачностью 90 %, вальмовая кровля с реальными вырезами под два дымохода, подшивка, стропила обоих скатов, отдельные слои и процедурные текстуры.
 
-- **1679 деталей**, 17 батчей, 1846 внутренних вызовов; геометрия **4.180 с** (**2.49 мс/деталь**), сохранение `.skp` подтверждено (`ok: true`).
-- **Булевы вырезы кровли:** два цельных каттера точно по габаритам труб (510 × 510 мм и 320 × 320 мм); `boolean_operation(difference)` выполнен для каждого пересекающегося слоя кровли — **8 вырезов**.
+- **1679 деталей**, 17 батчей, 1846 внутренних вызовов; геометрия **4.882 с** (**2.91 мс/деталь**), `save.ok: true`, `modified: false`.
+- **Булевы вырезы кровли:** два цельных каттера точно по габаритам труб (510 × 510 мм и 320 × 320 мм); `boolean_operation(difference)` выполнен для каждого пересекающегося слоя кровли — **8 вырезов**; `errors: []`.
 - **Кирпичная кладка:** кирпич 250 × 120 × 65 мм, шов 10 мм, каждый кирпич — отдельная группа; раствор утоплен, шов читается только между кирпичами.
-- **Исправленные узлы:** стойки стоят на каменных подушках-фундаментах, доски пола с вырезами вокруг стоек; стол опирается на ножки; дверцы тумбы не пробивают столешницу; доски кровли обрезаны по коньку; кровля опирается на мауэрлаты и стропила; подшивка с четырёх сторон; в дровницах и топке — брёвна-цилиндры; решётки на стальной опорной раме; верхние ряды печи сплошные; арки выложены сегментными кирпичами без пересечения объёмов.
-- **Слои:** 29 логических слоёв + `Layer0`, назначены все 1679 групп (`missing: []`).
+- **Слои:** 29 логических слоёв + `Layer0`, назначены все 1679 групп (`missing: []`), 3.711 с.
+- **Валидатор `geometry_check.py`:** **7 PASS / 0 FAIL / 1 SKIP** — 26 стропил опираются на мауэрлаты (допуск ±5 мм, макс. заглубление кромки 3.94 мм), конёк горизонтален, 4 накосных стропила в 4 квадрантах, 4 стойки на фундаментах, верх стен и мауэрлаты без зазора, стойки вертикальны; `openings` пропущен в демо-профиле.
+- **Найденный и исправленный дефект:** первый прогон валидатора выявил 2 из 26 стропил (`x=±3420`) с зазором 9.54 мм. Причина — уклон считался от полного свеса, хотя балка начиналась на 50 мм ближе к коньку; стартовая отметка исправлена, модель пересобрана, повторный прогон — PASS.
 
 **Файлы:** [`benchmarks/winter-pavilion/`](benchmarks/winter-pavilion/) · [`scripts/bench_winter_pavilion.py`](scripts/bench_winter_pavilion.py) · [полный отчёт](docs/winter-pavilion-benchmark-2026-12-31.md).
 
 Дополнительные ракурсы: [печь и интерьер](benchmarks/winter-pavilion/winter-pavilion-bbq.png) · [кровля и дымоходы](benchmarks/winter-pavilion/winter-pavilion-roof.png) · [общий вид](benchmarks/winter-pavilion/winter-pavilion-hero.png).
 
+## Ленивая база знаний (без SQL)
+
+Знания разнесены на короткое обязательное ядро и тематические файлы, которые агент читает **только по необходимости**:
+
+- [`AGENTS.md`](AGENTS.md) — всегда загружаемое ядро (42 строки): единицы мм/градусы, undo, порядок приёмки, строительные инварианты и правило ленивой загрузки.
+- [`knowledge/INDEX.md`](knowledge/INDEX.md) — маршрутизатор: задача/триггеры → нужная тема. Обычные задачи (геометрия, выбор, цвет, камера, экспорт) не требуют ни одной темы; конструктивные — 1–2 темы.
+- Тематические файлы с метаданными `checked`, `rules`, `sources`: [roof](knowledge/roof.md), [walls](knowledge/walls.md), [openings](knowledge/openings.md), [foundation](knowledge/foundation.md), [site](knowledge/site.md), [floors](knowledge/floors.md), [heating](knowledge/heating.md), [loads](knowledge/loads.md), [textures](knowledge/textures.md).
+- `checked: true` — проверенные машинные правила (допуски геометрии); `checked: false` — черновики-заметки, которые **нельзя** использовать как пороги PASS/FAIL. Нормативные ссылки без проверки помечены в тексте как unverified.
+- CLI без SQL: `python scripts/kb.py topics`, `get <topic>`, `rules <topic>`, `search <query>`, `check`.
+- `docs/knowledge-base.md` остаётся техническим справочником по MCP/архитектуре/инструментам, а не обязательным чтением перед каждой задачей.
+
+## Геометрический валидатор
+
+`scripts/geometry_check.py` проверяет **результат на живой модели** только типизированными MCP-вызовами (`find_components`, `list_entities`), без `eval_ruby`. Пороги берутся из проверенных тем `knowledge/` (`checked: true`). FAIL останавливает приёмку.
+
+```bash
+python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings
+python scripts/geometry_check.py --profile winter-pavilion --json-out C:/skwork/geometry.json
+# через preflight (опционально; на модели с дефектом может вернуть FAIL):
+python scripts/preflight.py --geometry --geometry-profile winter-pavilion
+```
+
+- **Профили:** `winter-pavilion` (demo: кровля, стены, проёмы), `gazebo` (demo: опирание колонн на пол, балки, вертикальность), `normative` (проёмы включаются при наличии оконных групп).
+- **Проверки:** опирание стропил на мауэрлат по нижней кромке (±5 мм; контакт ищется хотя бы с одним мауэрлатом в пролёте), горизонтальность конька, 4 накосных стропила в 4 квадрантах, стойки на фундаментах, верх стен/мауэрлаты без зазора, вертикальность стоек, посадка окон и отлив (нормативный профиль).
+- **Ограничение:** точная осевая проверка накосных стропил в углах требует геометрии уровня граней; текущий MVP проверяет квадранты и разброс высот.
+- **Негативные фикстуры:** `tests/test_geometry_check.py` проверяет, что заведомо парящее стропило/кривая стойка/проём с наложением дают FAIL.
+
+## Единая библиотека текстур
+
+- [`scripts/texture_library.py`](scripts/texture_library.py) — один stdlib-only модуль генераторов (PNG через `zlib`/`struct`, **без Pillow** и внешних ассетов) и каталог из **30 записей** с категорией, генератором, `repeat_mm`, назначением и параметрами.
+- Зимний набор генерирует 23 файла, gazebo — 19, taj — 7; совпадающие имена (`grass.png`, `water.png`, `foliage.png`) имеют разные namespace-id в каталоге.
+- `gazebo_textures.py`, `taj_textures.py`, `winter_textures.py` оставлены тонкими обёртками для совместимости с существующими бенчмарками — импорты не сломаны.
+- `knowledge/textures.md` экспортируется из реестра; `knowledge_sync.py --write/--check` синхронизирует каталог, а тесты проверяют существование каждого генератора и детерминированность PNG.
+
 ## Что добавлено в форке
 
-- **Батч-транзакции** `batch`: несколько вызовов в одном undo-шаге, ссылки `as` / `$ref` на созданные объекты, откат всего батча при ошибке.
-- **Расширенное моделирование:** `transform_entities` с копированием, массивами и зеркалированием, `offset`, `intersect`, направляющие, работа с под-сущностями и контекстами, `make_unique`, `explode`, переименование и описания.
-- **Измерения:** расстояние, площадь грани, угол.
-- **Материалы и текстуры:** `set_texture`, параметры рендера, стили, прозрачность стекла.
-- **Камера и сцены:** камеры, сцены, секущие плоскости, тени.
-- **Экспорт и импорт:** `export_scene` (skp/obj/dae/stl/png/jpg), `read_export_file`, импорт, открытие и сохранение моделей.
-- **Теги и метаданные:** слои/теги, папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (включая SketchUp 2027).
-- **Твердотельные операции:** булевы операции, фаски/скругления, соединение «шип-паз», сглаживание криволинейных групп.
-- **Всего 98 MCP-инструментов** — полный справочник и чек-лист живых проверок в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
-- **Инженерные улучшения:** `scripts/dev_call.py` для прямых вызовов без MCP-клиента, сборка/установка расширения через `rake plugin:build` / `rake plugin:install`, единый `VERSION`, офлайн-проверки `scripts/preflight.py`, бенчмарки скорости сборки и единая база знаний `docs/knowledge-base.md` с синхронизацией MCP-промпта.
+- **Батч-транзакции** `batch`: несколько вызовов в одном undo-шаге, ссылки `as` / `$ref`, откат всего батча при ошибке.
+- **Расширенное моделирование:** `transform_entities` с копированием, массивами и зеркалированием, `offset`, `intersect`, направляющие, под-сущности и контексты, `make_unique`, `explode`, переименование и описания.
+- **Измерения и проверки:** расстояние, площадь грани, угол; геометрический валидатор postconditions.
+- **Материалы и текстуры:** `set_texture`, параметры рендера, стили, прозрачность, единая процедурная библиотека.
+- **Камера и сцены:** камеры, сцены, секущие плоскости, тени, `get_viewport_screenshot`.
+- **Экспорт и импорт:** `export_scene` (skp/obj/dae/stl/png/jpg), `read_export_file`, импорт, открытие и сохранение.
+- **Теги и метаданные:** слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (SketchUp 2027).
+- **Твердотельные операции:** булевы операции, фаски/скругления, «шип-паз», сглаживание криволинейных групп.
+- **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `rake plugin:build/install`, единый `VERSION` и база знаний с синхронизацией.
+- **Всего 98 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
 
 ## Быстрый старт
 
 ### 1. Установить расширение SketchUp
 
-1. Скачайте готовый `.rbz` из раздела **Releases** или возьмите файл из репозитория: `mcp_for_sketchup/mcp_for_sketchup_v0.11.0.rbz`.
-2. В SketchUp откройте **Window → Extension Manager → Install Extension**, выберите `.rbz` и перезапустите SketchUp.
-3. Запустите сервер: **Extensions → MCP Server → Start Server**. Он слушает `127.0.0.1:9876`.
-4. Откройте **Extensions → MCP Server → Settings...** и нажмите **Copy** рядом с **MCP token**.
+1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.11.0.rbz`.
+2. **Window → Extension Manager → Install Extension**, выберите `.rbz`, перезапустите SketchUp.
+3. **Extensions → MCP Server → Start Server** (`127.0.0.1:9876`).
+4. **Extensions → MCP Server → Settings...** → **Copy** рядом с **MCP token**.
 
 ### 2. Установить Python-MCP-сервер
-
-Требуется Python 3.10+ (или [uv](https://docs.astral.sh/uv/)):
 
 ```bash
 git clone https://github.com/MagixNvrsk/sketchup-mcp2.git
@@ -68,24 +101,20 @@ python -m venv .venv
 # .venv/bin/python -m pip install -e .
 ```
 
-### 3. Подключить сервер к MCP-клиенту
-
-Пример для `.mcp.json` (Claude Code / Claude Desktop или другой MCP-клиент). Укажите абсолютный путь к проекту и токен из Settings:
+### 3. Подключить к MCP-клиенту
 
 ```json
 {
   "mcpServers": {
     "sketchup": {
       "command": "C:\\path\\to\\sketchup-mcp2\\.venv\\Scripts\\sketchup-mcp2.exe",
-      "env": {
-        "SKETCHUP_MCP_TOKEN": "<токен из Settings>"
-      }
+      "env": { "SKETCHUP_MCP_TOKEN": "<токен из Settings>" }
     }
   }
 }
 ```
 
-Для Linux/macOS используйте `.venv/bin/sketchup-mcp2`. Если установлен `uv`, можно запускать без ручной установки:
+Для Linux/macOS — `.venv/bin/sketchup-mcp2`. Вариант с `uv`:
 
 ```json
 {
@@ -99,92 +128,79 @@ python -m venv .venv
 }
 ```
 
-Перезапустите MCP-клиент и попросите, например:
-
-- *«Создай обеденный стол 1200 × 800 мм высотой 760 мм, дуб»*
-- *«Покажи все компоненты меньше 100 мм хотя бы по одному размеру»*
-- *«Покрась выбранный компонент в красный и подними на 100 мм»*
-- *«Экспортируй сцену в STL для 3D-печати»*
-- *«Построй кухонный шкаф с ящиками и фасадами»*
+Примеры запросов: *«Создай стол 1200 × 800 × 760 мм, дуб»*, *«Покрась выбранный компонент в красный и подними на 100 мм»*, *«Экспортируй сцену в STL»*.
 
 ### 4. Сборка расширения из исходников
 
-Если вы меняете код в `mcp_for_sketchup/`:
-
 ```bash
 rake plugin:build     # -> mcp_for_sketchup/mcp_for_sketchup_v<version>.rbz
-rake plugin:install   # сборка + установка в Plugins SketchUp, затем перезапустите SketchUp
+rake plugin:install   # сборка + установка в Plugins SketchUp, перезапустить SketchUp
 ```
 
-Версия хранится в файле `VERSION`. Команда `uv run python scripts/dev_call.py --doctor` показывает версии клиента/плагина и путь установленного расширения.
+`uv run python scripts/dev_call.py --doctor` покажет версии клиента/плагина и путь установки. Версия хранится в `VERSION`.
 
 ## Инструменты
 
 | Категория | Инструменты |
 |---|---|
 | **Геометрия** | `create_component` (куб / цилиндр / конус / сфера), `delete_component`, `transform_component`, `transform_entities`, `offset`, `intersect`, направляющие |
-| **Материалы** | `set_material`, `set_texture`, материалы и текстуры, параметры рендера, стили |
+| **Материалы** | `set_material`, `set_texture`, параметры рендера, стили |
 | **Твердотельные операции** | `boolean_operation` (union / difference / intersection), `chamfer_edge`, `fillet_edge`, `create_mortise_tenon` |
 | **Измерения** | расстояние, площадь грани, угол |
-| **Камера и вид** | камеры, сцены, секущие плоскости, тени, `get_viewport_screenshot` (SketchUp 2026+) |
+| **Камера и вид** | камеры, сцены, секущие плоскости, тени, `get_viewport_screenshot` |
 | **Экспорт / импорт** | `export_scene` (skp / obj / dae / stl / png / jpg), `read_export_file`, импорт, открытие и сохранение |
 | **Теги и модель** | слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки |
 | **Инспекция** | `get_model_info`, `list_components`, `get_component_info`, `find_components`, `find_deep`, `list_entities`, `get_selection`, `get_version` |
 | **Транзакции** | `batch`, `undo`, `redo` |
-| **Escape hatch** | `eval_ruby` — произвольный Ruby внутри SketchUp для операций, не покрытых типизированными инструментами |
+| **Escape hatch** | `eval_ruby` — только когда типизированных инструментов недостаточно; в валидаторе не используется |
 
-- Длины — в **миллиметрах**, углы — в **градусах**. Координаты и `bbox_mm` — мировые, в том числе для вложенных объектов.
-- Каждый изменяющий вызов — один шаг Undo.
-- Редактирование компонента/группы, размещённой более одного раза, запрещено: изменение затронуло бы все копии.
-- Несколько MCP-клиентов могут подключаться одновременно; вызовы выполняются последовательно в потоке UI SketchUp.
-- MCP-промпт `sketchup_modeling_strategy` в меню клиента знакомит модель с соглашениями проекта и известными ловушками.
-- Рецепты Ruby для стен, крыш, стропил, `follow_me` и т. п. — в [базе знаний](docs/knowledge-base.md#sketchup-ruby-cookbook-eval_ruby).
+- Длины — в **мм**, углы — в **градусах**, координаты и `bbox_mm` — мировые.
+- Каждый изменяющий вызов — один шаг Undo; редактирование общего компонента/группы запрещено.
+- MCP-промпт `sketchup_modeling_strategy` знакомит клиента с соглашениями проекта.
+- Ruby-рецепты — в [базе знаний](docs/knowledge-base.md#sketchup-ruby-cookbook-eval_ruby).
 
 ## Настройка
 
-**MCP-сервер** — переменные окружения в блоке `env`:
+**MCP-сервер** — переменные окружения:
 
 | Переменная | По умолчанию | Назначение |
 |---|---|---|
 | `SKETCHUP_MCP_TOKEN` | — | Токен из Settings расширения (**Copy**). Обязателен |
-| `SKETCHUP_MCP_HOST` | `127.0.0.1` | Адрес, где слушает расширение |
+| `SKETCHUP_MCP_HOST` | `127.0.0.1` | Адрес расширения |
 | `SKETCHUP_MCP_PORT` | `9876` | TCP-порт |
-| `SKETCHUP_MCP_TIMEOUT` | `60` | Таймаут одного вызова, секунды. Держите больше 30: chamfer/fillet откатывается через 30 с |
+| `SKETCHUP_MCP_TIMEOUT` | `60` | Таймаут вызова, с; держите больше 30 с (chamfer/fillet откатывается через 30 с) |
 | `SKETCHUP_MCP_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARN` / `ERROR` |
 
-**Расширение SketchUp** — **Extensions → MCP Server → Settings...**; значения сохраняются в настройках SketchUp.
-
-| Настройка | По умолчанию | Примечание |
-|---|---|---|
-| Host, Port | `127.0.0.1`, `9876` | Смена требует перезапуска сервера |
-| MCP token | создаётся при первом запуске | Только чтение, кнопки **Copy** и **Regenerate** |
-| Log level | `WARN` | Применяется сразу; строки в Ruby Console начинаются с `[MCPforSU]` |
-| Enable Ruby evaluation | вкл. | Управляет доступом к `eval_ruby` |
-| Log to file | выкл. | Дублирует лог в файл (**Show Log**), без ротации |
+**Расширение SketchUp** — **Extensions → MCP Server → Settings...**: Host/Port, MCP token (Copy/Regenerate), Log level (по умолчанию `WARN`), Enable Ruby evaluation (по умолчанию вкл.), Log to file (выкл.).
 
 ## Безопасность
 
-- **Доступ решает токен.** Расширение генерирует 32 случайных байта при первом запуске и хранит его в `MCPforSketchUp\auth_token` в `%APPDATA%` (macOS: `~/Library/Application Support/MCPforSketchUp/auth_token`). Каждый клиент подтверждает знание токена через HMAC с одноразовыми nonce; токен не передаётся по сети открытым текстом.
-- **Трафик не шифруется.** Между клиентом и SketchUp его можно прочитать и изменить после рукопожатия. Для связи между машинами используйте SSH-туннель, не открывайте порт в LAN.
-- **`eval_ruby` даёт полный доступ.** Пока включён **Enable Ruby evaluation** (по умолчанию), клиент с токеном может выполнять произвольный Ruby с доступом к файловой системе, сети и shell. Относитесь к токену как к паролю; при утечке нажмите **Regenerate**.
-- **Проверьте настройку после обновления:** если вы не хотите Ruby-доступа, снимите **Enable Ruby evaluation** в Settings.
-- Сообщения об уязвимостях — см. [SECURITY.md](SECURITY.md).
+- Доступ решает токен: 32 случайных байта в `MCPforSketchUp\auth_token` в `%APPDATA%` (macOS: `~/Library/Application Support/MCPforSketchUp/auth_token`); проверка через HMAC с nonce, токен не передаётся открытым текстом.
+- Трафик не шифруется; между машинами используйте SSH-туннель, не открывайте порт в LAN.
+- `eval_ruby` даёт полный доступ к файловой системе/сети/shell; включайте осознанно. При утечке токена нажмите **Regenerate**.
+- После обновления проверьте **Enable Ruby evaluation** в Settings.
+- Уязвимости — см. [SECURITY.md](SECURITY.md).
 
 ## Устранение неполадок
 
-[Раздел Troubleshooting](docs/knowledge-base.md#troubleshooting) покрывает типовые проблемы: SketchUp недоступен, токен отсутствует или отклонён, `IncompatibleVersionError`, таймауты вызовов, зависание UI на больших запросах и таймаут клиента при старте.
+[Раздел Troubleshooting](docs/knowledge-base.md#troubleshooting): SketchUp недоступен, токен отсутствует/отклонён, `IncompatibleVersionError`, таймауты, зависание UI на больших запросах.
 
 ## Разработка и проверки
 
 ```bash
-python scripts/knowledge_sync.py --check   # синхронизация базы знаний и MCP-промпта
-python scripts/preflight.py                # предполётные проверки, включая dry-run бенчмарков
-pytest tests/ -q                           # Python-тесты
-ruby test/run_all.rb                       # Ruby-тесты расширения (при желании в ASCII-каталоге)
-python scripts/dev_call.py --doctor        # версии и путь установленного плагина
+python scripts/kb.py check                 # ленивая база знаний и ядро AGENTS
+python scripts/knowledge_sync.py --check   # база знаний, промпт, инструменты и каталог текстур
+python scripts/preflight.py                # 5 проверок: версии, knowledge, kb, compile, dry-run
+python scripts/preflight.py --tests        # + pytest
+python scripts/preflight.py --live         # + живой probe SketchUp
+python scripts/preflight.py --geometry     # + geometry_check (FAIL возможен на дефектной модели)
+pytest tests/ -q                           # 345 passed, 1 skipped
+ruby test/run_all.rb                       # Ruby-тесты; на Windows известный baseline 3 failures, 5 errors, 1 skip
 ```
 
-Правила для ИИ-агентов — в [`AGENTS.md`](AGENTS.md), полная база знаний — в [`docs/knowledge-base.md`](docs/knowledge-base.md), дорожная карта — в [`docs/roadmap.md`](docs/roadmap.md).
+- После правки `docs/knowledge-base.md`: `python scripts/knowledge_sync.py --write`.
+- `scripts/preflight.py --help` — все режимы; `scripts/geometry_check.py --profile winter-pavilion` — проверка модели.
+- Карта развития: [`docs/roadmap.md`](docs/roadmap.md); правила для ИИ: [`AGENTS.md`](AGENTS.md), техническая база: [`docs/knowledge-base.md`](docs/knowledge-base.md).
 
 ## Лицензия
 
@@ -192,5 +208,5 @@ MIT — см. [`LICENSE`](LICENSE).
 
 ## Благодарности
 
-- Форк создан от [**zinin/sketchup-mcp2**](https://github.com/zinin/sketchup-mcp2), который, в свою очередь, основан на [**mhyrr/sketchup-mcp**](https://github.com/mhyrr/sketchup-mcp) v0.0.1. Исходный проект переписан: новый протокол, токен-аутентификация, многоклиентский сервер, модульная архитектура обработчиков, новые инструменты и тесты.
+- Форк создан от [**zinin/sketchup-mcp2**](https://github.com/zinin/sketchup-mcp2), который основан на [**mhyrr/sketchup-mcp**](https://github.com/mhyrr/sketchup-mcp) v0.0.1. Исходный проект переписан: новый протокол, токен-аутентификация, многоклиентский сервер, модульная архитектура, новые инструменты и тесты.
 - Идея моста вдохновлена [**ahujasid/blender-mcp**](https://github.com/ahujasid/blender-mcp).

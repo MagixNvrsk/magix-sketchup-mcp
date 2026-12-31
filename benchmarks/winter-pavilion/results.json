@@ -1,69 +1,69 @@
 {
-  "generated_at": "2026-12-31 17:22:09",
-  "script_launched_at": "2026-12-31T17:21:42.949131+03:00",
+  "generated_at": "2026-12-31 18:14:40",
+  "script_launched_at": "2026-12-31T18:14:12.847228+03:00",
   "task_started_at": "2026-12-31T16:41:47+03:00",
-  "preparation_time_seconds": 2395.9,
+  "preparation_time_seconds": 5545.8,
   "result": {
     "level": "max",
     "parts_planned": 1679,
     "parts_created": 1679,
-    "geometry_seconds": 4.18,
+    "geometry_seconds": 4.882,
     "post_geometry": {
       "cutters": 2,
       "cuts": 8,
-      "seconds": 1.201,
+      "seconds": 1.248,
       "details": [
         {
           "group": "Roof_Rafters__rafter__00361",
           "cutter": "chimney",
-          "id": 819641
+          "id": 982303
         },
         {
           "group": "Roof_Lathing__batten__00385",
           "cutter": "chimney",
-          "id": 819942
+          "id": 982604
         },
         {
           "group": "Roof_Finish__shingle__00400",
           "cutter": "chimney",
-          "id": 820243
+          "id": 982905
         },
         {
           "group": "Roof_Finish__shingle__00401",
           "cutter": "chimney",
-          "id": 820490
+          "id": 983152
         },
         {
           "group": "Roof_Finish__shingle__00402",
           "cutter": "chimney",
-          "id": 820767
+          "id": 983429
         },
         {
           "group": "Roof_Lathing__batten__00385",
           "cutter": "flue2",
-          "id": 821014
+          "id": 983676
         },
         {
           "group": "Roof_Finish__shingle__00400",
           "cutter": "flue2",
-          "id": 821710
+          "id": 984372
         },
         {
           "group": "Roof_Finish__shingle__00401",
           "cutter": "flue2",
-          "id": 822009
+          "id": 984671
         }
       ]
     },
-    "ms_per_part": 2.49,
+    "ms_per_part": 2.91,
     "batches": 17,
     "inner_calls": 1846,
     "phase_seconds": {
-      "site": 0.351,
-      "trees": 0.25,
-      "pavilion": 0.356,
-      "roof": 0.256,
-      "bbq": 2.966
+      "site": 0.38,
+      "trees": 0.379,
+      "pavilion": 0.571,
+      "roof": 0.343,
+      "bbq": 3.208
     },
     "phase_parts": {
       "site": 40,
@@ -108,18 +108,18 @@
         "BBQ_Metal",
         "BBQ_Logs"
       ],
-      "seconds": 3.598,
-      "create_seconds": 0.893
+      "seconds": 3.711,
+      "create_seconds": 0.89
     },
     "smoothing": {
-      "seconds": 0.353,
+      "seconds": 0.395,
       "smoothed": 244,
       "edges": 9060
     },
     "materials": {
-      "seconds": 0.38098960000206716,
-      "create_seconds": 0.31231689999913215,
-      "paint_seconds": 0.06776829999944312,
+      "seconds": 0.3973111000013887,
+      "create_seconds": 0.3388856999881682,
+      "paint_seconds": 0.05760310000187019,
       "painted": 123,
       "materials": [
         "Pavilion_Glass",
@@ -135,7 +135,7 @@
       ]
     },
     "textures": {
-      "seconds": 2.508,
+      "seconds": 2.654,
       "textured": 1556,
       "materials": [
         "Snow_Tex",
@@ -171,11 +171,11 @@
     },
     "smoke": {
       "ok": true,
-      "id": 672313,
+      "id": 834975,
       "transform_result": {
         "entities": [
           {
-            "id": 672313,
+            "id": 834975,
             "name": "BENCH_SMOKE",
             "type": "group",
             "bbox_mm": {
@@ -218,7 +218,7 @@
     },
     "save": {
       "ok": true,
-      "path": "C:\\skwork\\winter-pavilion-final2\\winter-pavilion-max.skp",
+      "path": "C:\\skwork\\winter-pavilion-final3\\winter-pavilion-max.skp",
       "modified": false,
       "entities": 1679
     },
@@ -239,7 +239,7 @@
       ]
     },
     "model_final": {
-      "path": "C:\\skwork\\winter-pavilion-final2\\winter-pavilion-max.skp",
+      "path": "C:\\skwork\\winter-pavilion-final3\\winter-pavilion-max.skp",
       "title": "winter-pavilion-max",
       "entities": 1679,
       "bbox_mm": {
@@ -255,37 +255,37 @@
         ]
       }
     },
-    "skp_path": "C:\\skwork\\winter-pavilion-final2\\winter-pavilion-max.skp",
-    "png_path": "C:\\skwork\\winter-pavilion-final2\\winter-pavilion-max.png",
-    "skp_bytes": 2009652,
-    "png_bytes": 271128,
+    "skp_path": "C:\\skwork\\winter-pavilion-final3\\winter-pavilion-max.skp",
+    "png_path": "C:\\skwork\\winter-pavilion-final3\\winter-pavilion-max.png",
+    "skp_bytes": 2009166,
+    "png_bytes": 271104,
     "errors": [],
     "calls": [
       {
         "phase": "lifecycle",
         "tool": "eval_ruby",
-        "seconds": 0.298,
+        "seconds": 0.309,
         "ok": true,
         "error": null
       },
       {
         "phase": "lifecycle",
         "tool": "get_model_info",
-        "seconds": 0.127,
+        "seconds": 0.178,
         "ok": true,
         "error": null
       },
       {
         "phase": "smoke",
         "tool": "batch",
-        "seconds": 0.01,
+        "seconds": 0.041,
         "ok": true,
         "error": null
       },
       {
         "phase": "smoke",
         "tool": "delete_entities",
-        "seconds": 0.035,
+        "seconds": 0.03,
         "ok": true,
         "error": null
       },
@@ -299,133 +299,133 @@
       {
         "phase": "smoke",
         "tool": "get_model_info",
-        "seconds": 0.034,
+        "seconds": 0.031,
         "ok": true,
         "error": null
       },
       {
         "phase": "site",
         "tool": "batch",
-        "seconds": 0.351,
+        "seconds": 0.38,
         "ok": true,
         "error": null
       },
       {
         "phase": "trees",
         "tool": "batch",
-        "seconds": 0.198,
+        "seconds": 0.326,
         "ok": true,
         "error": null
       },
       {
         "phase": "trees",
         "tool": "batch",
-        "seconds": 0.051,
+        "seconds": 0.052,
         "ok": true,
         "error": null
       },
       {
         "phase": "pavilion",
         "tool": "batch",
-        "seconds": 0.201,
+        "seconds": 0.491,
         "ok": true,
         "error": null
       },
       {
         "phase": "pavilion",
         "tool": "batch",
-        "seconds": 0.153,
+        "seconds": 0.078,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof",
         "tool": "batch",
-        "seconds": 0.166,
+        "seconds": 0.219,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof",
         "tool": "batch",
-        "seconds": 0.087,
+        "seconds": 0.122,
         "ok": true,
         "error": null
       },
       {
         "phase": "bbq",
         "tool": "batch",
-        "seconds": 0.231,
+        "seconds": 0.233,
         "ok": true,
         "error": null
       },
       {
         "phase": "bbq",
         "tool": "batch",
-        "seconds": 0.306,
+        "seconds": 0.247,
         "ok": true,
         "error": null
       },
       {
         "phase": "bbq",
         "tool": "batch",
-        "seconds": 0.222,
+        "seconds": 0.237,
         "ok": true,
         "error": null
       },
       {
         "phase": "bbq",
         "tool": "batch",
-        "seconds": 0.251,
+        "seconds": 0.449,
         "ok": true,
         "error": null
       },
       {
         "phase": "bbq",
         "tool": "batch",
-        "seconds": 0.368,
+        "seconds": 0.309,
         "ok": true,
         "error": null
       },
       {
         "phase": "bbq",
         "tool": "batch",
-        "seconds": 0.282,
+        "seconds": 0.31,
         "ok": true,
         "error": null
       },
       {
         "phase": "bbq",
         "tool": "batch",
-        "seconds": 0.386,
+        "seconds": 0.358,
         "ok": true,
         "error": null
       },
       {
         "phase": "bbq",
         "tool": "batch",
-        "seconds": 0.343,
+        "seconds": 0.367,
         "ok": true,
         "error": null
       },
       {
         "phase": "bbq",
         "tool": "batch",
-        "seconds": 0.354,
+        "seconds": 0.545,
         "ok": true,
         "error": null
       },
       {
         "phase": "bbq",
         "tool": "batch",
-        "seconds": 0.206,
+        "seconds": 0.136,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
         "tool": "create_component",
-        "seconds": 0.047,
+        "seconds": 0.044,
         "ok": true,
         "error": null
       },
@@ -439,35 +439,14 @@
       {
         "phase": "roof_cut_boolean",
         "tool": "eval_ruby",
-        "seconds": 0.047,
+        "seconds": 0.052,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
         "tool": "boolean_operation",
-        "seconds": 0.034,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "roof_cut_boolean",
-        "tool": "delete_component",
-        "seconds": 0.038,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "roof_cut_boolean",
-        "tool": "rename_entity",
-        "seconds": 0.037,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "roof_cut_boolean",
-        "tool": "boolean_operation",
-        "seconds": 0.047,
+        "seconds": 0.014,
         "ok": true,
         "error": null
       },
@@ -481,6 +460,48 @@
       {
         "phase": "roof_cut_boolean",
         "tool": "rename_entity",
+        "seconds": 0.036,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "roof_cut_boolean",
+        "tool": "boolean_operation",
+        "seconds": 0.05,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "roof_cut_boolean",
+        "tool": "delete_component",
+        "seconds": 0.039,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "roof_cut_boolean",
+        "tool": "rename_entity",
+        "seconds": 0.041,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "roof_cut_boolean",
+        "tool": "boolean_operation",
+        "seconds": 0.051,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "roof_cut_boolean",
+        "tool": "delete_component",
+        "seconds": 0.044,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "roof_cut_boolean",
+        "tool": "rename_entity",
         "seconds": 0.038,
         "ok": true,
         "error": null
@@ -488,63 +509,42 @@
       {
         "phase": "roof_cut_boolean",
         "tool": "boolean_operation",
-        "seconds": 0.048,
+        "seconds": 0.051,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
         "tool": "delete_component",
-        "seconds": 0.045,
+        "seconds": 0.044,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
         "tool": "rename_entity",
-        "seconds": 0.037,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "roof_cut_boolean",
-        "tool": "boolean_operation",
-        "seconds": 0.048,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "roof_cut_boolean",
-        "tool": "delete_component",
         "seconds": 0.04,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
-        "tool": "rename_entity",
-        "seconds": 0.038,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "roof_cut_boolean",
         "tool": "boolean_operation",
-        "seconds": 0.043,
+        "seconds": 0.05,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
         "tool": "delete_component",
-        "seconds": 0.038,
+        "seconds": 0.044,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
         "tool": "rename_entity",
-        "seconds": 0.034,
+        "seconds": 0.038,
         "ok": true,
         "error": null
       },
@@ -565,35 +565,14 @@
       {
         "phase": "roof_cut_boolean",
         "tool": "rename_entity",
-        "seconds": 0.034,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "roof_cut_boolean",
-        "tool": "boolean_operation",
-        "seconds": 0.046,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "roof_cut_boolean",
-        "tool": "delete_component",
         "seconds": 0.04,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
-        "tool": "rename_entity",
-        "seconds": 0.036,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "roof_cut_boolean",
         "tool": "boolean_operation",
-        "seconds": 0.049,
+        "seconds": 0.052,
         "ok": true,
         "error": null
       },
@@ -607,42 +586,70 @@
       {
         "phase": "roof_cut_boolean",
         "tool": "rename_entity",
-        "seconds": 0.039,
+        "seconds": 0.04,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "roof_cut_boolean",
+        "tool": "boolean_operation",
+        "seconds": 0.052,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
         "tool": "delete_component",
-        "seconds": 0.036,
+        "seconds": 0.042,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "roof_cut_boolean",
+        "tool": "rename_entity",
+        "seconds": 0.041,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
         "tool": "delete_component",
-        "seconds": 0.035,
+        "seconds": 0.042,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "roof_cut_boolean",
+        "tool": "delete_component",
+        "seconds": 0.038,
         "ok": true,
         "error": null
       },
       {
         "phase": "roof_cut_boolean",
         "tool": "get_model_info",
-        "seconds": 0.035,
+        "seconds": 0.038,
         "ok": true,
         "error": null
       },
       {
         "phase": "layers",
         "tool": "create_layer",
-        "seconds": 0.019,
+        "seconds": 0.013,
         "ok": true,
         "error": null
       },
       {
         "phase": "layers",
         "tool": "create_layer",
-        "seconds": 0.03,
+        "seconds": 0.034,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "layers",
+        "tool": "create_layer",
+        "seconds": 0.028,
         "ok": true,
         "error": null
       },
@@ -663,7 +670,35 @@
       {
         "phase": "layers",
         "tool": "create_layer",
+        "seconds": 0.032,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "layers",
+        "tool": "create_layer",
         "seconds": 0.031,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "layers",
+        "tool": "create_layer",
+        "seconds": 0.032,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "layers",
+        "tool": "create_layer",
+        "seconds": 0.031,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "layers",
+        "tool": "create_layer",
+        "seconds": 0.032,
         "ok": true,
         "error": null
       },
@@ -684,7 +719,14 @@
       {
         "phase": "layers",
         "tool": "create_layer",
-        "seconds": 0.03,
+        "seconds": 0.029,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "layers",
+        "tool": "create_layer",
+        "seconds": 0.032,
         "ok": true,
         "error": null
       },
@@ -706,6 +748,27 @@
         "phase": "layers",
         "tool": "create_layer",
         "seconds": 0.032,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "layers",
+        "tool": "create_layer",
+        "seconds": 0.03,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "layers",
+        "tool": "create_layer",
+        "seconds": 0.032,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "layers",
+        "tool": "create_layer",
+        "seconds": 0.034,
         "ok": true,
         "error": null
       },
@@ -726,70 +789,14 @@
       {
         "phase": "layers",
         "tool": "create_layer",
-        "seconds": 0.031,
+        "seconds": 0.033,
         "ok": true,
         "error": null
       },
       {
         "phase": "layers",
         "tool": "create_layer",
-        "seconds": 0.031,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "layers",
-        "tool": "create_layer",
-        "seconds": 0.032,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "layers",
-        "tool": "create_layer",
-        "seconds": 0.03,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "layers",
-        "tool": "create_layer",
-        "seconds": 0.031,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "layers",
-        "tool": "create_layer",
-        "seconds": 0.036,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "layers",
-        "tool": "create_layer",
-        "seconds": 0.028,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "layers",
-        "tool": "create_layer",
-        "seconds": 0.031,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "layers",
-        "tool": "create_layer",
-        "seconds": 0.031,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "layers",
-        "tool": "create_layer",
-        "seconds": 0.031,
+        "seconds": 0.029,
         "ok": true,
         "error": null
       },
@@ -830,106 +837,64 @@
       },
       {
         "phase": "layers",
-        "tool": "create_layer",
-        "seconds": 0.031,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "layers",
         "tool": "eval_ruby",
-        "seconds": 2.705,
+        "seconds": 2.821,
         "ok": true,
         "error": null
       },
       {
         "phase": "smoothing",
         "tool": "batch",
-        "seconds": 0.136,
+        "seconds": 0.145,
         "ok": true,
         "error": null
       },
       {
         "phase": "smoothing",
         "tool": "batch",
-        "seconds": 0.08,
+        "seconds": 0.097,
         "ok": true,
         "error": null
       },
       {
         "phase": "smoothing",
         "tool": "batch",
-        "seconds": 0.084,
+        "seconds": 0.094,
         "ok": true,
         "error": null
       },
       {
         "phase": "smoothing",
         "tool": "batch",
-        "seconds": 0.053,
+        "seconds": 0.058,
         "ok": true,
         "error": null
       },
       {
         "phase": "materials",
         "tool": "create_material",
-        "seconds": 0.038,
+        "seconds": 0.044,
         "ok": true,
         "error": null
       },
       {
         "phase": "materials",
         "tool": "create_material",
-        "seconds": 0.029,
+        "seconds": 0.035,
         "ok": true,
         "error": null
       },
       {
         "phase": "materials",
         "tool": "create_material",
-        "seconds": 0.028,
+        "seconds": 0.042,
         "ok": true,
         "error": null
       },
       {
         "phase": "materials",
         "tool": "create_material",
-        "seconds": 0.034,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "materials",
-        "tool": "create_material",
-        "seconds": 0.027,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "materials",
-        "tool": "create_material",
-        "seconds": 0.031,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "materials",
-        "tool": "create_material",
-        "seconds": 0.032,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "materials",
-        "tool": "create_material",
-        "seconds": 0.032,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "materials",
-        "tool": "create_material",
-        "seconds": 0.032,
+        "seconds": 0.033,
         "ok": true,
         "error": null
       },
@@ -942,20 +907,41 @@
       },
       {
         "phase": "materials",
-        "tool": "batch",
-        "seconds": 0.068,
+        "tool": "create_material",
+        "seconds": 0.03,
         "ok": true,
         "error": null
       },
       {
-        "phase": "textures",
-        "tool": "set_texture",
-        "seconds": 0.061,
+        "phase": "materials",
+        "tool": "create_material",
+        "seconds": 0.033,
         "ok": true,
         "error": null
       },
       {
-        "phase": "textures",
+        "phase": "materials",
+        "tool": "create_material",
+        "seconds": 0.019,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "materials",
+        "tool": "create_material",
+        "seconds": 0.04,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "materials",
+        "tool": "create_material",
+        "seconds": 0.032,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "materials",
         "tool": "batch",
         "seconds": 0.058,
         "ok": true,
@@ -964,21 +950,35 @@
       {
         "phase": "textures",
         "tool": "set_texture",
-        "seconds": 0.065,
+        "seconds": 0.067,
         "ok": true,
         "error": null
       },
       {
         "phase": "textures",
         "tool": "batch",
-        "seconds": 0.043,
+        "seconds": 0.068,
         "ok": true,
         "error": null
       },
       {
         "phase": "textures",
         "tool": "set_texture",
-        "seconds": 0.051,
+        "seconds": 0.07,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
+        "seconds": 0.047,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "set_texture",
+        "seconds": 0.056,
         "ok": true,
         "error": null
       },
@@ -992,77 +992,7 @@
       {
         "phase": "textures",
         "tool": "set_texture",
-        "seconds": 0.141,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "batch",
-        "seconds": 0.056,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "set_texture",
-        "seconds": 0.057,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "batch",
-        "seconds": 0.06,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "set_texture",
-        "seconds": 0.056,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "batch",
-        "seconds": 0.057,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "set_texture",
-        "seconds": 0.061,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "batch",
-        "seconds": 0.043,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "set_texture",
-        "seconds": 0.052,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "batch",
-        "seconds": 0.051,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "set_texture",
-        "seconds": 0.057,
+        "seconds": 0.063,
         "ok": true,
         "error": null
       },
@@ -1076,6 +1006,48 @@
       {
         "phase": "textures",
         "tool": "set_texture",
+        "seconds": 0.061,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
+        "seconds": 0.062,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "set_texture",
+        "seconds": 0.063,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
+        "seconds": 0.206,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "set_texture",
+        "seconds": 0.062,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
+        "seconds": 0.045,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "set_texture",
         "seconds": 0.053,
         "ok": true,
         "error": null
@@ -1083,84 +1055,84 @@
       {
         "phase": "textures",
         "tool": "batch",
-        "seconds": 0.066,
+        "seconds": 0.052,
         "ok": true,
         "error": null
       },
       {
         "phase": "textures",
         "tool": "set_texture",
+        "seconds": 0.055,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
+        "seconds": 0.061,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "set_texture",
+        "seconds": 0.055,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
+        "seconds": 0.065,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "set_texture",
+        "seconds": 0.06,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
+        "seconds": 0.052,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "set_texture",
+        "seconds": 0.053,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
         "seconds": 0.054,
         "ok": true,
         "error": null
       },
       {
         "phase": "textures",
-        "tool": "batch",
-        "seconds": 0.051,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
         "tool": "set_texture",
-        "seconds": 0.051,
+        "seconds": 0.057,
         "ok": true,
         "error": null
       },
       {
         "phase": "textures",
         "tool": "batch",
-        "seconds": 0.05,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "set_texture",
-        "seconds": 0.053,
+        "seconds": 0.104,
         "ok": true,
         "error": null
       },
       {
         "phase": "textures",
         "tool": "batch",
-        "seconds": 0.096,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "batch",
-        "seconds": 0.158,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "set_texture",
-        "seconds": 0.059,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "batch",
-        "seconds": 0.106,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "batch",
-        "seconds": 0.114,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "batch",
-        "seconds": 0.091,
+        "seconds": 0.082,
         "ok": true,
         "error": null
       },
@@ -1174,21 +1146,49 @@
       {
         "phase": "textures",
         "tool": "batch",
-        "seconds": 0.15,
-        "ok": true,
-        "error": null
-      },
-      {
-        "phase": "textures",
-        "tool": "set_texture",
-        "seconds": 0.056,
+        "seconds": 0.103,
         "ok": true,
         "error": null
       },
       {
         "phase": "textures",
         "tool": "batch",
-        "seconds": 0.05,
+        "seconds": 0.121,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
+        "seconds": 0.093,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "set_texture",
+        "seconds": 0.065,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
+        "seconds": 0.07,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "set_texture",
+        "seconds": 0.058,
+        "ok": true,
+        "error": null
+      },
+      {
+        "phase": "textures",
+        "tool": "batch",
+        "seconds": 0.191,
         "ok": true,
         "error": null
       },
@@ -1202,56 +1202,56 @@
       {
         "phase": "textures",
         "tool": "batch",
-        "seconds": 0.046,
+        "seconds": 0.047,
         "ok": true,
         "error": null
       },
       {
         "phase": "transparency",
         "tool": "eval_ruby",
-        "seconds": 0.156,
+        "seconds": 0.178,
         "ok": true,
         "error": null
       },
       {
         "phase": "rendering_options",
         "tool": "set_rendering_options",
-        "seconds": 0.041,
+        "seconds": 0.042,
         "ok": true,
         "error": null
       },
       {
         "phase": "rendering_options",
         "tool": "eval_ruby",
-        "seconds": 0.038,
+        "seconds": 0.048,
         "ok": true,
         "error": null
       },
       {
         "phase": "rendering_options",
         "tool": "get_model_info",
-        "seconds": 0.038,
+        "seconds": 0.005,
         "ok": true,
         "error": null
       },
       {
         "phase": "save",
         "tool": "eval_ruby",
-        "seconds": 0.591,
+        "seconds": 0.608,
         "ok": true,
         "error": null
       },
       {
         "phase": "screenshot",
         "tool": "eval_ruby",
-        "seconds": 1.05,
+        "seconds": 1.11,
         "ok": true,
         "error": null
       },
       {
         "phase": "screenshot",
         "tool": "get_model_info",
-        "seconds": 0.018,
+        "seconds": 0.019,
         "ok": true,
         "error": null
       }
@@ -1261,57 +1261,57 @@
         "result": {
           "ok": true
         },
-        "seconds": 3.36,
-        "bytes": 1953998
+        "seconds": 3.437,
+        "bytes": 1953255
       },
       "winter-pavilion-hero.png": {
         "result": {
           "ok": true
         },
-        "seconds": 2.758,
-        "bytes": 1880369
+        "seconds": 2.865,
+        "bytes": 1880226
       },
       "winter-pavilion-bbq.png": {
         "result": {
           "ok": true
         },
-        "seconds": 3.943,
-        "bytes": 1919428
+        "seconds": 4.014,
+        "bytes": 1919044
       },
       "winter-pavilion-roof.png": {
         "result": {
           "ok": true
         },
-        "seconds": 1.664,
-        "bytes": 2480542
+        "seconds": 1.673,
+        "bytes": 2480161
       }
     },
     "extra_view_calls": [
       {
         "phase": "extra_views",
         "tool": "eval_ruby",
-        "seconds": 3.36,
+        "seconds": 3.437,
         "ok": true,
         "error": null
       },
       {
         "phase": "extra_views",
         "tool": "eval_ruby",
-        "seconds": 2.758,
+        "seconds": 2.865,
         "ok": true,
         "error": null
       },
       {
         "phase": "extra_views",
         "tool": "eval_ruby",
-        "seconds": 3.943,
+        "seconds": 4.014,
         "ok": true,
         "error": null
       },
       {
         "phase": "extra_views",
         "tool": "eval_ruby",
-        "seconds": 1.664,
+        "seconds": 1.673,
         "ok": true,
         "error": null
       }
