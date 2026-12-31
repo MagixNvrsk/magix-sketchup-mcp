@@ -337,6 +337,9 @@ module MCPforSketchUp
               "(id=#{last_result_id}, edges_done=#{edges_done})")
           end
           E.restore_identity!(fresh, identity)
+          if op_name == "Fillet Edges"
+            stats["softened_edges"] = soften_fillet_edges(fresh)
+          end
           MCPforSketchUp::Handlers::Geometry.describe_entity(fresh)
             .merge(done_key => edges_done, "stats" => stats)
         end
@@ -589,6 +592,29 @@ module MCPforSketchUp
             .offset(perp1.reverse, radius * Math.sin(theta))
         end
         entities.add_face(arc + [origin])
+      end
+
+      # Soften/smooth only the new facets of a fillet: edges shared by two
+      # faces whose dihedral angle is within FILLET_SOFTEN_ANGLE_DEG. Original
+      # 90° box edges stay hard; 8-segment 90° roundover facets (~11.25°) and
+      # their rails become soft+smooth. Returns the number of softened edges.
+      FILLET_SOFTEN_ANGLE_DEG = 30.0
+
+      def self.soften_fillet_edges(group, angle_limit_deg = FILLET_SOFTEN_ANGLE_DEG)
+        return 0 unless group.respond_to?(:entities)
+        entities = group.entities
+        return 0 unless entities.respond_to?(:grep)
+        count = 0
+        entities.grep(Sketchup::Edge).each do |edge|
+          next unless edge.respond_to?(:soft=) && edge.respond_to?(:smooth=)
+          faces = edge.faces
+          next unless faces.length == 2
+          next unless angle_deg(faces[0].normal, faces[1].normal) <= angle_limit_deg
+          edge.soft = true
+          edge.smooth = true
+          count += 1
+        end
+        count
       end
 
       # ===== shared helpers ==================================================

@@ -408,7 +408,7 @@ class TestEdgeOps < Minitest::Test
     res = fillet(@scene.body(edges))
     assert_equal({ "attempted" => 12, "skipped_no_match" => 0, "subtract_failed" => 0,
                    "succeeded" => 12, "skipped_seam" => 24, "skipped_concave" => 0,
-                   "skipped_curved" => 48 }, res["stats"])
+                   "skipped_curved" => 48, "softened_edges" => 0 }, res["stats"])
     assert_equal 12, res["edges_filleted"]
     assert_equal Array(0...12), positions(edges, @scene.cut_edges), "box edges only"
     assert_equal [[:start, "Fillet Edges"], :commit], @scene.model.log
@@ -502,7 +502,7 @@ class TestEdgeOps < Minitest::Test
     res = fillet(@scene.body(edges))
     assert_equal({ "attempted" => 12, "skipped_no_match" => 0, "subtract_failed" => 0,
                    "succeeded" => 12, "skipped_seam" => 24, "skipped_concave" => 24,
-                   "skipped_curved" => 24 }, res["stats"])
+                   "skipped_curved" => 24, "softened_edges" => 0 }, res["stats"])
     assert_equal Array(0...12), positions(edges, @scene.cut_edges), "the cube's edges only"
     assert_equal [[:start, "Fillet Edges"], :commit], @scene.model.log
   end
