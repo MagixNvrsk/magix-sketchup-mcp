@@ -38,12 +38,27 @@
 
 Знания разнесены на короткое обязательное ядро и тематические файлы, которые агент читает **только по необходимости**:
 
-- [`AGENTS.md`](AGENTS.md) — всегда загружаемое ядро (42 строки): единицы мм/градусы, undo, порядок приёмки, строительные инварианты и правило ленивой загрузки.
+- [`AGENTS.md`](AGENTS.md) — всегда загружаемое ядро (43 строки): единицы мм/градусы, undo, порядок приёмки, правило solid-моделирования, строительные инварианты и правило ленивой загрузки.
 - [`knowledge/INDEX.md`](knowledge/INDEX.md) — маршрутизатор: задача/триггеры → нужная тема. Обычные задачи (геометрия, выбор, цвет, камера, экспорт) не требуют ни одной темы; конструктивные — 1–2 темы.
-- Тематические файлы с метаданными `checked`, `rules`, `sources`: [roof](knowledge/roof.md), [walls](knowledge/walls.md), [openings](knowledge/openings.md), [foundation](knowledge/foundation.md), [site](knowledge/site.md), [floors](knowledge/floors.md), [heating](knowledge/heating.md), [loads](knowledge/loads.md), [textures](knowledge/textures.md).
+- Тематические файлы с метаданными `checked`, `rules`, `sources`: [solid_modeling](knowledge/solid_modeling.md), [roof](knowledge/roof.md), [walls](knowledge/walls.md), [openings](knowledge/openings.md), [foundation](knowledge/foundation.md), [site](knowledge/site.md), [floors](knowledge/floors.md), [heating](knowledge/heating.md), [loads](knowledge/loads.md), [textures](knowledge/textures.md).
 - `checked: true` — проверенные машинные правила (допуски геометрии); `checked: false` — черновики-заметки, которые **нельзя** использовать как пороги PASS/FAIL. Нормативные ссылки без проверки помечены в тексте как unverified.
 - CLI без SQL: `python scripts/kb.py topics`, `get <topic>`, `rules <topic>`, `search <query>`, `check`.
 - `docs/knowledge-base.md` остаётся техническим справочником по MCP/архитектуре/инструментам, а не обязательным чтением перед каждой задачей.
+
+## Solid-моделирование и CSG
+
+В ядро и [`knowledge/solid_modeling.md`](knowledge/solid_modeling.md) добавлены правила для сложных сборок из многих объёмов:
+
+- **Монолитные объёмы по умолчанию**: фундаменты, стены, скаты кровли, оконные блоки, декор и арки — один замкнутый solid на функциональный компонент. Отдельные кирпичи — только по явному запросу.
+- **Без пересечений объёмов**: объединение (`union`) для монолитов, вычитание (`difference`) для проёмов/вырезов, пересечение (`intersection`) для обрезки; временные cutters удаляются после операции.
+- **Швы кладки — только в пустотах**: никакого сплошного растворного сердечника внутри кирпичей; раствор заполняет только швы или получается как `wall_envelope − bricks`.
+- **Кровля из точных полигонов**: четыре плоскости вальмовой кровли, обрезка рядов и обрешётки по полигонам скатов, коньковые/hip-колпаки с посадкой на покрытие (без коэффициентов `1.03/0.98` и щелей).
+- **Кирпичная арка**: настоящие клиновые камни (кольцевые сектора) с радиальными швами 8 мм на средней линии, нечётное число камней и замковый камень.
+- **Монолитный фундамент**: кольцевая экструзия + union подушек, без перекрывающихся коробок.
+
+Чистые геометрические примитивы для этих правил — в [`scripts/solid_model.py`](scripts/solid_model.py): `roof_plan_faces`, `roof_face_polygons_3d`, `roof_surface_z`, `clip_polygon_to_convex`, `roof_clipped_courses`, `arch_voussoirs`, `running_bond_layout`, `monolith_ring_spec`. Они покрыты тестами `tests/test_solid_model.py`.
+
+> Правила, тесты и helper-библиотека внедрены в репозиторий; существующие генераторы и модели павильона/газебо пока не перестраивались, чтобы не менять текущую модель.
 
 ## Геометрический валидатор
 
@@ -78,7 +93,7 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Экспорт и импорт:** `export_scene` (skp/obj/dae/stl/png/jpg), `read_export_file`, импорт, открытие и сохранение.
 - **Теги и метаданные:** слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (SketchUp 2027).
 - **Твердотельные операции:** булевы операции, фаски/скругления, «шип-паз», сглаживание криволинейных групп.
-- **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `rake plugin:build/install`, единый `VERSION` и база знаний с синхронизацией.
+- **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, `rake plugin:build/install`, единый `VERSION` и база знаний с синхронизацией.
 - **Всего 98 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
 
 ## Быстрый старт
@@ -195,7 +210,7 @@ python scripts/preflight.py                # 5 проверок: версии, k
 python scripts/preflight.py --tests        # + pytest
 python scripts/preflight.py --live         # + живой probe SketchUp
 python scripts/preflight.py --geometry     # + geometry_check (FAIL возможен на дефектной модели)
-pytest tests/ -q                           # 345 passed, 1 skipped
+pytest tests/ -q                           # 354 passed, 1 skipped
 ruby test/run_all.rb                       # Ruby-тесты; на Windows известный baseline 3 failures, 5 errors, 1 skip
 ```
 

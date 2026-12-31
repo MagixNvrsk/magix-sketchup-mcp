@@ -1,0 +1,50 @@
+<!-- kb-meta
+{
+  "id": "solid_modeling",
+  "title": "Solid modeling policy, CSG and non-overlapping construction",
+  "triggers": ["solid", "boolean", "csg", "monolith", "overlap", "intersection", "mortar", "joint", "arch", "voussoir", "сплошной", "монолит", "пересечение", "булева", "шов", "раствор", "арка", "клин"],
+  "applies_to": ["demo", "normative"],
+  "checked": true,
+  "rules": {
+    "overlap_tolerance_mm": 0.01,
+    "overlap_volume_mm3_max": 0.0,
+    "default_arch_joint_mm": 8.0
+  },
+  "sources": [
+    {"ref": "internal: solid modeling policy for this repository (monolithic components, CSG, disjoint joints); helpers in scripts/solid_model.py", "checked": true}
+  ]
+}
+-->
+# Solid modeling policy, CSG and non-overlapping construction
+
+## Load this topic when
+
+Complex assemblies are built from multiple solids: foundations, walls, masonry, arches, roof covering, trim or any boolean/CSG work. Load `roof.md`/`walls.md` too when the task is a specific roof or wall construction.
+
+## Core rules (checked)
+
+- **Monolithic by default.** Unless the user explicitly asks for individual bricks/blocks, build a functional element (foundation, wall, roof face, window block, trim, arch ring) as **one closed manifold solid/component**. Component boundaries follow functional roles, not arbitrary primitives.
+- **No overlapping volumes.** Two solid components must not occupy the same volume. Overlap tolerance is `0.01 mm`; allowed overlap volume is `0 mm³`. Where parts must become one mass, use `boolean_operation(operation="union")`; for holes/notches use `difference`; for trimming use `intersection`.
+- **Joints are gaps or disjoint fillers.** Mortar joints must fill only the space between bricks/blocks. Never place a solid mortar core through the brick volume. For rectilinear masonry either generate joint strips exactly between bricks or compute `wall_envelope − bricks`; verify brick ∩ mortar = ∅.
+- **Closed solids for CSG.** Boolean operands must be watertight manifold solids with positive volume. Temporary cutters stay on a temporary layer/group, are used only for the operation and are deleted afterwards; never leave overlapping helper volumes in the model.
+- **Roof covering from surfaces, not fudged strips.** Generate hip-roof faces from exact planar polygons (`roof_plan_faces` in `scripts/solid_model.py`), clip courses/battens to those polygons, and derive ridge/hip caps from the roof surface with a defined cap lap. Do not use scale fudge factors such as `1.03`/`0.98` to hide gaps or overlaps; do not leave gaps at hips, ridges or eaves.
+- **Brick arches use wedge voussoirs.** Build each arch stone as an annular-sector prism between intrados and extrados radii, separated by radial joints. Default radial joint width is `8 mm` measured on the mid-radius (`default_arch_joint_mm`), with an odd number of voussoirs and a central keystone. Rotated rectangular boxes are not acceptable voussoirs.
+- **Monolithic foundation.** A perimeter plinth and footings merge into one closed solid (ring extrusion union footings); no overlapping corner boxes.
+- **One component per role.** Name components by functional role (`Pavilion_Plinth__monolith`, `Roof_Finish__face`, `BBQ_Arch__voussoir__NN`, etc.) and assign layer/material; do not split a wall into 1000 unrelated groups unless individual units are explicitly requested.
+
+## Helpers
+
+`scripts/solid_model.py` provides pure-Python geometry primitives for these rules:
+
+- `roof_plan_faces` / `roof_face_polygons_3d` — exact hip-roof plan and 3D face polygons;
+- `clip_polygon_to_convex` / `roof_clipped_course` — 2D polygon clipping for roof courses and battens;
+- `arch_voussoirs` — true segmental-arch wedge polygons with radial joints and keystone;
+- `running_bond_layout` — bricks and disjoint mortar joint rectangles for a straight wall;
+- `monolith_ring_spec` — outer/hole boxes for a monolithic perimeter foundation ring.
+
+## Verification expectations
+
+- Pairwise solid overlap volume = 0; mortar/brick overlap = 0.
+- Roof faces partition the plan area without gaps; caps overlap covering by design and contact it without floating.
+- Arch voussoirs: odd count, central keystone, constant angular joint gap, inner/outer arcs correct, no overlapping stones.
+- Foundation ring is one closed solid; footings unioned, not overlapped.

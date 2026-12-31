@@ -20,7 +20,7 @@ def _load_kb():
 def test_kb_check_passes():
     ok, detail = _load_kb().check()
     assert ok, detail
-    assert "9 topics" in detail
+    assert "10 topics" in detail
 
 
 def test_agents_core_is_short_and_lazy():
@@ -35,7 +35,8 @@ def test_agents_core_is_short_and_lazy():
 def test_topics_metadata_and_checked_rules_only():
     kb = _load_kb()
     topics = kb.load_topics()
-    for required in ("roof", "walls", "openings", "foundation", "site", "floors", "heating", "loads", "textures"):
+    for required in ("solid_modeling", "roof", "walls", "openings", "foundation",
+                     "site", "floors", "heating", "loads", "textures"):
         assert required in topics
     for topic_id, (path, meta) in topics.items():
         assert meta["id"] == topic_id
@@ -51,6 +52,10 @@ def test_topics_metadata_and_checked_rules_only():
     assert roof_rules["ridge_tolerance_mm"] == 5.0
     assert roof_rules["hip_corner_tolerance_mm"] == 5.0
     assert topics["walls"][1]["rules"]["wall_top_tolerance_mm"] == 5.0
+    solid_rules = topics["solid_modeling"][1]["rules"]
+    assert solid_rules["overlap_tolerance_mm"] == 0.01
+    assert solid_rules["overlap_volume_mm3_max"] == 0.0
+    assert solid_rules["default_arch_joint_mm"] == 8.0
 
 
 def test_cli_topics_get_and_rules(capsys):
