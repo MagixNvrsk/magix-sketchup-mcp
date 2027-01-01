@@ -1,7 +1,7 @@
 # magix-sketchup-mcp Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.16.1** (verified 2027-01-01).
+Current for version **0.17.0** (verified 2027-01-01).
 
 ## How to use this base
 
@@ -1272,7 +1272,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.16.1**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
+Version **0.17.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 
@@ -2300,5 +2300,16 @@ not retry the same code, do not silently fall back to typed tools
 without telling the user that eval was unavailable. The user can enable Ruby evaluation in
 Extensions → MCP Server → Settings... — the checkbox is «Enable Ruby
 evaluation».
+
+# 10. Process rules (R10 — work faster)
+- R10a — keep turns compact. Do not mix modeling, explanation and
+  publication in one turn: long mixed turns hit step limits.
+- R10c — split modeling and publication. Report, README, checklist and
+  commit are a separate step after the model is accepted.
+- R10d — prefer coarser scene granularity when per-group tagging is not
+  needed: merge repeated bricks, mortar or wood into monolithic
+  solids/meshes; individual bricks only when explicitly requested.
+- R10e — for photo-based models, verify orientation and node composition
+  against the reference photo before starting publication.
 ```
 <!-- END PROMPT:sketchup_modeling_strategy -->

@@ -2,6 +2,11 @@
 
 Both parts of the project share one version line: the MCP server (`magix-sketchup-mcp` on PyPI) and the SketchUp plugin (`mcp_for_sketchup_vX.Y.Z-signed.rbz` on the [GitHub Releases](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases) page). A release that ships one side leaves the other's version as it was; [`docs/release.md`](docs/release.md) describes how releases are made.
 
+## 0.17.0 — 2027-01-01
+
+- **Process rules R10a/c/d/e are delivered automatically over MCP:** the server `instructions` sent at `initialize` now include the R10 process rules — compact turns (R10a), split modeling and publication (R10c), prefer coarser scene granularity unless per-group tagging is needed or individual bricks are requested (R10d), verify photo-based models against the reference before publication (R10e). The `sketchup_modeling_strategy` prompt (now 9 507 chars) gained section `# 10. Process rules (R10 — work faster)`. No tool or protocol contract changed; the tool count stays 107. Ships both sides: Python `magix-sketchup-mcp` 0.17.0 (PyPI + release wheel/sdist) and rebuilt signed plugin `.rbz` 0.17.0; Claude/Codex manifests pin `magix-sketchup-mcp==0.17.0`.
+- **Tests/docs:** `tests/test_app.py` pins the R10 rules in the server instructions (`instructions` is 1 171 chars) and `tests/test_prompts.py` pins them in the strategy prompt; `AGENTS.md` keeps the same rules for repository work; KB prompt regenerated; R10 adoption-roadmap status updated.
+
 ## 0.16.1 — 2027-01-01
 
 - **Plugin compatibility messages use the fork name:** `core/compat.rb` now names `magix-sketchup-mcp` in the too-old, unauthenticated and missing-version handshake errors and suggests `uvx magix-sketchup-mcp@latest` / `uv pip install --upgrade magix-sketchup-mcp`; `test/test_compat.rb` pins the new hint. No contract change: floors stay `MIN_RUBY` 0.7.0 and `MIN_PYTHON` 0.8.0. Ships both sides: Python 0.16.1 (PyPI + release wheel/sdist) and a rebuilt, newly signed plugin `.rbz` 0.16.1; Claude/Codex manifests pin `magix-sketchup-mcp==0.16.1`.

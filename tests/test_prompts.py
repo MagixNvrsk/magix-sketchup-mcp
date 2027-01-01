@@ -56,8 +56,11 @@ async def test_prompt_required_sections():
         "# 5. Error recovery",
         "# 6. Known traps",
         "# 7. Joinery defaults",
+        "# 10. Process rules",
     ]:
         assert section in text, f"missing section header: {section!r}"
+    for rule in ("R10a", "R10c", "R10d", "R10e"):
+        assert rule in text, f"missing R10 process rule: {rule!r}"
 
 
 async def test_prompt_description_present():

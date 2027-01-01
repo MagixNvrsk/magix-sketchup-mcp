@@ -76,7 +76,16 @@ entities included. Prefer the typed tools; use eval_ruby (inches, no undo step
 of its own) only when none fits. After each change read the returned bbox_mm.
 Boolean, edge and joinery results get new ids and keep their names. Edits
 inside a component or group placed more than once are refused; new objects go
-into a group open for editing. A refused call says what to change. The
+into a group open for editing. A refused call says what to change.
+
+Process rules (R10): R10a — keep turns compact; do not mix modeling,
+explanation and publication in one turn (long mixed turns hit step limits).
+R10c — split modeling and publication: report, README, checklist and commit
+are a separate step after model acceptance. R10d — prefer coarser scene
+granularity when per-group tagging is not needed: merge repeated bricks,
+mortar or wood into monolithic solids/meshes; individual bricks only when
+explicitly requested. R10e — for photo-based models verify orientation and
+node composition against the reference photo before publication. The
 sketchup_modeling_strategy prompt has the full guide."""
 
 # M-29 on the Python boundary: a misspelt or stale argument must fail loudly

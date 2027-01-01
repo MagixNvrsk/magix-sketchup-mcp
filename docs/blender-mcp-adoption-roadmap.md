@@ -8,7 +8,7 @@
 |---|---|---|
 | R8-хвост: observers, «что изменил пользователь» | **сделано в 0.16.0** | `activity_log` + постоянные наблюдатели; см. R8 ниже |
 | R9: mentions и MCP App (живой вьюпорт) | **заблокировано клиентом** | делать только при появлении API поддержки в Multitool; ресурсы `model`/`object`/`material`/`guide` уже есть |
-| R10a, R10c, R10d, R10e | **закреплено в `AGENTS.md`** (0.16.0) | организационные меры, кода не требуют |
+| R10a, R10c, R10d, R10e | **в `AGENTS.md` (0.16.0) и автоматически в MCP `instructions` + промпте (0.17.0)** | правила приходят агенту при подключении; отдельного кода не требуют |
 | `plugin.json`/`.mcp.json` (Claude Code/Codex) | **сделано в 0.16.0** | манифесты в `integrations/`, маркетплейс `.claude-plugin/marketplace.json`, тест `tests/test_plugin_manifests.py` |
 Источник: https://github.com/ahujasid/mcp-for-blender (ветка `main`; изучены `addon.py`, `src/blender_mcp/server.py`,
 `blender_scripts.py`, `guides.py` и `guides/*.md`, `safe_mode.py`, `context_log.py`, `addon_manager.py`,
@@ -173,7 +173,8 @@
 - **R10e. Проверка по фото до публикации.** Ориентация печи/мойки и состав узлов сверяются с фото до запуска
   публикации; в нашем тесте это дало цикл r4–r6.
 - **Статус R10 на 2027-01-01:** R10b выполнен (dry-run `post_geometry`); R10a, R10c, R10d, R10e закреплены
-  как процессные правила в `AGENTS.md` (раздел «Process (R10)»), кода не требуют.
+  как процессные правила в `AGENTS.md` (раздел «Process (R10)») и с 0.17.0 автоматически передаются агенту
+  в MCP `instructions` (1171 символ) и в секции `# 10. Process rules` промпта `sketchup_modeling_strategy` (9507 символов).
 
 ## 5. Сводка приоритетов
 

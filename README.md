@@ -123,6 +123,7 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Компактная сводка сцены (`summarize_scene`):** одна строка на объект с выбором `fields`, фильтром `query`, `root=id` для спуска в контейнер, `limit`/`offset` и `truncated`; тяжёлые поля (`bbox`, `children`, `materials`, `topology`) считаются только для возвращаемой страницы.
 - **Опциональный safe-mode для `eval_ruby`:** `SKETCHUP_MCP_SAFE_MODE=1` — статическая проверка кода (Ripper AST, иначе deny-list по токенам): запрещены eval/system/обратные кавычки/require/запись файлов/сеть/exit/ObjectSpace; это защита MCP-пути от prompt injection, не песочница (по умолчанию выкл.).
 - **Context log:** `SKETCHUP_MCP_CONTEXT_LOG=1` — локальный JSONL только с именами и размерами `tools/list` и вызовов (без аргументов и содержимого).
+- **Автоматические процессные правила R10a/c/d/e:** MCP `instructions` сервера и промпт `sketchup_modeling_strategy` передают агенту правила компактных ходов, разделения моделирования и публикации, укрупнённой гранулярности сцены и сверки с фото до публикации.
 - **Экспорт и импорт:** `export_scene` (skp/obj/dae/stl/png/jpg), `read_export_file` (включая `.json`), импорт, открытие и сохранение.
 - **Ортогональный план (`export_plan_projection`):** read-only JSON-геометрия плана сверху (мировые мм, эффективная видимость тегов и папок тегов, полные цепочки трансформаций, отверстия граней, контуры CCW/CW, фильтры `z_range_mm` / `tag_filter` / `include_hidden` / `max_entities`) и/или параллельный PNG вида сверху без `eval_ruby` и без изменения модели.
 - **Теги и метаданные:** слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (SketchUp 2027).
@@ -134,7 +135,7 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 
 ### 1. Установить расширение SketchUp
 
-1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.16.1.rbz`.
+1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.17.0.rbz`.
 2. **Window → Extension Manager → Install Extension**, выберите `.rbz`, перезапустите SketchUp.
 3. **Extensions → MCP Server → Start Server** (`127.0.0.1:9876`).
 4. **Extensions → MCP Server → Settings...** → **Copy** рядом с **MCP token**.
