@@ -25,6 +25,10 @@ EXPECTED = {
     "get_component_info": (True, False, True, False),
     "find_components": (True, False, True, False),
     "summarize_scene": (True, False, True, False),
+    "ruby_api_lookup": (True, False, True, False),
+    "describe_sketchup_type": (True, False, True, False),
+    "pick_entity": (True, False, True, False),
+    "state_snapshot": (True, False, True, False),
     "list_layers": (True, False, True, False),
     "get_selection": (True, False, True, False),
     "get_viewport_screenshot": (True, False, True, False),
@@ -141,7 +145,8 @@ def test_the_annotations_are_the_decided_ones():
 def test_retry_safe_tools_are_the_read_only_ones():
     assert connection._RETRY_SAFE_TOOLS == read_only_wire_names() == {
         "get_model_info", "list_components", "get_component_info", "find_components",
-        "summarize_scene",
+        "summarize_scene", "ruby_api_lookup", "describe_sketchup_type",
+        "pick_entity", "state_snapshot",
         "list_layers", "list_entities", "list_materials", "get_selection",
         "get_face_texture", "get_rendering_options", "list_styles",
         "get_viewport_screenshot", "look", "get_version",

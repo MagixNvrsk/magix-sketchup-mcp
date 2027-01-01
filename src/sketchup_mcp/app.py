@@ -102,6 +102,7 @@ mcp._mcp_server.version = __version__
 import sketchup_mcp.tools  # noqa: E402, F401
 import sketchup_mcp.prompts  # noqa: E402, F401
 import sketchup_mcp.guides  # noqa: E402, F401 — registers sketchup://guide/{topic}
+import sketchup_mcp.resources  # noqa: E402, F401 — sketchup://model, object, material
 from sketchup_mcp import context_log as _context_log  # noqa: E402
 
 # R6: measure tools/list sizes when SKETCHUP_MCP_CONTEXT_LOG=1 (no-op otherwise).

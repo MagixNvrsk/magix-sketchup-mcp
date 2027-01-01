@@ -16,6 +16,7 @@
 | heating, boiler, radiator, manifold, underfloor heating, flue clearances / отопление, котёл, радиатор, коллектор, тёплый пол, дымоход, отступ | [heating.md](heating.md) | Heating, hydraulics and chimney/flue clearance tasks |
 | snow load, wind load, region, climate / снег, ветер, нагрузка, регион, климат | [loads.md](loads.md) | Selecting climate/load inputs; only for normative design profiles |
 | texture, material, procedural texture, repeat_mm / текстура, материал, процедурная текстура | [textures.md](textures.md) | Choosing or generating procedural textures and repeat sizes |
+| ruby, api, eval_ruby, version, start_operation, commit_operation, localization / скрипт, версия, локализация | [ruby_api.md](ruby_api.md) | Writing or debugging Ruby for eval_ruby and handling SketchUp API differences between versions |
 
 ## Rules for using topics
 

@@ -655,9 +655,43 @@ def generate_phases():
             ("roof_trim", add_roof_trim(b)), ("bbq", add_bbq(b))]
 
 
+def post_geometry_dry_run() -> dict:
+    """Offline check of the custom post_geometry inputs and texture lookups (R10b).
+
+    Runs the pure geometry builders and every T(...) lookup post_geometry
+    uses, without SketchUp: a NameError, a missing texture key or an empty
+    roof face list fails in --dry-run instead of during a live run.
+    """
+    errors = []
+    roof_faces = 0
+    voussoirs = 0
+    try:
+        faces = sm.roof_face_polygons_3d(ROOF_A, ROOF_B, PITCH_DEG, EAVE_Z)
+        roof_faces = len(faces)
+        if roof_faces == 0:
+            errors.append("roof_face_polygons_3d returned no faces")
+        for name, pts in faces.items():
+            if len(pts) < 3:
+                errors.append(f"roof face {name} has fewer than 3 points")
+        for label, _cx in (("left", (OPEN_L[0] + OPEN_L[1]) / 2.0),
+                           ("right", (OPEN_R[0] + OPEN_R[1]) / 2.0)):
+            half = (OPEN_L[1] - OPEN_L[0]) / 2.0
+            vs = sm.arch_voussoirs(half, 110.0, 120.0, 80.0, count=7, joint_mm=8.0, segments=4)
+            voussoirs += len(vs)
+        T("shingle", 800, 800)
+        T("brick_buff", 260, 130)
+        T("brick_dark", 260, 130)
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"{type(exc).__name__}: {exc}")
+    return {"ok": not errors, "roof_faces": roof_faces, "arch_voussoirs": voussoirs,
+            "jobs": roof_faces + voussoirs, "errors": errors}
+
+
 def dry_run() -> int:
     plan = plan_dry_run(generate_phases(), MATERIALS)
     plan["layers"] = LAYERS
+    plan["post_geometry"] = post_geometry_dry_run()
+    plan["ok"] = bool(plan.get("ok")) and plan["post_geometry"]["ok"]
     print(json.dumps(plan, ensure_ascii=False, indent=2))
     return 0 if plan.get("ok") else 1
 

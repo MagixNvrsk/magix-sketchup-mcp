@@ -8,7 +8,7 @@
 
 Мост состоит из двух частей:
 
-- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `sketchup-mcp2`) — предоставляет ИИ-клиенту 102 типизированных инструмента по протоколу MCP.
+- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `sketchup-mcp2`) — предоставляет ИИ-клиенту 106 типизированных инструментов по протоколу MCP.
 - **Расширение SketchUp (Ruby)** в `mcp_for_sketchup/` — запускает TCP-сервер внутри SketchUp и применяет вызовы к живой модели.
 
 ## Витрина: беседка с мангальной печью — финальный тест по фото (31.12.2026)
@@ -114,7 +114,10 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Материалы и текстуры:** `set_texture`, параметры рендера, стили, прозрачность, единая процедурная библиотека.
 - **Камера и сцены:** камеры, сцены, секущие плоскости, тени, `get_viewport_screenshot`.
 - **Обзор модели одним вызовом (`look`):** `viewport` (текущий вид), `angles` (до 6 авто-кадрированных ракурсов по `target_ids` или всей видимой геометрии) или `plan` (ортографический вид сверху); PNG-изображения, временный `shading`/RenderMode, камера восстанавливается, модель не изменяется.
-- **Знания по запросу (`get_guide`, ресурс `sketchup://guide/{topic}`):** индекс 10 тем `knowledge/` и markdown-текст темы по требованию; генерируется из `knowledge/*.md` через `knowledge_sync.py --write`, работает без подключения к SketchUp.
+- **Знания по запросу (`get_guide`, ресурс `sketchup://guide/{topic}`):** индекс 11 тем `knowledge/` и markdown-текст темы по требованию; генерируется из `knowledge/*.md` через `knowledge_sync.py --write`, работает без подключения к SketchUp.
+- **Ruby API по требованию (`ruby_api_lookup`, `describe_sketchup_type`):** reflection-индекс 37 ключевых классов SketchUp/Geom (методы, `arity`, `parameters`, константы, суперкласс/наследование); неизвестное имя — подсказки; без сети и `eval_ruby`.
+- **Pick и снимок состояния (`pick_entity`, `state_snapshot`):** выбор сущности в пикселях вьюпорта через `View#pick_helper` (id/имя/тип и путь) и лёгкий read-only снимок модели с diff «до/после» между вызовами.
+- **MCP-ресурсы:** `sketchup://model`, `sketchup://object/{id}`, `sketchup://material/{name}` и `sketchup://guide/{topic}`.
 - **Компактная сводка сцены (`summarize_scene`):** одна строка на объект с выбором `fields`, фильтром `query`, `root=id` для спуска в контейнер, `limit`/`offset` и `truncated`; тяжёлые поля (`bbox`, `children`, `materials`, `topology`) считаются только для возвращаемой страницы.
 - **Опциональный safe-mode для `eval_ruby`:** `SKETCHUP_MCP_SAFE_MODE=1` — статическая проверка кода (Ripper AST, иначе deny-list по токенам): запрещены eval/system/обратные кавычки/require/запись файлов/сеть/exit/ObjectSpace; это защита MCP-пути от prompt injection, не песочница (по умолчанию выкл.).
 - **Context log:** `SKETCHUP_MCP_CONTEXT_LOG=1` — локальный JSONL только с именами и размерами `tools/list` и вызовов (без аргументов и содержимого).
@@ -123,13 +126,13 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Теги и метаданные:** слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (SketchUp 2027).
 - **Твердотельные операции:** булевы операции, фаски/скругления, «шип-паз», сглаживание криволинейных групп.
 - **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, `rake plugin:build/install`, единый `VERSION` и база знаний с синхронизацией.
-- **Всего 102 MCP-инструмента** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
+- **Всего 106 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
 
 ## Быстрый старт
 
 ### 1. Установить расширение SketchUp
 
-1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.14.0.rbz`.
+1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.15.0.rbz`.
 2. **Window → Extension Manager → Install Extension**, выберите `.rbz`, перезапустите SketchUp.
 3. **Extensions → MCP Server → Start Server** (`127.0.0.1:9876`).
 4. **Extensions → MCP Server → Settings...** → **Copy** рядом с **MCP token**.
@@ -195,8 +198,8 @@ rake plugin:install   # сборка + установка в Plugins SketchUp, �
 | **Камера и вид** | камеры, сцены, секущие плоскости, тени, `get_viewport_screenshot`, `look` (viewport / angles / plan одним вызовом) |
 | **Экспорт / импорт** | `export_scene` (skp / obj / dae / stl / png / jpg), `read_export_file`, импорт, открытие и сохранение |
 | **Теги и модель** | слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки |
-| **Инспекция** | `get_model_info`, `list_components`, `get_component_info`, `find_components`, `summarize_scene`, `find_deep`, `list_entities`, `get_selection`, `get_version` |
-| **Знания** | `get_guide` (индекс 10 тем / текст темы), MCP-ресурс `sketchup://guide/{topic}` |
+| **Инспекция** | `get_model_info`, `list_components`, `get_component_info`, `find_components`, `summarize_scene`, `pick_entity`, `state_snapshot`, `ruby_api_lookup`, `describe_sketchup_type`, `find_deep`, `list_entities`, `get_selection`, `get_version` |
+| **Знания и ресурсы** | `get_guide` (индекс 11 тем / текст темы), MCP-ресурсы `sketchup://guide/{topic}`, `sketchup://model`, `sketchup://object/{id}`, `sketchup://material/{name}` |
 | **Транзакции** | `batch`, `undo`, `redo` |
 | **Escape hatch** | `eval_ruby` — только когда типизированных инструментов недостаточно; в валидаторе не используется |
 
@@ -244,7 +247,7 @@ python scripts/preflight.py                # 5 проверок: версии, k
 python scripts/preflight.py --tests        # + pytest
 python scripts/preflight.py --live         # + живой probe SketchUp
 python scripts/preflight.py --geometry     # + geometry_check (FAIL возможен на дефектной модели)
-pytest tests/ -q                           # 405 passed, 1 skipped
+pytest tests/ -q                           # 424 passed, 1 skipped
 ruby test/run_all.rb                       # Ruby-тесты; на Windows известный baseline 3 failures, 5 errors, 1 skip
 ```
 

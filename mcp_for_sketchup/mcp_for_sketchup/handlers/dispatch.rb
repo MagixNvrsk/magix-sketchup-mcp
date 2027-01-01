@@ -113,6 +113,7 @@ module MCPforSketchUp
         read_export_file
         get_attribute list_attributes get_statistics
         list_layer_folders list_hatch_patterns get_hatch_pattern
+        ruby_api_lookup describe_sketchup_type pick_entity state_snapshot
       ].freeze
 
       # M-29 (spec §7.4): the arguments each wire name's handler reads. Any
@@ -136,6 +137,10 @@ module MCPforSketchUp
         "create_mortise_tenon"    => %w[mortise_id tenon_id width height depth offset_x offset_y offset_z],
         "eval_ruby"               => %w[code safe_mode],
         "get_model_info"          => %w[],
+        "ruby_api_lookup"         => %w[query limit],
+        "describe_sketchup_type"  => %w[type],
+        "pick_entity"             => %w[x y],
+        "state_snapshot"          => %w[compare],
         "list_components"         => %w[recursive max_depth limit offset response_format],
         "get_component_info"      => %w[id],
         "find_components"         => %w[name layer type max_depth limit offset response_format],
@@ -254,6 +259,10 @@ module MCPforSketchUp
         when "create_mortise_tenon"  then Handlers::Joints.create_mortise_tenon(params)
         when "eval_ruby"             then Handlers::Eval.eval_ruby(params)
         when "get_model_info"        then Handlers::Model.get_model_info(params)
+        when "ruby_api_lookup"       then Handlers::Introspection.ruby_api_lookup(params)
+        when "describe_sketchup_type" then Handlers::Introspection.describe_sketchup_type(params)
+        when "pick_entity"           then Handlers::State.pick_entity(params)
+        when "state_snapshot"        then Handlers::State.state_snapshot(params)
         when "list_components"       then Handlers::Model.list_components(params)
         when "get_component_info"    then Handlers::Model.get_component_info(params)
         when "find_components"       then Handlers::Model.find_components(params)

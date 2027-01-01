@@ -42,6 +42,12 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "find_components": _READ,
     # Compact selectable-field scene summary (R4): reads only, no undo step.
     "summarize_scene": _READ,
+    # R7: plugin-side reflection index of the SketchUp Ruby API (read-only).
+    "ruby_api_lookup": _READ,
+    "describe_sketchup_type": _READ,
+    # R8: viewport pick and state snapshot/diff (read-only, no model changes).
+    "pick_entity": _READ,
+    "state_snapshot": _READ,
     "list_layers": _READ,
     "get_selection": _READ,
     # Read-only for the model and the files: it writes neither. With

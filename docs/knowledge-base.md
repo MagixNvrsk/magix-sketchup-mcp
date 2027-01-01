@@ -1,13 +1,13 @@
 # sketchup-mcp2 Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.14.0** (verified 2027-01-01).
+Current for version **0.15.0** (verified 2027-01-01).
 
 ## How to use this base
 
 - **AI entry point:** root [`AGENTS.md`](../AGENTS.md). Read it and this file before any task.
 - **Canonical sections below:** project overview, constraints, commands, configuration, architecture, complete tool reference, practical MCP cheatsheet, project map, Ruby cookbook, playbooks, live checks, troubleshooting, performance and maintenance.
-- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 102 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
+- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 106 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
 - **Full live acceptance:** [`docs/m7-full-checklist.md`](m7-full-checklist.md) — 98/98 PASS on 2026-12-31; `export_plan_projection` (added in 0.12.0) smoke-checked live on 2026-12-31; `look` (added in 0.13.0) smoke-checked live on 2027-01-01.
 - **Release process:** [`docs/release.md`](release.md).
 - **History and reports:** `docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, benchmark reports.
@@ -68,7 +68,7 @@ uv run pytest tests/ -q        # Python (pytest); the wire-contract test runs on
 #   tests that read the plugin's source or the docs (marker `checkout`, fixture `ruby_const`) skip in the sdist, which ships the Python side only
 
 # Live integration smoke-check (requires SketchUp running + plugin started)
-python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 102-tool checklist)
+python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 106-tool checklist)
 
 # Lazy knowledge base, geometry postconditions and texture catalog
 python scripts/kb.py check
@@ -78,10 +78,10 @@ python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,o
 python scripts/texture_library.py --write-catalog
 ```
 
-- Test baseline at 2027-01-01: Python `405 passed, 1 skipped`; Ruby `1050 runs, 5156 assertions, 3 failures, 5 errors, 1 skip` — only the known Windows baseline (4× `TestLogger` EACCES, `TestPackageOutput`, `TestSettingsValidator`, 2× `TestApplicationFileUri`); no new failures are acceptable.
+- Test baseline at 2027-01-01: Python `424 passed, 1 skipped`; Ruby `1072 runs, 5271 assertions, 3 failures, 5 errors, 1 skip` — only the known Windows baseline (4× `TestLogger` EACCES, `TestPackageOutput`, `TestSettingsValidator`, 2× `TestApplicationFileUri`); no new failures are acceptable.
 - Other example scripts in `examples/`: `smoke_multi_client.py` (multi-client load check).
 - Unattended live checks on a Windows VM are described in **Live checks on a Windows VM, unattended** below.
-- Full live checklist for all 102 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01).
+- Full live checklist for all 106 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01; `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot` and the SketchUp-backed resources live smoke 2027-01-01).
 - Generate/check the knowledge base: `python scripts/knowledge_sync.py --write` / `--check`; preflight includes this check.
 
 ## Configuration
@@ -137,6 +137,7 @@ JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSO
 | `auth.py` | Client side of the token handshake: token check, nonces, HMAC proofs, token messages |
 | `guides.py`, `guides_data.py` | Lazy knowledge guides: `get_guide` logic and the `sketchup://guide/{topic}` resource; `guides_data.py` is generated from `knowledge/*.md` by `scripts/knowledge_sync.py --write` |
 | `context_log.py` | Opt-in local JSONL context log (`SKETCHUP_MCP_CONTEXT_LOG=1`): event/tool names and sizes only, plus the `tools/list` hook |
+| `resources.py` | SketchUp-backed MCP resources: `sketchup://model`, `sketchup://object/{entity_id}`, `sketchup://material/{name}` |
 
 `eval_ruby` is the escape hatch — passes arbitrary Ruby code straight through.
 
@@ -146,13 +147,13 @@ JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSO
 |---|---|
 | `main.rb` (~75 lines) | Loads modules in order, loads the token, registers the Extensions -> MCP Server menu (`UI.menu("Plugins")`) |
 | `core/` | `application.rb`, `server.rb`, `client_state.rb`, `framing.rb`, `config.rb`, `compat.rb`, `auth.rb` (token, nonces, HMAC proofs), `net.rb` (the one loopback check), `logger.rb`, `errors.rb`, `safe_mode.rb` (static check of `eval_ruby` code: Ripper AST or token deny-list) |
-| `handlers/` | One file per tool group: `dispatch.rb`, `geometry.rb`, `operations.rb`, `joints.rb`, `materials.rb`, `export.rb`, `plan.rb`, `look.rb`, `files.rb`, `model.rb`, `scene.rb`, `m6.rb`, `eval.rb`, `view.rb`, `system.rb` |
+| `handlers/` | One file per tool group: `dispatch.rb`, `geometry.rb`, `operations.rb`, `joints.rb`, `materials.rb`, `export.rb`, `plan.rb`, \`look.rb\`, \`files.rb\`, \`model.rb\`, \`introspection.rb\`, \`state.rb\`, \`scene.rb\`, \`m6.rb\`, \`eval.rb\`, \`view.rb\`, \`system.rb\` |
 | `helpers/` | Shared utilities: `units.rb`, `validation.rb`, `entities.rb`, `geometry.rb`, `operation.rb` (the one undo-step wrapper), `frames.rb` (world matrices, the walk up the parents, shared definitions) |
 | `ui/` | Settings dialog: `settings_dialog.rb`, `settings_validator.rb`, `settings.html` |
 
 All created geometry lives inside SketchUp **Groups** so it can be selected/moved/deleted as a unit.
 
-The complete per-tool reference (all 102 MCP tools, generated from `tools.py`) is in **Tool reference (all 102 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
+The complete per-tool reference (all 106 MCP tools, generated from `tools.py`) is in **Tool reference (all 106 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
 
 > **SketchUp version requirement (viewport screenshot only):** `get_viewport_screenshot` was verified on SketchUp 2026 and 2027. Only `Sketchup::Camera#is_2d?` is a hard floor (introduced in SU 2018); the behaviors of `view.camera=` (synchronous) and `Sketchup::RenderingOptions["RenderMode"]` (writable enum) were empirically confirmed on 2026/2027 and may differ on earlier versions. Older SketchUp builds are not tested and not officially supported by this tool. All other tools target the same baseline as the rest of the plugin.
 
@@ -206,9 +207,21 @@ With `SKETCHUP_MCP_SAFE_MODE=1` the `eval_ruby` wrapper adds `safe_mode=true` (a
 
 ### Context log (0.14.0)
 
-`SKETCHUP_MCP_CONTEXT_LOG=1` appends one JSON line per `tools/list` (`event`, `tools`, `serialized_chars`, `prompt_chars`) and per tool call (`event`, `tool`, `blocks`, `text_chars`, `image_bytes`, `is_error`, plus `error_code` on a SketchUp error) to `<tempdir>/sketchup_mcp_context.jsonl` (`SKETCHUP_MCP_CONTEXT_LOG_FILE` overrides). Arguments and result content are never logged, and a logging failure never breaks a call. Measured on 0.14.0: 102 tools, `tools/list` 125 824 serialized chars (37 719 in docstrings + 59 089 in schemas; about 31k tokens), `sketchup_modeling_strategy` prompt 8 743 chars. The log is how to re-measure after description changes.
+`SKETCHUP_MCP_CONTEXT_LOG=1` appends one JSON line per `tools/list` (`event`, `tools`, `serialized_chars`, `prompt_chars`) and per tool call (`event`, `tool`, `blocks`, `text_chars`, `image_bytes`, `is_error`, plus `error_code` on a SketchUp error) to `<tempdir>/sketchup_mcp_context.jsonl` (`SKETCHUP_MCP_CONTEXT_LOG_FILE` overrides). Arguments and result content are never logged, and a logging failure never breaks a call. Measured on 0.15.0: 106 tools, `tools/list` 126 722 serialized chars (36 258 in docstrings + 60 348 in schemas; about 32k tokens), `sketchup_modeling_strategy` prompt 8 875 chars. The 0.15.0 pass trimmed the 5 longest tool descriptions (~3.7k chars); the log is how to re-measure after description changes.
 
-## Tool reference (all 102 MCP tools)
+### Ruby API introspection — `ruby_api_lookup`, `describe_sketchup_type` (0.15.0)
+
+`ruby_api_lookup(query, limit=20)` searches a reflection index built inside the plugin at call time from 37 key SketchUp/Geom classes (`API_CLASS_NAMES`): class names, method names and constants — real `instance_methods`, `Method#arity` and `Method#parameters`. `describe_sketchup_type(type)` returns `{type, found, kind, superclass, ancestors[], methods: [{name, arity, parameters, own}], constants[]}` for a full name (`Sketchup::Face`) or a unique short name (`Face`, case-insensitive). Unknown names return up to 5 suggestions (`suggestions[]`) instead of an error; a blank query or type is refused (-32602). Read-only, no network, no `eval_ruby`; handler `handlers/introspection.rb`.
+
+### Viewport pick and state snapshot — `pick_entity`, `state_snapshot` (0.15.0)
+
+`pick_entity(x, y)` calls `View#pick_helper(x, y)` with viewport pixels from the top-left corner (checked against `vpwidth`/`vpheight`, -32602 outside) and returns `{x, y, viewport, count, picked, entity|null, path[]}`: the best leaf entity `{id, name, type}` (containers also carry `tag` and `shared`) and the top-level-to-leaf path when `path_at` provides one. `state_snapshot(compare=true)` fingerprints top-level groups/components (ids and names), hidden layers, selection, active edit path and `modified?` and returns `{snapshot, compared_to_previous, changes}`; with compare and a previous snapshot of the same path/title, `changes` reports added/removed/renamed containers (counts and first 50 each) and changed modified?, selection, active path and hidden layers. Read-only; full observers are a separate ticket; handler `handlers/state.rb`.
+
+### SketchUp-backed MCP resources (0.15.0)
+
+Besides `sketchup://guide/{topic}`, the Python server registers `sketchup://model` (get_model_info payload), `sketchup://object/{entity_id}` (get_component_info; a non-numeric id is rejected) and `sketchup://material/{name}` (exact-name row from list_materials; an unknown name lists up to 10 hints). All are `application/json` text and call the read-only SketchUp tools over the existing bridge (`resources.py`). Mention search and an MCP App viewport need client support and are not provided. The lazy guide `knowledge/ruby_api.md` "Writing Ruby that works on any SketchUp" (version check, reflection instead of hardcoded enums, start_operation/commit_operation, localized names, explicit return) is served by `get_guide` and `sketchup://guide/ruby_api`.
+
+## Tool reference (all 106 MCP tools)
 
 Complete reference for every MCP tool: purpose, arguments, returns, notes/limits, example payload shape, and live-check status. Generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and `docs/m7-full-checklist.md`; refresh with `python scripts/knowledge_sync.py --write`.
 
@@ -353,7 +366,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Purpose:** Create a mortise-and-tenon joint between two boards that touch face to face.
 - **Arguments:** `mortise_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `tenon_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `width` (float), default `50.0` — Joint width in mm; `height` (float), default `25.0` — Joint height in mm; `depth` (float), default `10.0` — Joint depth in mm; `offset_x` (float), default `0.0` — Joint offset from the center of the contact area along X, mm; `offset_y` (float), default `0.0` — Joint offset from the center of the contact area along Y, mm; `offset_z` (float), default `0.0` — Joint offset from the center of the contact area along Z, mm
 - **Returns:** JSON {mortise: {id, name, type, bbox_mm|null}, tenon: {...}}.
-- **Notes / limits:** All dimensions in millimeters. The boards must be solid groups or component instances in the same parent and touch along one face: no gap and no overlap. Each board's rotation in the model — its own and that of any group or component holding it — must be a multiple of 90°: the joint follows the model's X, Y and Z axes, the same axes bbox_mm uses, whether or not a group is open for editing. A board that is itself open for editing is refused (close it first), and so are boards inside a component or group that is placed more than once. The joint is centred on the area where they touch; offsets move it along the two axes across the joint (the offset along the joint axis is ignored). width runs along the first cross axis and height along the second: for a joint along X, width is along Y and height along Z; along Y, width along X and height along Z; along Z, width along X and height along Y. depth is how far the tenon reaches into the mortise board; a depth beyond its thickness makes a through mortise, and the tenon then sticks out past the mortise board's far face by depth minus the thickness. The joint must fit inside the contact area and may reach its edge. A depth equal to the mortise board's thickness, or a joint that reaches the edge of the contact area, puts a face of the cut in a face of the board, which SketchUp's solid operations can fail on (-32603): avoid both when pos...
+- **Notes / limits:** All dimensions in millimeters. The boards must be solid groups or component instances in the same parent, touching along one face (no gap, no overlap), with rotation a multiple of 90°; a board open for editing, or inside a group/component placed more than once, is refused. The joint is centred on the contact area; offsets move it across the joint. width and height follow the two cross axes (X joint: width Y, height Z; Y: width X, height Z; Z: width X, height Y); depth reaches into the mortise board and may pass through, leaving the tenon sticking out. A depth equal to the board thickness or a joint reaching the contact edge puts a cut face on a board face and can fail (-32603); avoid both. Defaults fit ~100 mm boards. The mortise is cut into the mortise board and the tenon joined to the tenon board as one solid. Both come back as new groups with new ids, keeping their names, tags and material; added faces carry no material. Unsuitable boards are refused (-32602), solid-operation failures give -32603. Nothing is half-built.
 - **Example payload (shape; replace placeholders with real values):** `{"mortise_id": "<id>", "tenon_id": "<id>"}`
 - **Live check:** PASS (2026-12-31)
 
@@ -411,6 +424,15 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Example payload (shape; replace placeholders with real values):** `{"name": "Value"}`
 - **Live check:** PASS (2026-12-31)
 
+### `describe_sketchup_type`
+
+- **Purpose:** List methods (arity, parameters), constants and superclass of a SketchUp Ruby type.
+- **Arguments:** `type` (str), required — SketchUp Ruby type name, e.g. Sketchup::Face or short Face
+- **Returns:** JSON {type, found, kind, superclass, ancestors[], methods: [{name, arity, parameters, own}], constants[]}.
+- **Notes / limits:** Accepts the full name (Sketchup::Face) or a unique short name (Face, case-insensitive). Unknown types return {found: false, suggestions[]} with up to 5 nearest type names, not an error. Read-only reflection inside the plugin; no network, no eval_ruby.
+- **Example payload (shape; replace placeholders with real values):** `{"type": "<value>"}`
+- **Live check:** PASS (smoke 0.15.0) (2027-01-01)
+
 ### `draw_entity`
 
 - **Purpose:** Draw a shape as a new group in the current edit context (mm, world coordinates).
@@ -434,7 +456,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Purpose:** Evaluate arbitrary Ruby code in SketchUp.
 - **Arguments:** `code` (str), required — Ruby code to evaluate inside SketchUp
 - **Returns:** See handler response and tests.
-- **Notes / limits:** Enabled by default; the user can close the gate in the SketchUp extension's Settings. When closed, the SketchUp side returns JSON-RPC code -32010 with a user-facing message explaining how to re-enable it. This tool returns that message as an error result, verbatim — without the `[code]` prefix that other errors carry — so the LLM can repeat it to the user. Code works in inches (SketchUp's internal unit), not mm, and opens no undo operation of its own: wrap edits in model.start_operation(...) / model.commit_operation to make them one undo step. Its def and constant definitions become global in SketchUp's Ruby session and stay there. With SKETCHUP_MCP_SAFE_MODE=1 the plugin statically checks the code first (Ripper AST when available, else a token deny-list): eval, instance_eval/class_eval/module_eval, system/exec/spawn, backticks and %x, IO.popen, require/load, file writes/deletes, Socket/Net::HTTP, exit/exit!/abort/at_exit and ObjectSpace are refused with -32602 and a message saying what to rewrite. Safe mode guards the MCP eval_ruby path against prompt-injected code; it is not a sandbox. Default: off. Returns the .to_s of the LAST evaluated expression; stdout (puts) is NOT captured. End scripts with an explicit expression — e.g. a final `result.to_json` — to get structured data back. Other errors come back as error results with the text "[code] message", carrying the Ruby ex...
+- **Notes / limits:** Enabled by default; the user can close the gate in the SketchUp extension's Settings. When closed, the SketchUp side returns JSON-RPC code -32010 with a user-facing message explaining how to re-enable it. This tool returns that message as an error result, verbatim — without the `[code]` prefix that other errors carry — so the LLM can repeat it to the user. Code works in inches (SketchUp's internal unit), not mm, and opens no undo operation of its own: wrap edits in model.start_operation(...) / model.commit_operation to make them one undo step. Its def and constant definitions become global in SketchUp's Ruby session and stay there. With SKETCHUP_MCP_SAFE_MODE=1 the plugin first statically checks the code (Ripper AST, else token deny-list) and refuses eval/system/backticks/ require/file writes/sockets/exit/ObjectSpace with -32602; it guards the MCP path against prompt-injected code, not a sandbox. Default: off. Returns the .to_s of the LAST evaluated expression; stdout (puts) is NOT captured. End scripts with an explicit expression — e.g. a final `result.to_json` — to get structured data back. Other errors come back as error results with the text "[code] message", carrying the Ruby exception class and message.
 - **Example payload (shape; replace placeholders with real values):** `{"code": "<value>"}`
 - **Live check:** PASS (2026-12-31)
 
@@ -449,10 +471,10 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 
 ### `export_plan_projection`
 
-- **Purpose:** Export a reproducible orthographic plan projection (top view) of the active model.
+- **Purpose:** Export a reproducible orthographic top-view plan projection of the active model.
 - **Arguments:** `format` (Literal['json', 'png', 'both']), default `'json'` — json = canonical plan geometry (default), png = orthographic top view (parallel projection), both = one JSON file and one PNG per call; `detail` (Literal['containers', 'geometry']), default `'geometry'` — containers = container tree with bounds only; geometry (default) adds faces and edges; `z_range_mm` (list[float] | None), default `None` — Optional [min, max] world-Z filter in mm: keeps elements whose world Z interval intersects it inclusively; geometry is listed whole and never clipped; `tag_filter` (list[str] | None), default `None` — Optional tag and/or tag folder names; a tag folder includes all descendant tags; never includes hidden tags or hidden entities; `include_hidden` (bool), default `False` — If true, include hidden entities and tags with explicit visibility flags and hidden_reasons; `max_entities` (int | None), default `None` — Optional cap on exported container records; when hit the JSON is marked truncated=true with containers_omitted and a warning; `width` (int), default `1600` — PNG width in pixels for format png/both (default 1600); `height` (int), default `1200` — PNG height in pixels for format png/both (default 1200)
-- **Returns:** JSON summary {ok, format, schema: "sketchup-plan-projection/1", units: "mm", projection, filters, files: [{path, format, bytes, sha256, ...}], stats, truncated, warnings, containers_preview} - files are written to the SketchUp host temp export directory (sketchup_exports); read a JSON file with read_export_file.
-- **Notes / limits:** Read-only for the model: it never saves, never changes the open editing context, selection, tags, scenes, style or camera (temporary camera state is restored in ensure), and never uses eval_ruby. The walk starts at the root model.entities, so an open group does not change the export. All JSON coordinates are world millimetres: view along -Z (normal [0,0,-1]), world X right, world Y up, Z dropped; Y is not mirrored and nothing is fitted to another coordinate system. Face loops are normalised in projected XY: outer contours counter-clockwise (positive signed area), holes clockwise; world loops keep the same vertex order. Effective visibility combines entity.hidden?, the tag's own visible? flag, every ancestor tag folder visible? and every ancestor container; locked visible objects are included with locked=true. Shared component definitions are emitted once per instance with their own path, ids and world matrix; world_bbox_mm and projected_bbox_mm come from transformed vertices, not from a transformed AABB. detail=containers returns container records with bounds (no polygons); detail=geometry adds faces (outer/holes in world and projected XY plus world normal) and edges; faces or edges collapsed in projection are omitted and counted in stats.degenerate_*. z_range_mm keeps elements whose world Z interval intersects [min, max] inclusively and lists them whole - it is an attribute...
+- **Returns:** JSON {ok, format, schema: "sketchup-plan-projection/1", units, projection, filters, files[], stats, truncated, warnings, containers_preview}; files land in the host temp sketchup_exports dir and are read with read_export_file.
+- **Notes / limits:** Read-only: never saves, never changes editing context, selection, tags, scenes, style or camera (temporary camera is restored in ensure), no eval_ruby. The walk starts at model.entities (an open group is ignored); JSON coordinates are world millimetres (view along -Z: X right, Y up); outer face contours CCW, holes CW. Effective visibility combines hidden?, tag visibility, all ancestor tag folders and containers; shared definitions are emitted per instance with their own world matrix. detail=containers keeps container bounds only; detail=geometry adds faces and edges (degenerate-in-projection items omitted and counted). z_range_mm is an attribute filter, not a section cut; the other filters follow their Fields; truncated JSON carries truncated=true and stats.containers_omitted. No hidden-line removal. format=png renders a parallel top-view PNG (perspective=false) framed on effectively visible geometry with a 4% margin (filters affect JSON only and add warnings; an active section plane warns; a 2D/match-photo camera is refused -32602).
 - **Example payload (shape; replace placeholders with real values):** `{}`
 - **Live check:** PASS (smoke 0.12.0) (2026-12-31)
 
@@ -533,7 +555,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Purpose:** Load one lazy knowledge-base topic on demand, or list all topics.
 - **Arguments:** `topic` (str | None), default `None` — Knowledge topic id (e.g. roof, walls, openings, textures); omit for the index of all topics
 - **Returns:** JSON {count, topics[]} without a topic; the topic's Markdown text with a topic.
-- **Notes / limits:** Without topic: the index of the 10 knowledge topics — {count, topics: [{topic, title, summary, checked, triggers}]}. With topic: the Markdown text of knowledge/<topic>.md (accepts "roof" or "roof.md", case-insensitive). Load a topic only when the task matches its triggers; use its checked=true rules as acceptance thresholds. An unknown topic returns an error result listing the available topics. This tool runs inside the MCP server and needs no SketchUp connection.
+- **Notes / limits:** Without topic: the index of the 11 knowledge topics — {count, topics: [{topic, title, summary, checked, triggers}]}. With topic: the Markdown text of knowledge/<topic>.md (accepts "roof" or "roof.md", case-insensitive). Load a topic only when the task matches its triggers; use its checked=true rules as acceptance thresholds. An unknown topic returns an error result listing the available topics. This tool runs inside the MCP server and needs no SketchUp connection.
 - **Example payload (shape; replace placeholders with real values):** `{}`
 - **Live check:** PASS (smoke 0.14.0) (2027-01-01)
 
@@ -719,10 +741,10 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 
 ### `look`
 
-- **Purpose:** See the model as images in one call: the current viewport, auto-framed angles around the target, or an orthographic top plan.
+- **Purpose:** See the model as images in one call: current viewport, auto-framed angles, or orthographic top plan.
 - **Arguments:** `mode` (Literal['viewport', 'angles', 'plan']), default `'viewport'` — What to show: viewport = the current viewport (default); angles = auto-framed views around the target/visible geometry (see views); plan = orthographic top view framed on the target; `views` (list[str | list[float]] | None), default `None` — For mode=angles: up to 6 views, each a name (front, back, left, right, top, bottom, three_quarter, iso) or an [x, y, z] direction from the target towards the eye; default front, right, top, three_quarter; `target_ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), default `None` — Entity IDs to frame (mode=angles or plan); default: all visibly shown geometry; `distance` (float | None), default `None` — Mode=angles: eye distance from the target centre in mm; default: far enough to fit the target; `shading` (Literal['default', 'rendered', 'shaded', 'hidden_line', 'wireframe', 'xray']), default `'default'` — Temporary rendering style for the shots: 'default' leaves rendering options alone; rendered = textured shaded, then shaded, hidden_line, wireframe, xray; `max_size` (int), default `768` — Largest side of each returned PNG in pixels (200..2000); smaller keeps long sessions cheap
 - **Returns:** PNG images (one per view) and a JSON text block {mode, shading_used, bounds_mm, views: [{view, width, height}]}.
-- **Notes / limits:** One call answers "what does this look like?" with up to six PNG images: - viewport: the current viewport as the user sees it (camera not changed); - angles: the target (target_ids) or all visibly shown geometry from several sides, each auto-framed (default front, right, top, three_quarter); views accepts preset names or [x, y, z] directions from the target towards the eye; distance overrides the eye distance in mm; - plan: an orthographic top view (parallel projection, up [0,1,0]) framed on the target/visible geometry with a 4% margin (min 10 mm). shading temporarily sets RenderMode (rendered = textured shaded, shaded, hidden_line, wireframe, xray); every changed setting (camera, RenderMode) is restored in ensure, so the viewport is unchanged after the call. The model is never modified (modified? unchanged; no save, no tag or selection changes). max_size caps each PNG's largest side (200..2000, default 768) -- images stay in the conversation, so smaller is cheaper. A 2D / match-photo camera is refused for mode=angles/plan (-32602).
+- **Notes / limits:** Up to six PNG images per call: viewport (camera untouched), angles (target_ids or all visibly shown geometry; preset names or [x, y, z] directions from target to eye; distance in mm), or plan (parallel top view, up [0,1,0], 4% margin). shading changes RenderMode for the shots only; camera, perspective height and RenderMode are restored in ensure. The model is never modified. A 2D/match-photo camera is refused for angles/plan (-32602).
 - **Example payload (shape; replace placeholders with real values):** `{}`
 - **Live check:** PASS (smoke 0.13.0) (2027-01-01)
 
@@ -807,6 +829,15 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Example payload (shape; replace placeholders with real values):** `{"target_id": "<id>", "tool_id": "<id>"}`
 - **Live check:** PASS (2026-12-31)
 
+### `pick_entity`
+
+- **Purpose:** Pick the entity at a viewport pixel position without changing the model.
+- **Arguments:** `x` (float), required — Viewport x in pixels from the top-left corner; `y` (float), required — Viewport y in pixels from the top-left corner
+- **Returns:** JSON {x, y, viewport, count, picked, entity|null, path[]}.
+- **Notes / limits:** Uses View#pick_helper at (x, y) in viewport pixels (top-left origin; the current viewport size is returned). Read-only: selection, camera and modified? stay unchanged. Coordinates outside the viewport are refused (-32602). The reply carries the best leaf entity {id, name, type} (a group/component row also has tag and shared) and the pick path from the top level down to the leaf when the helper provides one.
+- **Example payload (shape; replace placeholders with real values):** `{"x": "<value>", "y": "<value>"}`
+- **Live check:** PASS (smoke 0.15.0) (2027-01-01)
+
 ### `position_texture`
 
 - **Purpose:** Place a textured material on a face with a flat projection (one undo step).
@@ -878,6 +909,15 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{"name": "Value", "new_name": "Value"}`
 - **Live check:** PASS (2026-12-31)
+
+### `ruby_api_lookup`
+
+- **Purpose:** Search the SketchUp Ruby API reflection index built inside the plugin.
+- **Arguments:** `query` (str), required — Class, method or constant name to search (e.g. pushpull, Sketchup::Face); `limit` (int), default `20` — Maximum results
+- **Returns:** JSON {query, indexed_classes, total, returned, truncated, results[] (kind/name/class/arity/parameters/own), suggestions[]}.
+- **Notes / limits:** Read-only and offline: real reflection (instance_methods, arity, parameters, constants) across 37 key SketchUp/Geom classes; no network, no eval_ruby. A class, method or constant name or substring can be searched. Unknown names return an empty results list plus up to 5 suggestions instead of an error. For a type's full method list use describe_sketchup_type.
+- **Example payload (shape; replace placeholders with real values):** `{"query": "<value>"}`
+- **Live check:** PASS (smoke 0.15.0) (2027-01-01)
 
 ### `save_as`
 
@@ -1059,12 +1099,21 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
 - **Live check:** PASS (2026-12-31)
 
+### `state_snapshot`
+
+- **Purpose:** Lightweight model state snapshot with a before/after diff between calls.
+- **Arguments:** `compare` (bool), default `True` — Compare with the previous snapshot from this session (default true)
+- **Returns:** JSON {snapshot: {fingerprint, title, path, modified, entity_count, top_level_containers, layers, selection_count, active_path}, compared_to_previous, changes|null}.
+- **Notes / limits:** Read-only: the model is not changed. Fingerprints top-level groups and components (ids and names), hidden layers, selection, active edit path and modified?. With compare=true the reply also carries `changes` against the previous snapshot of the same model path/title: added/removed/renamed container counts and the first 50 entries each, plus changed modified?, selection, active path and hidden layers. Full observers are a separate ticket; this compares call snapshots.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (smoke 0.15.0) (2027-01-01)
+
 ### `summarize_scene`
 
-- **Purpose:** Compact one-row-per-object summary of scene objects (groups/components).
+- **Purpose:** Compact one-row-per-object summary of groups/components (direct children of the model or of root=id).
 - **Arguments:** `fields` (list[str] | None), default `None` — Row fields besides id: name, type, tag, hidden, bbox, location, size, children, children_count, materials, topology, shared, depth, definition; default name, type, tag, hidden, bbox; `query` (str | None), default `None` — Case-insensitive substring match on the entity name or a component definition name; `root` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Container (group or component) id whose direct child objects to summarize; default: the model's top-level objects; `limit` (int), default `50` — Maximum rows in the response; `offset` (int), default `0` — Rows to skip (pagination)
 - **Returns:** JSON {root: {id|null, name, type}, fields[], rows[], total, offset, returned, truncated}.
-- **Notes / limits:** Summarizes the direct child groups and component instances of the model root (default) or of one container (root=id) — one row per object, not the whole hierarchy. id is always present in a row (drill down with get_component_info, list_entities or summarize_scene(root=id)); fields selects the other columns. Default fields are minimal: name, type, tag, hidden, bbox. location = world bbox min [x,y,z] mm; size = world extents [dx,dy,dz] mm (bbox, location and size are world coordinates); children = direct child containers [{id,name,type}] (first 100); children_count = direct child entity count; materials = distinct material names in the subtree (first 50 sorted); topology = {faces, edges} in the subtree; hidden is true when the entity or its tag is hidden. query matches the name or definition name, case-insensitive. limit/offset paginate, and truncated=true says more rows match — so a 1493-group model stays compact.
+- **Notes / limits:** id is always present (drill down with get_component_info, list_entities or summarize_scene(root=id)); fields adds the other columns (default name, type, tag, hidden, bbox; location/size are world mm; children, children_count, materials, topology, shared, depth, definition are opt-in). query matches name or definition name, case-insensitive; limit/offset paginate and truncated=true says more rows match.
 - **Example payload (shape; replace placeholders with real values):** `{}`
 - **Live check:** PASS (smoke 0.14.0) (2027-01-01)
 
@@ -1204,7 +1253,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.14.0**. Fork `MagixNvrsk/sketchup-mcp2`: MCP server (Python) + SketchUp extension (Ruby).
+Version **0.15.0**. Fork `MagixNvrsk/sketchup-mcp2`: MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 
@@ -2099,13 +2148,15 @@ Follow this strategy to be effective and avoid common pitfalls.
   or look(mode="plan"); mode="viewport" captures the current view.
   look returns PNG images and is read-only (camera and RenderMode are
   restored after the call).
-- Load domain rules on demand: get_guide() lists the 10 knowledge topics;
+- Load domain rules on demand: get_guide() lists the 11 knowledge topics;
   get_guide("roof") returns one topic (its checked=true rules are the
   acceptance thresholds). Read only the topics the task triggers.
 - For a compact overview of many objects: summarize_scene(query="...",
   root=<id>, fields=[...], limit=50) — one row per object with id, and
   truncated=true when more rows match; feed row ids to get_component_info
   or list_entities.
+- For SketchUp Ruby API signatures and constants use ruby_api_lookup
+  (query) or describe_sketchup_type(type) instead of guessing.
 - For an exact plan of walls, partitions and openings:
   export_plan_projection (json/png/both; world mm, top view, effective
   tag and tag-folder visibility, optional z_range_mm/tag_filter/

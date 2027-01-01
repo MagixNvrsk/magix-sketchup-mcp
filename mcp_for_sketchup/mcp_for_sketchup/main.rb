@@ -39,6 +39,8 @@ module MCPforSketchUp
     handlers/plan
     handlers/files
     handlers/model
+    handlers/introspection
+    handlers/state
     handlers/eval
     handlers/system
     handlers/view

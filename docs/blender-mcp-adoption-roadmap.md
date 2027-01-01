@@ -1,6 +1,6 @@
 # Роадмап переноса идей ahujasid/mcp-for-blender в sketchup-mcp2
 
-Дата: 2026-01-01. Статус: проектный документ; ничего из перечисленного ещё не реализовано и не закоммичено.
+Дата: 2026-01-01. Статус на 2027-01-01: P0 (R1, R2) и P1 (R3–R6) — в 0.13.0–0.14.0 (коммит bb08066); P2 (R7, R8) и ресурсы R9 (`sketchup://model`, `sketchup://object/{id}`, `sketchup://material/{name}`; mentions и MCP App отложены — зависят от клиента) — в 0.15.0; R6 follow-up (сокращение описаний) и гайд по Ruby API (`knowledge/ruby_api.md`) выполнены; R10a/c/d/e — организационные, R10b — dry-run `post_geometry` в `bench_pavilion_final.py`; `plugin.json`/`.mcp.json` не требуются (поставка — PyPI-пакет + `.rbz`, клиент — Multitool).
 Источник: https://github.com/ahujasid/mcp-for-blender (ветка `main`; изучены `addon.py`, `src/blender_mcp/server.py`,
 `blender_scripts.py`, `guides.py` и `guides/*.md`, `safe_mode.py`, `context_log.py`, `addon_manager.py`,
 `setup_cli.py`, `update_cli.py`, README и ключевые тесты).

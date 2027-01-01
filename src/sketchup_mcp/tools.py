@@ -432,47 +432,28 @@ async def export_plan_projection(
               description="PNG height in pixels for format png/both (default 1200)"),
     ] = 1200,
 ) -> str | CallToolResult:
-    """Export a reproducible orthographic plan projection (top view) of the active model.
+    """Export a reproducible orthographic top-view plan projection of the active model.
 
-    Read-only for the model: it never saves, never changes the open editing
-    context, selection, tags, scenes, style or camera (temporary camera state
-    is restored in ensure), and never uses eval_ruby. The walk starts at the
-    root model.entities, so an open group does not change the export. All
-    JSON coordinates are world millimetres: view along -Z (normal [0,0,-1]),
-    world X right, world Y up, Z dropped; Y is not mirrored and nothing is
-    fitted to another coordinate system. Face loops are normalised in
-    projected XY: outer contours counter-clockwise (positive signed area),
-    holes clockwise; world loops keep the same vertex order. Effective
-    visibility combines entity.hidden?, the tag's own visible? flag, every
-    ancestor tag folder visible? and every ancestor container; locked visible
-    objects are included with locked=true. Shared component definitions are
-    emitted once per instance with their own path, ids and world matrix;
-    world_bbox_mm and projected_bbox_mm come from transformed vertices, not
-    from a transformed AABB. detail=containers returns container records
-    with bounds (no polygons); detail=geometry adds faces (outer/holes in
-    world and projected XY plus world normal) and edges; faces or edges
-    collapsed in projection are omitted and counted in stats.degenerate_*.
-    z_range_mm keeps elements whose world Z interval intersects [min, max]
-    inclusively and lists them whole - it is an attribute filter, not a
-    section cut. tag_filter accepts tag names and/or tag folder names (a
-    folder selects all descendant tags), only narrows the selection and
-    never revives hidden tags or hidden entities. include_hidden=true adds
-    hidden entities/tags with hidden, visible, hidden_reasons and per-tag
-    own_visible/effective_visible flags. max_entities caps container records;
-    a truncated JSON carries truncated=true, stats.containers_omitted and a
-    warning so it never looks complete. The JSON does not perform hidden-line
-    removal. format=png renders a parallel top-view PNG (perspective=false)
-    framed on the effectively visible geometry with a 4% margin; tag_filter,
-    z_range_mm and include_hidden affect the JSON only and add warnings
-    (PNG shows the effectively visible model since tags/visibility are never
-    changed); an active section plane adds a warning, a 2D/match-photo
-    camera is refused (-32602).
+    Read-only: never saves, never changes editing context, selection, tags,
+    scenes, style or camera (temporary camera is restored in ensure), no
+    eval_ruby. The walk starts at model.entities (an open group is ignored);
+    JSON coordinates are world millimetres (view along -Z: X right, Y up);
+    outer face contours CCW, holes CW. Effective visibility combines
+    hidden?, tag visibility, all ancestor tag folders and containers; shared
+    definitions are emitted per instance with their own world matrix.
+    detail=containers keeps container bounds only; detail=geometry adds faces
+    and edges (degenerate-in-projection items omitted and counted).
+    z_range_mm is an attribute filter, not a section cut; the other filters
+    follow their Fields; truncated JSON carries truncated=true and
+    stats.containers_omitted. No hidden-line removal. format=png renders a
+    parallel top-view PNG (perspective=false) framed on effectively visible
+    geometry with a 4% margin (filters affect JSON only and add warnings; an
+    active section plane warns; a 2D/match-photo camera is refused -32602).
 
-    Returns: JSON summary {ok, format, schema: "sketchup-plan-projection/1",
-    units: "mm", projection, filters, files: [{path, format, bytes, sha256,
-    ...}], stats, truncated, warnings, containers_preview} - files are
-    written to the SketchUp host temp export directory (sketchup_exports);
-    read a JSON file with read_export_file.
+    Returns: JSON {ok, format, schema: "sketchup-plan-projection/1", units,
+    projection, filters, files[], stats, truncated, warnings,
+    containers_preview}; files land in the host temp sketchup_exports dir and
+    are read with read_export_file.
     """
     args: dict = {"format": format, "detail": detail, "include_hidden": include_hidden,
                   "width": width, "height": height}
@@ -506,37 +487,22 @@ async def create_mortise_tenon(
     """Create a mortise-and-tenon joint between two boards that touch face to face.
 
     All dimensions in millimeters. The boards must be solid groups or
-    component instances in the same parent and touch along one face: no gap
-    and no overlap. Each board's rotation in the model — its own and that of
-    any group or component holding it — must be a multiple of 90°: the joint
-    follows the model's X, Y and Z axes, the same axes bbox_mm uses, whether
-    or not a group is open for editing. A board that is itself open for
-    editing is refused (close it first), and so are boards inside a
-    component or group that is placed more than once. The joint is centred on
-    the area where they touch; offsets move it along the two axes across the
-    joint (the offset along the joint axis is ignored). width runs along the
-    first cross axis and height along the second: for a joint along X, width
-    is along Y and height along Z; along Y, width along X and height along Z;
-    along Z, width along X and height along Y. depth is how far the tenon
-    reaches into the mortise board; a depth beyond its thickness makes a
-    through mortise, and the tenon then sticks out past the mortise board's
-    far face by depth minus the thickness. The joint must fit inside the
-    contact area and may reach its edge. A depth equal to the mortise
-    board's thickness, or a joint that reaches the edge of the contact area,
-    puts a face of the cut in a face of the board, which SketchUp's solid
-    operations can fail on (-32603): avoid both when possible. The mortise
-    board must fill its bounding box where the boards touch, and the pocket
-    must not meet an earlier one (its tenon would run into the earlier
-    tenon); otherwise the joint is refused (-32603) with advice: a shallower
-    joint, or the offsets. Defaults are sized for ~100 mm boards.
+    component instances in the same parent, touching along one face (no gap,
+    no overlap), with rotation a multiple of 90°; a board open for editing,
+    or inside a group/component placed more than once, is refused. The joint
+    is centred on the contact area; offsets move it across the joint. width
+    and height follow the two cross axes (X joint: width Y, height Z; Y:
+    width X, height Z; Z: width X, height Y); depth reaches into the mortise
+    board and may pass through, leaving the tenon sticking out. A depth equal
+    to the board thickness or a joint reaching the contact edge puts a cut
+    face on a board face and can fail (-32603); avoid both. Defaults fit
+    ~100 mm boards.
 
-    The mortise is cut into the mortise board and the tenon is joined to the
-    tenon board as one solid. Both boards come back as new groups with new
-    ids and keep their names, tags and the group's own material; the faces
-    the joint adds (the pocket's walls and the tenon) carry no material of
-    their own. A joint that cannot be built is refused: -32602 for boards
-    that do not suit, -32603 when SketchUp's solid operations fail. Nothing
-    is half-built.
+    The mortise is cut into the mortise board and the tenon joined to the
+    tenon board as one solid. Both come back as new groups with new ids,
+    keeping their names, tags and material; added faces carry no material.
+    Unsuitable boards are refused (-32602), solid-operation failures give
+    -32603. Nothing is half-built.
 
     Returns: JSON {mortise: {id, name, type, bbox_mm|null}, tenon: {...}}.
     """
@@ -576,13 +542,10 @@ async def eval_ruby(
     model.commit_operation to make them one undo step. Its def and constant
     definitions become global in SketchUp's Ruby session and stay there.
 
-    With SKETCHUP_MCP_SAFE_MODE=1 the plugin statically checks the code
-    first (Ripper AST when available, else a token deny-list): eval,
-    instance_eval/class_eval/module_eval, system/exec/spawn, backticks and
-    %x, IO.popen, require/load, file writes/deletes, Socket/Net::HTTP,
-    exit/exit!/abort/at_exit and ObjectSpace are refused with -32602 and a
-    message saying what to rewrite. Safe mode guards the MCP eval_ruby path
-    against prompt-injected code; it is not a sandbox. Default: off.
+    With SKETCHUP_MCP_SAFE_MODE=1 the plugin first statically checks the code
+    (Ripper AST, else token deny-list) and refuses eval/system/backticks/
+    require/file writes/sockets/exit/ObjectSpace with -32602; it guards the
+    MCP path against prompt-injected code, not a sandbox. Default: off.
 
     Returns the .to_s of the LAST evaluated expression; stdout (puts) is NOT
     captured. End scripts with an explicit expression — e.g. a final
@@ -889,23 +852,15 @@ async def look(
                           "smaller keeps long sessions cheap"),
     ] = 768,
 ) -> list | CallToolResult:
-    """See the model as images in one call: the current viewport, auto-framed angles around the target, or an orthographic top plan.
+    """See the model as images in one call: current viewport, auto-framed angles, or orthographic top plan.
 
-    One call answers "what does this look like?" with up to six PNG images:
-    - viewport: the current viewport as the user sees it (camera not changed);
-    - angles: the target (target_ids) or all visibly shown geometry from
-      several sides, each auto-framed (default front, right, top,
-      three_quarter); views accepts preset names or [x, y, z] directions from
-      the target towards the eye; distance overrides the eye distance in mm;
-    - plan: an orthographic top view (parallel projection, up [0,1,0]) framed
-      on the target/visible geometry with a 4% margin (min 10 mm).
-    shading temporarily sets RenderMode (rendered = textured shaded, shaded,
-    hidden_line, wireframe, xray); every changed setting (camera, RenderMode)
-    is restored in ensure, so the viewport is unchanged after the call.
-    The model is never modified (modified? unchanged; no save, no tag or
-    selection changes). max_size caps each PNG's largest side (200..2000,
-    default 768) -- images stay in the conversation, so smaller is cheaper.
-    A 2D / match-photo camera is refused for mode=angles/plan (-32602).
+    Up to six PNG images per call: viewport (camera untouched), angles
+    (target_ids or all visibly shown geometry; preset names or [x, y, z]
+    directions from target to eye; distance in mm), or plan (parallel top
+    view, up [0,1,0], 4% margin). shading changes RenderMode for the shots
+    only; camera, perspective height and RenderMode are restored in ensure.
+    The model is never modified. A 2D/match-photo camera is refused for
+    angles/plan (-32602).
 
     Returns: PNG images (one per view) and a JSON text block
     {mode, shading_used, bounds_mm, views: [{view, width, height}]}.
@@ -1009,7 +964,7 @@ async def get_guide(
 ) -> str | CallToolResult:
     """Load one lazy knowledge-base topic on demand, or list all topics.
 
-    Without topic: the index of the 10 knowledge topics — {count, topics:
+    Without topic: the index of the 11 knowledge topics — {count, topics:
     [{topic, title, summary, checked, triggers}]}. With topic: the
     Markdown text of knowledge/<topic>.md (accepts "roof" or "roof.md",
     case-insensitive). Load a topic only when the task matches its
@@ -1190,22 +1145,14 @@ async def summarize_scene(
         Field(ge=0, description="Rows to skip (pagination)"),
     ] = 0,
 ) -> str | CallToolResult:
-    """Compact one-row-per-object summary of scene objects (groups/components).
+    """Compact one-row-per-object summary of groups/components (direct children of the model or of root=id).
 
-    Summarizes the direct child groups and component instances of the model
-    root (default) or of one container (root=id) — one row per object, not
-    the whole hierarchy. id is always present in a row (drill down with
-    get_component_info, list_entities or summarize_scene(root=id)); fields
-    selects the other columns. Default fields are minimal: name, type, tag,
-    hidden, bbox. location = world bbox min [x,y,z] mm; size = world
-    extents [dx,dy,dz] mm (bbox, location and size are world coordinates);
-    children = direct child containers [{id,name,type}] (first 100);
-    children_count = direct child entity count; materials = distinct
-    material names in the subtree (first 50 sorted); topology = {faces,
-    edges} in the subtree; hidden is true when the entity or its tag is
-    hidden. query matches the name or definition name, case-insensitive.
-    limit/offset paginate, and truncated=true says more rows match — so a
-    1493-group model stays compact.
+    id is always present (drill down with get_component_info, list_entities
+    or summarize_scene(root=id)); fields adds the other columns (default
+    name, type, tag, hidden, bbox; location/size are world mm; children,
+    children_count, materials, topology, shared, depth, definition are
+    opt-in). query matches name or definition name, case-insensitive;
+    limit/offset paginate and truncated=true says more rows match.
 
     Returns: JSON {root: {id|null, name, type}, fields[], rows[], total,
     offset, returned, truncated}.
@@ -3003,3 +2950,84 @@ async def get_hatch_pattern(
 ) -> str | CallToolResult:
     """Read the hatch pattern assigned to a material (read-only)."""
     return await _call(ctx, "get_hatch_pattern", material=material)
+
+
+@_tool
+async def ruby_api_lookup(
+    ctx: Context,
+    query: Annotated[str, Field(min_length=1, description="Class, method or constant name to search (e.g. pushpull, Sketchup::Face)")],
+    limit: Annotated[int, Field(ge=1, le=100, description="Maximum results")] = 20,
+) -> str | CallToolResult:
+    """Search the SketchUp Ruby API reflection index built inside the plugin.
+
+    Read-only and offline: real reflection (instance_methods, arity,
+    parameters, constants) across 37 key SketchUp/Geom classes; no network,
+    no eval_ruby. A class, method or constant name or substring can be
+    searched. Unknown names return an empty results list plus up to 5
+    suggestions instead of an error. For a type's full method list use
+    describe_sketchup_type.
+
+    Returns: JSON {query, indexed_classes, total, returned, truncated,
+    results[] (kind/name/class/arity/parameters/own), suggestions[]}.
+    """
+    return await _call(ctx, "ruby_api_lookup", query=query, limit=limit)
+
+
+@_tool
+async def describe_sketchup_type(
+    ctx: Context,
+    type: Annotated[str, Field(min_length=1, description="SketchUp Ruby type name, e.g. Sketchup::Face or short Face")],
+) -> str | CallToolResult:
+    """List methods (arity, parameters), constants and superclass of a SketchUp Ruby type.
+
+    Accepts the full name (Sketchup::Face) or a unique short name (Face,
+    case-insensitive). Unknown types return {found: false, suggestions[]}
+    with up to 5 nearest type names, not an error. Read-only reflection
+    inside the plugin; no network, no eval_ruby.
+
+    Returns: JSON {type, found, kind, superclass, ancestors[], methods:
+    [{name, arity, parameters, own}], constants[]}.
+    """
+    return await _call(ctx, "describe_sketchup_type", type=type)
+
+
+@_tool
+async def pick_entity(
+    ctx: Context,
+    x: Annotated[float, Field(description="Viewport x in pixels from the top-left corner")],
+    y: Annotated[float, Field(description="Viewport y in pixels from the top-left corner")],
+) -> str | CallToolResult:
+    """Pick the entity at a viewport pixel position without changing the model.
+
+    Uses View#pick_helper at (x, y) in viewport pixels (top-left origin; the
+    current viewport size is returned). Read-only: selection, camera and
+    modified? stay unchanged. Coordinates outside the viewport are refused
+    (-32602). The reply carries the best leaf entity {id, name, type} (a
+    group/component row also has tag and shared) and the pick path from the
+    top level down to the leaf when the helper provides one.
+
+    Returns: JSON {x, y, viewport, count, picked, entity|null, path[]}.
+    """
+    return await _call(ctx, "pick_entity", x=x, y=y)
+
+
+@_tool
+async def state_snapshot(
+    ctx: Context,
+    compare: Annotated[bool, Field(description="Compare with the previous snapshot from this session (default true)")] = True,
+) -> str | CallToolResult:
+    """Lightweight model state snapshot with a before/after diff between calls.
+
+    Read-only: the model is not changed. Fingerprints top-level groups and
+    components (ids and names), hidden layers, selection, active edit path
+    and modified?. With compare=true the reply also carries `changes`
+    against the previous snapshot of the same model path/title:
+    added/removed/renamed container counts and the first 50 entries each,
+    plus changed modified?, selection, active path and hidden layers. Full
+    observers are a separate ticket; this compares call snapshots.
+
+    Returns: JSON {snapshot: {fingerprint, title, path, modified,
+    entity_count, top_level_containers, layers, selection_count, active_path},
+    compared_to_previous, changes|null}.
+    """
+    return await _call(ctx, "state_snapshot", compare=compare)

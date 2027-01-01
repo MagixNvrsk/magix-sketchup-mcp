@@ -64,7 +64,7 @@ def guide_text(topic: object) -> str | None:
     name="sketchup_guide",
     description=(
         "A lazy SketchUp knowledge-base topic (knowledge/<topic>.md): roof, walls, "
-        "openings, floors, foundation, site, heating, loads, solid_modeling, textures."
+        "openings, floors, foundation, site, heating, loads, solid_modeling, textures, ruby_api."
     ),
     mime_type="text/markdown",
 )

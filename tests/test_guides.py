@@ -26,7 +26,8 @@ async def test_index_lists_all_ten_knowledge_topics():
 
     payload = json.loads(await get_guide(ctx=None))  # type: ignore[arg-type]
     files = sorted(p.stem for p in KNOWLEDGE.glob("*.md") if p.name != "INDEX.md")
-    assert payload["count"] == len(files) == 10
+    assert payload["count"] == len(files) == 11
+    assert "ruby_api" in payload["topics"][-1]["topic"] or "ruby_api" in [r["topic"] for r in payload["topics"]]
     assert [row["topic"] for row in payload["topics"]] == files
     for row in payload["topics"]:
         assert row["title"]
