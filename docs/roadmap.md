@@ -252,6 +252,15 @@
    проверки без OpenCode. `kitsune-mcp` как зависимость не берём: Ruby-расширение он не
    перезагружает, а цикл правок Python-сервера закрывается скриптом, `pytest` и
    `examples/smoke_check.py`.
+3. **Оптимизация `list_entities` — выполнено (2027-01-01).**
+   `mcp_for_sketchup/mcp_for_sketchup/handlers/model.rb`, `list_entities`: сначала собираются
+   лёгкие пары `[entity, type]` с фильтрацией по `types` и точным `total`, затем
+   `slice(offset, limit)`, и только для строк страницы вычисляются `bbox_mm`, `length_mm` и
+   `describe_placed` (placement/bbox). Порядок строк, `total`, `offset`, `truncated`,
+   `concise` и контракт ответа сохранены; регрессия покрыта `test/test_model_list_entities.rb`
+   (считает вызовы `bounds`/`length` и проверяет, что вне страницы дорогие поля не считаются).
+   Оптимизация `collect_components`/`find_components` остаётся отдельной задачей: там действует
+   принятое решение P-03 в `model.rb` о полном обходе ради точного `total`.
 
 ## Не планируется (вне Ruby API)
 

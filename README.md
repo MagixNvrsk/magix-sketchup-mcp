@@ -8,7 +8,7 @@
 
 Мост состоит из двух частей:
 
-- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `magix-sketchup-mcp`) — предоставляет ИИ-клиенту 107 типизированных инструментов по протоколу MCP.
+- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `magix-sketchup-mcp`) — предоставляет ИИ-клиенту 108 типизированных инструментов по протоколу MCP.
 - **Расширение SketchUp (Ruby)** в `mcp_for_sketchup/` — запускает TCP-сервер внутри SketchUp и применяет вызовы к живой модели.
 
 ## Витрина: беседка с мангальной печью — финальный тест по фото (31.12.2026)
@@ -128,16 +128,17 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Ортогональный план (`export_plan_projection`):** read-only JSON-геометрия плана сверху (мировые мм, эффективная видимость тегов и папок тегов, полные цепочки трансформаций, отверстия граней, контуры CCW/CW, фильтры `z_range_mm` / `tag_filter` / `include_hidden` / `max_entities`) и/или параллельный PNG вида сверху без `eval_ruby` и без изменения модели.
 - **Теги и метаданные:** слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (SketchUp 2027).
 - **Твердотельные операции:** булевы операции, фаски/скругления, «шип-паз», сглаживание криволинейных групп.
-- **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, `rake plugin:build/install`, единый `VERSION` и база знаний с синхронизацией.
-- **Всего 107 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
+- **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/quickstart.ps1`, `scripts/diagnose-sketchup.ps1`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, `rake plugin:build/install`, единый `VERSION` и база знаний с синхронизацией.
+- **Ленивый `list_entities`:** фильтрация и `total` считаются по лёгким парам сущность/тип, а `bbox_mm`, `length_mm` и `describe_placed` вычисляются только для строк возвращаемой страницы (`test/test_model_list_entities.rb`).
+- **Всего 108 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
 
 ## Быстрый старт
 
 ### 1. Установить расширение SketchUp
 
-1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.17.0.rbz`.
+1. Скачайте `.rbz` из **Releases** или соберите его командой `rake plugin:build` → `mcp_for_sketchup/mcp_for_sketchup_v0.18.0.rbz`.
 2. **Window → Extension Manager → Install Extension**, выберите `.rbz`, перезапустите SketchUp.
-3. **Extensions → MCP Server → Start Server** (`127.0.0.1:9876`).
+3. **Extensions → MCP Server → Start Server** (`127.0.0.1:9876`) или включите **Settings... → Start MCP server automatically when SketchUp opens** (по умолчанию выключено).
 4. **Extensions → MCP Server → Settings...** → **Copy** рядом с **MCP token**.
 
 ### 2. Установить Python-MCP-сервер
@@ -190,6 +191,50 @@ rake plugin:install   # сборка + установка в Plugins SketchUp, �
 
 `uv run python scripts/dev_call.py --doctor` покажет версии клиента/плагина и путь установки. Версия хранится в `VERSION`.
 
+### 5. Быстрый старт на Windows одним скриптом
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\quickstart.ps1
+```
+
+Скрипт создаёт/переиспользует `.venv`, ставит пакет `pip install -e .`, собирает и устанавливает расширение через `rake plugin:install`, запускает SketchUp **видимым окном** (`Start-Process -WindowStyle Normal`) с автозапуском сервера для этого запуска (`SKETCHUP_MCP_AUTOSTART=1`), ждёт токен и порт `9876`, затем выполняет `dev_call.py --doctor` и smoke `get_model_info`. Токен нигде не печатается. Полезные параметры: `-NoLaunch` (только установка и проверка уже запущенного SketchUp), `-SkipInstall`, `-SketchUpPath`, `-Port`, `-TimeoutSec`, `-ClientConfig <path>` (с бэкапом обновить блок `mcpServers.sketchup` в JSON-конфиге клиента; без него конфиг не трогается).
+
+**Видимое окно обязательно для вьюпорта.** Не запускайте SketchUp из скрытой фоновой консоли или сервиса: процесс унаследует `SW_HIDE`, MCP может отвечать, но окно останется скрытым, а вьюпорт после показа — белым/чёрным (OpenGL-контекст создан для скрытого окна; `ShowWindow` задним числом не помогает). Запускайте из интерактивного рабочего стола, например `Start-Process "C:\Program Files\SketchUp\SketchUp 2027\SketchUp\SketchUp.exe" -WindowStyle Normal`. Проверка окружения:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\diagnose-sketchup.ps1 -RunDoctor
+```
+
+Диагностика проверяет версию установленного плагина, наличие `%APPDATA%\MCPforSketchUp\auth_token`, видимость окна SketchUp (`IsWindowVisible`), порт `9876` и по флагу `-RunDoctor` — живой `dev_call.py --doctor`.
+
+### 6. Прямой вызов без MCP-клиента (`dev_call.py`)
+
+```powershell
+.\.venv\Scripts\python.exe scripts\dev_call.py --list
+.\.venv\Scripts\python.exe scripts\dev_call.py --doctor --use-local-token
+.\.venv\Scripts\python.exe scripts\dev_call.py get_model_info --use-local-token
+.\.venv\Scripts\python.exe scripts\dev_call.py eval_ruby --args-file args.json --use-local-token --timeout 600
+```
+
+- `--use-local-token` читает токен из `%APPDATA%\MCPforSketchUp\auth_token` (Windows; на macOS/Linux — `Application Support`/`~/.config`), `--token-file FILE` — из явного файла; токен не выводится. Можно и по-старому задать `SKETCHUP_MCP_TOKEN`.
+- `--timeout` перекрывает `SKETCHUP_MCP_TIMEOUT` на один запуск; для массовых `eval_ruby` удобно 600 с.
+- Скрипт сам настраивает UTF-8 для stdout/stderr на Windows, поэтому `PYTHONIOENCODING=utf-8` больше не нужен.
+- `dev_call.py` принимает MCP-имена (`get_model_info`, `eval_ruby`) и wire-имена; сложные аргументы на Windows надёжнее передавать через `--args-file` в UTF-8.
+
+### 7. Имена инструментов и регистрация в MCP-клиенте
+
+В сервере нет префикса `sketchup_` у имён инструментов: это `get_model_info`, `list_components`, `loft_profiles`, `eval_ruby` и т. д.; `sketchup` — имя сервера в `mcpServers`. Для Мультитула сервер подключается в разделе [Настройки → Инструменты → MCP](multitool-settings://connectors?find=MCP); `opencode.json` — конфиг OpenCode с другой схемой, это не то же самое место. Если инструменты не появились: проверьте, что сервер запущен (`diagnose-sketchup.ps1`), токен передан в `SKETCHUP_MCP_TOKEN`, команда запуска указывает на установленный `.venv\Scripts\magix-sketchup-mcp.exe` (или `uvx magix-sketchup-mcp==<версия>`), клиент перезапущен. Фактический список имён: `scripts\dev_call.py --list`.
+
+### 8. Открыть существующий `.skp`, камера, стиль и сохранение
+
+- Открытие: типизированный `open_model(path=..., force=false)` отказывается при несохранённых изменениях; `force=true` — только осознанно. Сохранение: `save_model` / `save_as`.
+- Камера: `set_camera` или прямой `Sketchup::Camera.new(eye, target, up)` + `view.camera = ...`, `view.refresh`; `Sketchup.send_action('viewIso:')` асинхронен и возвращает старую камеру сразу.
+- Стиль: после изменения `rendering_options`/стиля вызовите `m.styles.update_selected_style` перед сохранением, иначе изменения не попадут в `.skp`.
+- Превью: только `look`, `get_viewport_screenshot` или `View#write_image`; скриншоты рабочего стола/`PrintWindow` для скрытого или проблемного окна могут быть пустыми.
+- Завершение: сохраните/закройте модель и завершите SketchUp штатно (`UI.start_timer(0.5, false) { Sketchup.quit }`), а не `Stop-Process -Force`: принудительное завершение может оставить диалог ошибки лицензии.
+
+Шаблон Ruby-примитивов для `eval_ruby`/бенчмарков: [`examples/ruby/primitives.rb`](examples/ruby/primitives.rb) (`ensure_tag`, `ensure_material`, `box`, `slab`, `prism`, `cyl_z`; входные размеры в мм).
+
 ## Инструменты
 
 | Категория | Инструменты |
@@ -226,7 +271,7 @@ rake plugin:install   # сборка + установка в Plugins SketchUp, �
 | `SKETCHUP_MCP_CONTEXT_LOG` | `0` | `1` — локальный JSONL с размерами `tools/list` и вызовов, без аргументов и содержимого |
 | `SKETCHUP_MCP_CONTEXT_LOG_FILE` | `<tempdir>/sketchup_mcp_context.jsonl` | Путь файла context log |
 
-**Расширение SketchUp** — **Extensions → MCP Server → Settings...**: Host/Port, MCP token (Copy/Regenerate), Log level (по умолчанию `WARN`), Enable Ruby evaluation (по умолчанию вкл.), Log to file (выкл.).
+**Расширение SketchUp** — **Extensions → MCP Server → Settings...**: Host/Port, MCP token (Copy/Regenerate), Log level (по умолчанию `WARN`), Enable Ruby evaluation (по умолчанию вкл.), Start MCP server automatically when SketchUp opens (по умолчанию выкл.; переменная `SKETCHUP_MCP_AUTOSTART=1/true` или `0/false` перекрывает на один запуск), Log to file (выкл.).
 
 ## Безопасность
 
@@ -250,8 +295,8 @@ python scripts/preflight.py                # 5 проверок: версии, k
 python scripts/preflight.py --tests        # + pytest
 python scripts/preflight.py --live         # + живой probe SketchUp
 python scripts/preflight.py --geometry     # + geometry_check (FAIL возможен на дефектной модели)
-pytest tests/ -q                           # 437 passed, 1 skipped
-ruby test/run_all.rb                       # Ruby-тесты; на Windows 1081 runs, 0 failures, 0 errors, 1 skip (POSIX modes)
+pytest tests/ -q                           # 448 passed, 1 skipped
+ruby test/run_all.rb                       # Ruby-тесты; на Windows 1111 runs, 0 failures, 0 errors, 1 skip (POSIX modes)
 ```
 
 - После правки `docs/knowledge-base.md`: `python scripts/knowledge_sync.py --write`.

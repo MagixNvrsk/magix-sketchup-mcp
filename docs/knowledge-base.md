@@ -7,7 +7,7 @@ Current for version **0.18.0** (verified 2027-01-01).
 
 - **AI entry point:** root [`AGENTS.md`](../AGENTS.md). Read it and this file before any task.
 - **Canonical sections below:** project overview, constraints, commands, configuration, architecture, complete tool reference, practical MCP cheatsheet, project map, Ruby cookbook, playbooks, live checks, troubleshooting, performance and maintenance.
-- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 107 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
+- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 108 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
 - **Full live acceptance:** [`docs/m7-full-checklist.md`](m7-full-checklist.md) — 98/98 PASS on 2026-12-31; `export_plan_projection` (added in 0.12.0) smoke-checked live on 2026-12-31; `look` (added in 0.13.0) smoke-checked live on 2027-01-01; `activity_log` (added in 0.16.0) smoke-checked live on 2027-01-01.
 - **Release process:** [`docs/release.md`](release.md).
 - **History and reports:** `docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, benchmark reports.
@@ -68,7 +68,7 @@ uv run pytest tests/ -q        # Python (pytest); the wire-contract test runs on
 #   tests that read the plugin's source or the docs (marker `checkout`, fixture `ruby_const`) skip in the sdist, which ships the Python side only
 
 # Live integration smoke-check (requires SketchUp running + plugin started)
-python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 107-tool checklist)
+python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 108-tool checklist)
 
 # Lazy knowledge base, geometry postconditions and texture catalog
 python scripts/kb.py check
@@ -78,15 +78,15 @@ python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,o
 python scripts/texture_library.py --write-catalog
 ```
 
-- Test baseline at 2027-01-01: Python `437 passed, 1 skipped`; Ruby `1081 runs, 5364 assertions, 0 failures, 0 errors, 1 skip` (the skip is the POSIX file-modes test on Windows); no new failures are acceptable.
+- Test baseline at 2027-01-01: Python `448 passed, 1 skipped`; Ruby `1111 runs, 5587 assertions, 0 failures, 0 errors, 1 skip` (the skip is the POSIX file-modes test on Windows); no new failures are acceptable.
 - Other example scripts in `examples/`: `smoke_multi_client.py` (multi-client load check).
 - Unattended live checks on a Windows VM are described in **Live checks on a Windows VM, unattended** below.
-- Full live checklist for all 107 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01; `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot` and the SketchUp-backed resources live smoke 2027-01-01; `activity_log` live smoke 2027-01-01).
+- Full live checklist for all 108 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01; `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot` and the SketchUp-backed resources live smoke 2027-01-01; `activity_log` live smoke 2027-01-01; `loft_profiles` live smoke 2027-01-01).
 - Generate/check the knowledge base: `python scripts/knowledge_sync.py --write` / `--check`; preflight includes this check.
 
 ## Configuration
 
-**Ruby (SketchUp extension)** — settings are edited through `Extensions → MCP Server → Settings...` (the API name stays `UI.menu("Plugins")`) and persisted in SketchUp preferences under section `MCPforSketchUp`. The plugin reads no settings from the environment; `handlers/export.rb` takes its temp directory from `TEMP` / `TMP`.
+**Ruby (SketchUp extension)** — settings are edited through `Extensions → MCP Server → Settings...` (the API name stays `UI.menu("Plugins")`) and persisted in SketchUp preferences under section `MCPforSketchUp`. The only launch-time environment override is `SKETCHUP_MCP_AUTOSTART` (`1`/`true`/`yes`/`on` enables auto-start, `0`/`false`/`no`/`off` disables it for that process; other values fall back to the saved pref); `handlers/export.rb` takes its temp directory from `TEMP` / `TMP`.
 
 | Setting | Default | Notes |
 |---|---|---|
@@ -95,10 +95,11 @@ python scripts/texture_library.py --write-catalog
 | Token | made on first load | 64 hex characters (32 random bytes), in the file `MCPforSketchUp/auth_token` (not a preference; see the handshake bullet above). Shown read-only with **Copy** and **Regenerate**; Regenerate saves a new token, then disconnects every client. Never typed, logged or sent. |
 | Log Level | `WARN` | `DEBUG` / `INFO` / `WARN` / `ERROR`. Default `WARN` so info/debug never clutter SketchUp's shared Ruby console; every emitted line is prefixed `[<UTC iso8601>] [MCPforSU] [LEVEL]`. |
 | Enable Ruby evaluation | **on** | Gates `eval_ruby`. Ships enabled; uncheck to close the gate. Re-enabling it pops a blocking security confirm (arbitrary code ⇒ full filesystem/network/shell). |
+| Start MCP server automatically when SketchUp opens | `false` | Opt-in auto-start: after plugin load `Core::Application.schedule_auto_start` arms a `UI.start_timer` that calls `Application.start`. Off by default so a local TCP server is not opened without the user asking; `SKETCHUP_MCP_AUTOSTART=1`/`0` overrides for one launch (e.g. `scripts/quickstart.ps1`). A corrupt non-boolean pref falls back to `false`. |
 | Log to file | `false` | Mirror every console line to a UTF-8 file (written in addition to the console, not instead of it). |
 | Log file path | `<tmpdir>/mcp_for_sketchup.log` | Target for log-to-file; a leading `~` is expanded. Append-only — no automatic rotation or size cap; rotate/clean it up yourself. |
 
-Log-level changes apply immediately. Enabling Ruby evaluation requires confirming the security warning. Host/port changes prompt the user to restart the server if it is running.
+Log-level changes apply immediately. Enabling Ruby evaluation requires confirming the security warning. Host/port changes prompt the user to restart the server if it is running. The auto-start checkbox takes effect on the next SketchUp launch (the current session can still use `Extensions → MCP Server → Start Server`).
 
 **Python (MCP server invoked by an AI client)** — configured through ENV in the client's MCP config:
 
@@ -153,7 +154,7 @@ JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSO
 
 All created geometry lives inside SketchUp **Groups** so it can be selected/moved/deleted as a unit.
 
-The complete per-tool reference (all 107 MCP tools, generated from `tools.py`) is in **Tool reference (all 107 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
+The complete per-tool reference (all 108 MCP tools, generated from `tools.py`) is in **Tool reference (all 108 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
 
 > **SketchUp version requirement (viewport screenshot only):** `get_viewport_screenshot` was verified on SketchUp 2026 and 2027. Only `Sketchup::Camera#is_2d?` is a hard floor (introduced in SU 2018); the behaviors of `view.camera=` (synchronous) and `Sketchup::RenderingOptions["RenderMode"]` (writable enum) were empirically confirmed on 2026/2027 and may differ on earlier versions. Older SketchUp builds are not tested and not officially supported by this tool. All other tools target the same baseline as the rest of the plugin.
 
@@ -231,7 +232,7 @@ Events are recorded in an in-memory ring buffer of `MAX_EVENTS = 200` entries (`
 
 Optional distribution manifests: `.claude-plugin/marketplace.json` lists the Claude plugin at `integrations/claude/magix-sketchup-mcp/` (`.claude-plugin/plugin.json`, `.mcp.json`, `README.md`); `integrations/codex/.agents/plugins/marketplace.json` lists the Codex plugin at `integrations/codex/plugins/magix-sketchup-mcp/` (`.codex-plugin/plugin.json`, `.mcp.json`; `integrations/codex/README.md`). Both `.mcp.json` files launch `uvx --from magix-sketchup-mcp==<version> magix-sketchup-mcp` pinned to the package version; Claude passes `SKETCHUP_MCP_TOKEN` via `env`, Codex passes `SKETCHUP_MCP_TOKEN`, `SKETCHUP_MCP_HOST`, `SKETCHUP_MCP_PORT`, `SKETCHUP_MCP_TIMEOUT`, `SKETCHUP_MCP_SAFE_MODE`, `SKETCHUP_MCP_CONTEXT_LOG` via `env_vars` and sets `tool_timeout_sec: 600`. `tests/test_plugin_manifests.py` pins both manifest versions, launch args, marketplaces and README version pins to `pyproject.toml`; `.gitignore` re-includes the two integration `.mcp.json` files (the global rule ignores local `.mcp.json`).
 
-## Tool reference (all 107 MCP tools)
+## Tool reference (all 108 MCP tools)
 
 Complete reference for every MCP tool: purpose, arguments, returns, notes/limits, example payload shape, and live-check status. Generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and `docs/m7-full-checklist.md`; refresh with `python scripts/knowledge_sync.py --write`.
 
@@ -765,7 +766,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Returns:** JSON {id, type: "group", volume_mm3, bbox_mm, faces, edges, segments, morphing, twist_deg_applied, twist_axis: [[x,y,z],[x,y,z]], closed: true/false, self_intersection_risk}.
 - **Notes / limits:** All profile coordinates and results are in millimetres in WORLD coordinates. profiles holds 2..16 contours, each either {points: [[x,y,z], ...]} (>=3 points) or {entity_id} of a closed loop of edges; contours are resampled uniformly by arc length to segments points, sorted by centroid projection on the loft axis and phase-aligned by minimal total point distance before twist. morphing=linear builds bands between every neighbouring pair (any profile count); morphing=superellipse (only two circle/ellipse/rectangle/square profiles) interpolates the superellipse power and inscribed semi-axes, combining the morph with twist. twist_deg rotates the ring at level t around the centroid axis by twist_deg * distribution(t); |twist_deg| > 90 with segments < 48 reports self_intersection_risk=true and a warning (it is still built). Both caps default true; one loft call is one undo step and creates one group named Loft_<stamp> without changing layers. A closed result must have positive volume, otherwise -32603; invalid profiles or parameters give -32602.
 - **Example payload (shape; replace placeholders with real values):** `{"profiles": "<value>"}`
-- **Live check:** not recorded in docs/m7-full-checklist.md
+- **Live check:** PASS (smoke 0.18.0) (2027-01-01)
 
 ### `look`
 
@@ -1216,7 +1217,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - Bridge: TCP `127.0.0.1:9876`; token from `%APPDATA%\MCPforSketchUp\auth_token` passed via `SKETCHUP_MCP_TOKEN`.
 - Python: `src/sketchup_mcp/connection.py`, `get_connection()` / `close_connection()`; one persistent connection per run.
 - `python scripts/dev_call.py --list` — list MCP tools.
-- `python scripts/dev_call.py --doctor` — client/installed/live versions.
+- `python scripts/dev_call.py --doctor --use-local-token` — client/installed/live versions, target, timeout and token status (never the token). `--use-local-token` reads the local `auth_token`; `--token-file FILE` reads an explicit file; `--timeout N` overrides `SKETCHUP_MCP_TIMEOUT` for this call. The script configures UTF-8 output itself.
 - `python scripts/mcp_probe.py` — one summary `eval_ruby` probe about the model/API.
 - `python scripts/bench_colosseum.py --dry-run` / `python scripts/bench_taj_mahal.py --dry-run` — offline plan validation without SketchUp (also run by `preflight.py`).
 
@@ -1256,6 +1257,11 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### Lifecycle via eval_ruby (outside geometry timing)
 
 - New empty model: `Sketchup.file_new`; then clear the template: `m=Sketchup.active_model; m.start_operation("Clear template", true); m.entities.clear!; m.commit_operation`. Before `file_new` the active model must be saved (`modified? == false`), otherwise a save dialog may block automation; save it to a scratch file if needed.
+- Open an existing `.skp`: prefer typed `open_model(path=..., force=false)`; it refuses unsaved changes unless `force=true` (only with consent). After opening, set the camera explicitly — `set_camera` or `Sketchup::Camera.new(eye, target, up)` + `view.camera = camera; view.refresh`; `Sketchup.send_action('viewIso:')` is asynchronous and returns before the camera changes.
+- Style in saved files: after changing `model.rendering_options`/style, call `model.styles.update_selected_style` before `save_model`/`m.save`; otherwise the `.skp` keeps the old style. Verify `save.ok == true`, `model.path` and `modified? == false`.
+- Preview: use `look` / `get_viewport_screenshot` / `View#write_image`; desktop screenshots and `PrintWindow` can be blank for hidden/offscreen windows. Launch SketchUp visibly (`Start-Process ... -WindowStyle Normal`) — a hidden-window OpenGL context does not repaint after `ShowWindow`.
+- Exit SketchUp gracefully (`UI.start_timer(0.5, false) { Sketchup.quit }`) rather than `Stop-Process -Force`; a forced kill may leave a license-error dialog on the next start.
+- Starter Ruby primitives (all mm): `examples/ruby/primitives.rb` (`ensure_tag`, `ensure_material`, `box`, `slab`, `prism`, `cyl_z`).
 - Saving: `m.save("C:/path/file.skp")` returns `true/false`; after success `modified? == false`. **Always check `ok == true` and that `m.path` matches the target path** — trying to overwrite a `.skp` already open in another SketchUp tab returns `false` and the path may fall back to `Documents`.
 - Use an ASCII working directory for `.skp` and PNG (`C:/skwork/...`), then copy into the repository.
 - `eval_ruby` returns `.to_s` of the last expression; `puts` is not captured.
@@ -1298,7 +1304,7 @@ Version **0.18.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/s
 - **Build/version:** `VERSION`, `Rakefile`, `mcp_for_sketchup/package.rb`, `mcp_for_sketchup/mcp_for_sketchup.rb`.
 - **Tests:** `tests/` (Python, pytest), `test/test_*.rb` + `test/run_all.rb` (Ruby).
 - **Documentation:** `AGENTS.md` (AI entry point), `docs/knowledge-base.md` (this canonical base), `docs/roadmap.md`, `docs/release.md`, `docs/test-results-2026-12-31.md`, benchmark reports; old docs are thin pointers to this base.
-- **Scripts:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/knowledge_sync.py`, `scripts/mcp_common.py`, `scripts/mcp_bench_common.py`, `scripts/bench_scene.py`, `scripts/bench_landmark.py`, `scripts/bench_colosseum.py`.
+- **Scripts:** `scripts/dev_call.py`, `scripts/quickstart.ps1`, `scripts/diagnose-sketchup.ps1`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/knowledge_sync.py`, `scripts/mcp_common.py`, `scripts/mcp_bench_common.py`, `scripts/bench_scene.py`, `scripts/bench_landmark.py`, `scripts/bench_colosseum.py`; examples in `examples/` (`smoke_check.py`, `smoke_multi_client.py`, `ruby/primitives.rb`).
 - **Benchmarks/artifacts:** `benchmarks/eiffel/`, `benchmarks/colosseum/`.
 - **Playbooks:** see **Playbooks** below (old files are thin pointers).
 
@@ -1318,9 +1324,17 @@ C:\Ruby34-x64\bin\ruby.exe test/run_all.rb
 C:\Ruby34-x64\bin\rake.bat plugin:build plugin:install
 # then restart SketchUp
 
-# Token and live bridge check
-$env:SKETCHUP_MCP_TOKEN = (Get-Content "$env:APPDATA\MCPforSketchUp\auth_token" -Raw).Trim()
-.\.venv\Scripts\python.exe scripts\dev_call.py --doctor
+# One-step Windows setup (venv -> install -> plugin -> visible SketchUp -> smoke)
+powershell -ExecutionPolicy Bypass -File scripts\quickstart.ps1
+
+# Windows diagnostics: plugin version, token file presence, visible window, port, live doctor
+powershell -ExecutionPolicy Bypass -File scripts\diagnose-sketchup.ps1 -RunDoctor
+
+# Token and live bridge check (dev_call configures UTF-8 itself; --use-local-token never prints the token)
+.\.venv\Scripts\python.exe scripts\dev_call.py --doctor --use-local-token
+.\.venv\Scripts\python.exe scripts\dev_call.py get_model_info --use-local-token
+.\.venv\Scripts\python.exe scripts\dev_call.py eval_ruby --args-file args.json --use-local-token --timeout 600
+# legacy env form also works: $env:SKETCHUP_MCP_TOKEN = (Get-Content "$env:APPDATA\MCPforSketchUp\auth_token" -Raw).Trim()
 .\.venv\Scripts\python.exe scripts\mcp_probe.py --active-model-only
 
 # Unified preflight
@@ -1348,7 +1362,7 @@ $env:SKETCHUP_MCP_TOKEN = (Get-Content "$env:APPDATA\MCPforSketchUp\auth_token" 
 - **Saving:** `m.save("C:/skwork/.../file.skp")`; work `.skp`/PNG files live in an ASCII directory (`C:/skwork/...`), then copy to the repository.
 - **Do not save the user's model** without consent; test models are separate files.
 - **Version** is synchronized in `VERSION`, `pyproject.toml`, `src/sketchup_mcp/__init__.py`, loader/`package.rb`; `preflight.py` checks this.
-- **Ruby suite on Windows:** `1081 runs, 0 failures, 0 errors, 1 skip` (POSIX file-modes test skipped on Windows) as of 2027-01-01; new failures are not acceptable. If Cyrillic paths cause problems, use an ASCII copy `C:\skwork\sk_mcp2`.
+- **Ruby suite on Windows:** `1111 runs, 5587 assertions, 0 failures, 0 errors, 1 skip` (POSIX file-modes test skipped on Windows) as of 2027-01-01; new failures are not acceptable. If Cyrillic paths cause problems, use an ASCII copy `C:\skwork\sk_mcp2`.
 - **Token** must never be printed to chat/logs; take it from `%APPDATA%\MCPforSketchUp\auth_token` or `SKETCHUP_MCP_TOKEN`.
 
 ### Workflow
@@ -2007,9 +2021,16 @@ A VNC server on the VM with `vncdotool` on the dev box does the same (screenshot
 The Python MCP server connected to the configured host/port but found nothing listening. Either:
 
 - SketchUp isn't running, or
-- The extension is installed but not started — open `Extensions → MCP Server → Start Server`.
+- The extension is installed but not started — open `Extensions → MCP Server → Start Server`, or enable **Settings... → Start MCP server automatically when SketchUp opens** (or launch with `SKETCHUP_MCP_AUTOSTART=1`).
 
 The Python server stays alive after this error; the next tool-call retries the connect.
+
+### MCP client shows no `sketchup` tools / hidden SketchUp window / blank viewport
+
+- **Tool names have no `sketchup_` prefix.** The server key in the client config is `sketchup`, but tools are `get_model_info`, `list_components`, `loft_profiles`, etc. Run `scripts\dev_call.py --list` for the true list. In the Multitool desktop app the server is configured under Settings → Tools → MCP; `opencode.json` is a different client's config. Check the client was restarted, the command path points to `.venv\Scripts\magix-sketchup-mcp.exe` (or `uvx ...`), `SKETCHUP_MCP_TOKEN` is set, and the plugin server is running.
+- **Hidden SketchUp from background PowerShell:** launching from a hidden console/service inherits `SW_HIDE`; MCP can answer while `IsWindowVisible=false` and `MainWindowHandle=0`, and the viewport stays white/black after a late `ShowWindow` because the OpenGL context belongs to the hidden window. Close it and relaunch visibly from the interactive desktop: `Start-Process "...\SketchUp.exe" -WindowStyle Normal`. Run `scripts\diagnose-sketchup.ps1` to check `IsWindowVisible`, plugin version, token file and port.
+- **Previews:** use `look`, `get_viewport_screenshot` or `View#write_image`; do not rely on desktop screenshots or `PrintWindow`.
+- **License error after a forced kill:** avoid `Stop-Process -Force`; save/check `modified?` and quit via `UI.start_timer(0.5, false) { Sketchup.quit }`. If the license dialog is already on screen, dismiss it (OK) and start SketchUp normally.
 
 ### `SKETCHUP_MCP_TOKEN is not set`, `does not know this token`, `rejected the token`
 
@@ -2083,7 +2104,7 @@ Common principle: first a minimal vertical slice and offline check, then one liv
    - For contract changes, verify `test/test_dispatch_strict_args.rb` and wire tests.
 5. **QA.**
    - `.venv\Scripts\python.exe scripts\preflight.py --tests`
-   - Ruby: `C:\Ruby34-x64\bin\ruby.exe test/run_all.rb` — Windows `1081 runs, 0 failures, 0 errors, 1 skip` (POSIX modes) as of 2027-01-01; no new failures.
+   - Ruby: `C:\Ruby34-x64\bin\ruby.exe test/run_all.rb` — Windows `1111 runs, 5587 assertions, 0 failures, 0 errors, 1 skip` (POSIX modes) as of 2027-01-01; no new failures.
    - If the Ruby plugin changed: `rake plugin:build plugin:install` and restart SketchUp.
 6. **Live smoke.** `scripts\dev_call.py --doctor`, then one call of the new/changed tool on a test model; check result and rollback/error.
 7. **Documentation.** On contract changes update `docs/knowledge-base.md` (and `docs/m7-full-checklist.md` when acceptance coverage changes); update `CHANGELOG.md` if needed.
