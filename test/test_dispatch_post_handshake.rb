@@ -215,7 +215,8 @@ class TestDispatchPostHandshake < Minitest::Test
       resp = MCPforSketchUp::Handlers::Dispatch.handle(req)
       message = resp["error"]["message"]
       assert_match(/RuntimeError: boom\n/, message)
-      assert_match(/\(eval at /, message, "expected an eval backtrace frame")
+      # Ruby 3.4 adds the eval site: "(eval at file:line)"; Ruby 3.2 says "(eval)".
+      assert_match(/\(eval(?: at [^)]*)?\):1:/, message, "expected an eval backtrace frame")
     end
   end
 

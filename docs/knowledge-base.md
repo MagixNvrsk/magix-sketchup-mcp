@@ -266,7 +266,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `add_dimension_radial`
 
 - **Purpose:** Add a radial dimension to an ArcCurve (one undo step).
-- **Arguments:** `arc_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `leader_break_point` (list[float]), required — Radial dimension leader break point [x, y, z] in mm
+- **Arguments:** `arc_id` (int | str), required — Entity ID from a previous response (integer or its string form); `leader_break_point` (list[float]), required — Radial dimension leader break point [x, y, z] in mm
 - **Returns:** See handler response and tests.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{"arc_id": "<id>", "leader_break_point": "<value>"}`
@@ -302,7 +302,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `boolean_operation`
 
 - **Purpose:** Perform a boolean operation (union / difference / intersection) on two solids.
-- **Arguments:** `target_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `tool_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `operation` (Literal['union', 'difference', 'intersection']), default `'union'` — union, difference (target minus tool), or intersection; `delete_originals` (bool), default `False` — erase the two source bodies after a successful operation
+- **Arguments:** `target_id` (int | str), required — Entity ID from a previous response (integer or its string form); `tool_id` (int | str), required — Entity ID from a previous response (integer or its string form); `operation` (Literal['union', 'difference', 'intersection']), default `'union'` — union, difference (target minus tool), or intersection; `delete_originals` (bool), default `False` — erase the two source bodies after a successful operation
 - **Returns:** JSON {id, name, type, bbox_mm{min,max}|null}. Read bbox_mm to verify the result; it is null for empty geometry (e.g. a difference that consumed the whole body).
 - **Notes / limits:** difference = target minus tool. Operating on an instance of a shared definition consumes only that instance — the result is a new group, sibling instances are untouched. Unreliable on non-manifold geometry. The result is a new group with a new id. With delete_originals=true it takes the target's name, tag and material; otherwise the target stays and the result keeps SketchUp's name (Union, Difference or Intersection). An operand inside a component or group that is placed more than once is refused with -32602.
 - **Example payload (shape; replace placeholders with real values):** `{"target_id": "<id>", "tool_id": "<id>"}`
@@ -311,7 +311,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `chamfer_edge`
 
 - **Purpose:** Chamfer (bevel) every feature edge of a group/component by ``distance`` mm.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `distance` (float), default `5.0` — Chamfer distance in mm
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `distance` (float), default `5.0` — Chamfer distance in mm
 - **Returns:** JSON {id, name, type, bbox_mm|null, edges_chamfered, stats{attempted, succeeded, subtract_failed, skipped_no_match, skipped_seam, skipped_concave, skipped_curved}} — check stats.subtract_failed == 0 (failed cuts) and stats.skipped_no_match == 0 (edges consumed by earlier cuts).
 - **Notes / limits:** Seams of curved surfaces — edges where the surface bends by less than 25° (the two face normals differ by under 25°), such as a cylinder's vertical facet edges or every edge of a sphere — are skipped; the rims of curved surfaces are chamfered segment by segment. Concave (inside-corner) edges, such as the base of a post or the inner corner of an L-shaped block, are skipped too: chamfering them would need added material. A body with no feature edges fails with -32602, as does an inside-out body (faces pointing inward): reverse its faces first. A call starts no new cut after 30 s inside SketchUp and then rolls back, changing nothing. Unreliable on non-manifold geometry. The body comes back as a new group with a new id and keeps its name, tag and material. A body inside a component or group that is placed more than once is refused with -32602.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -329,7 +329,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `copy_entities`
 
 - **Purpose:** Copy groups and component instances: a linear or a circular array.
-- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Group or component instance IDs to copy; `count` (int), default `1` — Number of copies to create (1..100); `offset` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Linear array step [dx, dy, dz] in mm between copies; copy k is shifted k*offset from its source; `angle_deg` (float | None), default `None` — Circular array angle in degrees between adjacent copies about axis through pivot; `axis` (Literal['x', 'y', 'z']), default `'z'` — Rotation axis for a circular array; `pivot` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Circular array center [x, y, z] in mm world coordinates; default: combined world bbox center of the sources
+- **Arguments:** `ids` (list[int | str]), required — Group or component instance IDs to copy; `count` (int), default `1` — Number of copies to create (1..100); `offset` (list[float] | None), default `None` — Linear array step [dx, dy, dz] in mm between copies; copy k is shifted k*offset from its source; `angle_deg` (float | None), default `None` — Circular array angle in degrees between adjacent copies about axis through pivot; `axis` (Literal['x', 'y', 'z']), default `'z'` — Rotation axis for a circular array; `pivot` (list[float] | None), default `None` — Circular array center [x, y, z] in mm world coordinates; default: combined world bbox center of the sources
 - **Returns:** JSON {created: [{id, name, type, bbox_mm|null}], count}.
 - **Notes / limits:** Use offset (world mm step, linear array) or angle_deg (degrees between copies, circular array about axis through pivot) — not both. The whole call is one undo step. A group copy is made unique; component copies share their definition. A source inside a component/group placed more than once is refused with -32602.
 - **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"]}`
@@ -338,7 +338,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `create_component`
 
 - **Purpose:** Create a primitive (cube / cylinder / cone / sphere) in SketchUp.
-- **Arguments:** `type` (Literal['cube', 'cylinder', 'cone', 'sphere']), default `'cube'` — Primitive type to create; `position` (list[float]), default `[0, 0, 0]` — Bounding-box MIN corner [x, y, z] in mm (not the center); `dimensions` (list[float]), default `[100, 100, 100]` — Sizes [x, y, z] in mm; cube uses all three (>=0.1 each); cylinder/cone use [0]=diameter, [2]=height (>=1.0 each; [1] is ignored and may be 0); sphere uses [0]=diameter (>=1.0; [1]/[2] ignored and may be 0); `name` (Annotated[str, FieldInfo(annotation=NoneType, required=True, metadata=[MinLen...), default `None` — Optional name for the new group so find_components can locate it later
+- **Arguments:** `type` (Literal['cube', 'cylinder', 'cone', 'sphere']), default `'cube'` — Primitive type to create; `position` (list[float]), default `[0, 0, 0]` — Bounding-box MIN corner [x, y, z] in mm (not the center); `dimensions` (list[float]), default `[100, 100, 100]` — Sizes [x, y, z] in mm; cube uses all three (>=0.1 each); cylinder/cone use [0]=diameter, [2]=height (>=1.0 each; [1] is ignored and may be 0); sphere uses [0]=diameter (>=1.0; [1]/[2] ignored and may be 0); `name` (str | None), default `None` — Optional name for the new group so find_components can locate it later
 - **Returns:** JSON {id, name, type, bbox_mm{min,max}|null}. Read bbox_mm to verify the result before the next step.
 - **Notes / limits:** All linear values are millimeters (mm). Minimum size per dimension: 0.1 mm for cube (thin stock like veneer is fine), 1.0 mm for sphere / cylinder / cone (tessellated types degenerate earlier). position is the bounding-box MIN corner (not the center), in world (model) coordinates; the same anchor is used by transform_component.position. Per-type dimensions: cube uses [x, y, z]; cylinder and cone use [0]=diameter, [2]=height ([1] is ignored); sphere uses [0]=diameter only. New geometry is wrapped in a SketchUp Group. When the user has a group or component open for editing in SketchUp, the new object goes inside it, as with SketchUp's own tools (get_model_info.editing shows the open path). If that group or component, or one holding it, is placed more than once in the model, the call is refused with -32602: the object would appear in every copy.
 - **Example payload (shape; replace placeholders with real values):** `{}`
@@ -347,7 +347,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `create_guide`
 
 - **Purpose:** Create a construction line (type=line: start/end) or point (type=point: position).
-- **Arguments:** `type` (Literal['line', 'point']), required — line: infinite construction line through start→end; point: construction point at position; `start` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Construction line first point [x, y, z] in mm; `end` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Construction line second point [x, y, z] in mm; `position` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Construction point position [x, y, z] in mm
+- **Arguments:** `type` (Literal['line', 'point']), required — line: infinite construction line through start→end; point: construction point at position; `start` (list[float] | None), default `None` — Construction line first point [x, y, z] in mm; `end` (list[float] | None), default `None` — Construction line second point [x, y, z] in mm; `position` (list[float] | None), default `None` — Construction point position [x, y, z] in mm
 - **Returns:** JSON {ok: true, id, type: "cline"|"cpoint"}.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{"type": "<value>"}`
@@ -383,7 +383,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `create_mortise_tenon`
 
 - **Purpose:** Create a mortise-and-tenon joint between two boards that touch face to face.
-- **Arguments:** `mortise_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `tenon_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `width` (float), default `50.0` — Joint width in mm; `height` (float), default `25.0` — Joint height in mm; `depth` (float), default `10.0` — Joint depth in mm; `offset_x` (float), default `0.0` — Joint offset from the center of the contact area along X, mm; `offset_y` (float), default `0.0` — Joint offset from the center of the contact area along Y, mm; `offset_z` (float), default `0.0` — Joint offset from the center of the contact area along Z, mm
+- **Arguments:** `mortise_id` (int | str), required — Entity ID from a previous response (integer or its string form); `tenon_id` (int | str), required — Entity ID from a previous response (integer or its string form); `width` (float), default `50.0` — Joint width in mm; `height` (float), default `25.0` — Joint height in mm; `depth` (float), default `10.0` — Joint depth in mm; `offset_x` (float), default `0.0` — Joint offset from the center of the contact area along X, mm; `offset_y` (float), default `0.0` — Joint offset from the center of the contact area along Y, mm; `offset_z` (float), default `0.0` — Joint offset from the center of the contact area along Z, mm
 - **Returns:** JSON {mortise: {id, name, type, bbox_mm|null}, tenon: {...}}.
 - **Notes / limits:** All dimensions in millimeters. The boards must be solid groups or component instances in the same parent, touching along one face (no gap, no overlap), with rotation a multiple of 90°; a board open for editing, or inside a group/component placed more than once, is refused. The joint is centred on the contact area; offsets move it across the joint. width and height follow the two cross axes (X joint: width Y, height Z; Y: width X, height Z; Z: width X, height Y); depth reaches into the mortise board and may pass through, leaving the tenon sticking out. A depth equal to the board thickness or a joint reaching the contact edge puts a cut face on a board face and can fail (-32603); avoid both. Defaults fit ~100 mm boards. The mortise is cut into the mortise board and the tenon joined to the tenon board as one solid. Both come back as new groups with new ids, keeping their names, tags and material; added faces carry no material. Unsuitable boards are refused (-32602), solid-operation failures give -32603. Nothing is half-built.
 - **Example payload (shape; replace placeholders with real values):** `{"mortise_id": "<id>", "tenon_id": "<id>"}`
@@ -410,7 +410,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `delete_attribute`
 
 - **Purpose:** Delete one attribute or a whole dictionary (one undo step).
-- **Arguments:** `dictionary` (str), required — Attribute dictionary name; `key` (str | None), default `None` — Attribute key; omit to clear the whole dictionary; `entity_id` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Entity ID; omit for the model
+- **Arguments:** `dictionary` (str), required — Attribute dictionary name; `key` (str | None), default `None` — Attribute key; omit to clear the whole dictionary; `entity_id` (int | str | None), default `None` — Entity ID; omit for the model
 - **Returns:** See handler response and tests.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{"dictionary": "Value"}`
@@ -419,7 +419,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `delete_component`
 
 - **Purpose:** Delete a group or component instance by entity ID. Raw faces, edges and other entities fail with -32602.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form)
 - **Returns:** JSON {ok: true}.
 - **Notes / limits:** An entity inside a component or group that is placed more than once is refused with -32602: deleting it would delete it from every copy. A top-level copy itself can be deleted.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -428,7 +428,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `delete_entities`
 
 - **Purpose:** Delete entities by id (SketchUp erase!).
-- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Entity ids to delete (groups, components, faces, edges); `ignore_missing` (bool), default `False` — Skip ids that no longer exist and return them in missing[] (default false: any missing id refuses the whole call)
+- **Arguments:** `ids` (list[int | str]), required — Entity ids to delete (groups, components, faces, edges); `ignore_missing` (bool), default `False` — Skip ids that no longer exist and return them in missing[] (default false: any missing id refuses the whole call)
 - **Returns:** JSON {ok: true, deleted, missing[]}.
 - **Notes / limits:** Faces and edges that belong to a shared definition are refused with -32602. With ignore_missing=true, absent ids are skipped and reported in missing[].
 - **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"]}`
@@ -455,7 +455,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `draw_entity`
 
 - **Purpose:** Draw a shape as a new group in the current edit context (mm, world coordinates).
-- **Arguments:** `type` (Literal['line', 'polyline', 'rectangle', 'circle', 'arc', 'polygon']), required — Shape to draw: line (start/end), polyline (points), rectangle (origin/width/height), circle/arc (center/radius), polygon (center/radius/sides); `start` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Line start point [x, y, z] in mm, world coordinates; `end` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Line end point [x, y, z] in mm, world coordinates; `points` (list[list[float]] | None), default `None` — Polyline vertices: at least 2 [x, y, z] points in mm; `origin` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Rectangle lower-left corner [x, y, z] in mm (default [0, 0, 0]); `width` (float | None), default `None` — Rectangle width in mm along the first in-plane axis; `height` (float | None), default `None` — Rectangle height in mm along the second in-plane axis; `center` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Circle / arc / polygon center [x, y, z] in mm; `radius` (float | None), default `None` — Circle / arc / polygon radius in mm; `sides` (int | None), default `None` — Polygon number of sides (3..64, default 6); `segments` (int | None), default `None` — Circle/a...
+- **Arguments:** `type` (Literal['line', 'polyline', 'rectangle', 'circle', 'arc', 'polygon']), required — Shape to draw: line (start/end), polyline (points), rectangle (origin/width/height), circle/arc (center/radius), polygon (center/radius/sides); `start` (list[float] | None), default `None` — Line start point [x, y, z] in mm, world coordinates; `end` (list[float] | None), default `None` — Line end point [x, y, z] in mm, world coordinates; `points` (list[list[float]] | None), default `None` — Polyline vertices: at least 2 [x, y, z] points in mm; `origin` (list[float] | None), default `None` — Rectangle lower-left corner [x, y, z] in mm (default [0, 0, 0]); `width` (float | None), default `None` — Rectangle width in mm along the first in-plane axis; `height` (float | None), default `None` — Rectangle height in mm along the second in-plane axis; `center` (list[float] | None), default `None` — Circle / arc / polygon center [x, y, z] in mm; `radius` (float | None), default `None` — Circle / arc / polygon radius in mm; `sides` (int | None), default `None` — Polygon number of sides (3..64, default 6); `segments` (int | None), default `None` — Circle/arc segment count (3..128); `start_angle_deg` (float | None), default `None` — Arc start angle in degrees (default 0); `end_angle_deg` (float | None), default `None` — Arc end angle in degrees (default 90); `axis` (Literal['x', 'y', 'z']), default `...
 - **Returns:** JSON {id, name, type: "group", bbox_mm{min,max}|null}.
 - **Notes / limits:** Types: line (start, end), polyline (points), rectangle (origin, width, height), circle (center, radius, segments), arc (center, radius, start_angle_deg, end_angle_deg, segments), polygon (center, radius, sides). rectangle, circle and polygon add a face; line/polyline/arc add edges. axis selects the plane for the in-plane shapes (default z → XY plane). Everything is created in one undo step inside a new group named `name` when given.
 - **Example payload (shape; replace placeholders with real values):** `{"type": "<value>"}`
@@ -482,7 +482,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `explode`
 
 - **Purpose:** Explode (ungroup) a group or component instance into its contents.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form)
 - **Returns:** JSON {ok: true, id, type, name, new_entity_ids[]}.
 - **Notes / limits:** The instance is removed and its children are moved into its parent. An entity inside a component/group placed more than once is refused (-32602).
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -509,7 +509,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `fillet_edge`
 
 - **Purpose:** Round (fillet) every straight feature edge of a group/component by ``radius`` mm with ``segments`` arc segments.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `radius` (float), default `5.0` — Fillet radius in mm; `segments` (int), default `8` — Arc segments per rounded edge, 1–32
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `radius` (float), default `5.0` — Fillet radius in mm; `segments` (int), default `8` — Arc segments per rounded edge, 1–32
 - **Returns:** JSON {id, name, type, bbox_mm|null, edges_filleted, stats{attempted, succeeded, subtract_failed, skipped_no_match, skipped_seam, skipped_concave, skipped_curved}} — check stats.subtract_failed == 0 (failed cuts) and stats.skipped_no_match == 0 (edges consumed by earlier cuts).
 - **Notes / limits:** Skips seams of curved surfaces (edges where the surface bends by less than 25°: the two face normals differ by under 25°) and the rims of curved surfaces, such as a cylinder's top and bottom circles: fillet cannot round a tessellated curve. Also skips concave (inside-corner) edges, such as the base of a post or the inner corner of an L-shaped block: rounding them would need added material. A body with no straight feature edges (cylinder, cone, sphere) fails with -32602, as does an inside-out body (faces pointing inward): reverse its faces first. A call starts no new cut after 30 s inside SketchUp and then rolls back, changing nothing. Unreliable on non-manifold geometry. The body comes back as a new group with a new id and keeps its name, tag and material. A body inside a component or group that is placed more than once is refused with -32602.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -518,7 +518,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `find_components`
 
 - **Purpose:** Find components matching name substring, layer, and/or type.
-- **Arguments:** `name` (Annotated[str, FieldInfo(annotation=NoneType, required=True, metadata=[MinLen...), default `None` — Case-insensitive substring to match against the instance name or a component's definition name; `layer` (Annotated[str, FieldInfo(annotation=NoneType, required=True, metadata=[MinLen...), default `None` — Exact layer (tag) name to filter by; `type` (Literal['group', 'component'] | None), default `None` — Restrict results to groups or component instances; `max_depth` (int), default `3` — Maximum nesting depth to search; `limit` (int), default `50` — Page size — maximum components per response; `offset` (int), default `0` — How many components to skip (pagination); `response_format` (Literal['concise', 'detailed']), default `'detailed'` — detailed includes bbox_mm per component; concise omits it
+- **Arguments:** `name` (str | None), default `None` — Case-insensitive substring to match against the instance name or a component's definition name; `layer` (str | None), default `None` — Exact layer (tag) name to filter by; `type` (Literal['group', 'component'] | None), default `None` — Restrict results to groups or component instances; `max_depth` (int), default `3` — Maximum nesting depth to search; `limit` (int), default `50` — Page size — maximum components per response; `offset` (int), default `0` — How many components to skip (pagination); `response_format` (Literal['concise', 'detailed']), default `'detailed'` — detailed includes bbox_mm per component; concise omits it
 - **Returns:** JSON {components[], total, offset, truncated} — if truncated, request the next page with offset += limit.
 - **Notes / limits:** Name matching is a case-insensitive substring of the instance name or, for component instances, the definition name — the name the Outliner shows for components from the 3D Warehouse or an import; layer must match exactly. Searches recursively (bounded by max_depth). With no filters it returns all components up to max_depth (paginated) — same traversal and rows as list_components: world-coordinate bounds, shared, definition.
 - **Example payload (shape; replace placeholders with real values):** `{}`
@@ -527,7 +527,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `follow_me`
 
 - **Purpose:** Follow Me: extrude a profile face along a path of edges (SketchUp Follow Me).
-- **Arguments:** `face_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `edge_ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Path edge ids (from list_entities) the profile face is extruded along
+- **Arguments:** `face_id` (int | str), required — Entity ID from a previous response (integer or its string form); `edge_ids` (list[int | str]), required — Path edge ids (from list_entities) the profile face is extruded along
 - **Returns:** JSON {id, type: "face", valid, bbox_mm{min,max}|null}.
 - **Notes / limits:** The face and every path edge must be in the same group/definition; shared definitions are refused with -32602. One undo step.
 - **Example payload (shape; replace placeholders with real values):** `{"face_id": "<id>", "edge_ids": ["<id>"]}`
@@ -536,7 +536,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `get_attribute`
 
 - **Purpose:** Read one attribute value (read-only). Returns JSON {dictionary, key, found, value}.
-- **Arguments:** `dictionary` (str), required — Attribute dictionary name; `key` (str), required — Attribute key; `entity_id` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Entity ID; omit to read the model's own attribute dictionary
+- **Arguments:** `dictionary` (str), required — Attribute dictionary name; `key` (str), required — Attribute key; `entity_id` (int | str | None), default `None` — Entity ID; omit to read the model's own attribute dictionary
 - **Returns:** See handler response and tests.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{"dictionary": "Value", "key": "Value"}`
@@ -554,7 +554,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `get_component_info`
 
 - **Purpose:** Detailed info for a single group or component instance by entity ID.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form)
 - **Returns:** JSON {id, name, type, layer, depth, shared, definition (components only), bbox_mm|null}.
 - **Notes / limits:** bbox_mm is in world coordinates, worked out through the entity's parents, whether or not a group is open for editing. For an entity inside a component or group placed more than once, shared is true and bbox_mm is that of the copy open for editing when there is one, else of the first placed copy (list_components lists every copy).
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -563,7 +563,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `get_face_texture`
 
 - **Purpose:** Read the front material and texture mapping of a face (read-only).
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form)
 - **Returns:** JSON {id, type: "face", material|null, texture|null, positioned, projected}; texture is {filename, width_mm, height_mm, image_width, image_height}.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -653,7 +653,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `intersect_entities`
 
 - **Purpose:** Solid Tools → Intersect of two overlapping manifold solid groups.
-- **Arguments:** `target_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `tool_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Arguments:** `target_id` (int | str), required — Entity ID from a previous response (integer or its string form); `tool_id` (int | str), required — Entity ID from a previous response (integer or its string form)
 - **Returns:** JSON {id, name, type, bbox_mm{min,max}|null, originals_deleted: true, consumed_ids[2]}.
 - **Notes / limits:** Consumes target and tool: the original groups are removed (originals_deleted: true, consumed_ids lists both input ids).
 - **Example payload (shape; replace placeholders with real values):** `{"target_id": "<id>", "tool_id": "<id>"}`
@@ -662,7 +662,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `isolate`
 
 - **Purpose:** Hide all top-level entities except the given ones or current selection (one undo step).
-- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), default `None` — Top-level entities to keep visible; omit to use the current selection
+- **Arguments:** `ids` (list[int | str] | None), default `None` — Top-level entities to keep visible; omit to use the current selection
 - **Returns:** See handler response and tests.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{}`
@@ -671,7 +671,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `list_attributes`
 
 - **Purpose:** List attribute dictionaries and values (read-only). Returns JSON {dictionaries}.
-- **Arguments:** `entity_id` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Entity ID; omit to list the model's dictionaries; `dictionary` (str | None), default `None` — Optional dictionary name filter
+- **Arguments:** `entity_id` (int | str | None), default `None` — Entity ID; omit to list the model's dictionaries; `dictionary` (str | None), default `None` — Optional dictionary name filter
 - **Returns:** See handler response and tests.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{}`
@@ -689,7 +689,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `list_entities`
 
 - **Purpose:** List the entities inside a container: faces, edges, vertices, groups, components.
-- **Arguments:** `entity_id` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Group or component instance whose contents to list; omit to list the current edit context (model root or open group); `types` (list[Literal['face', 'edge', 'vertex', 'group', 'component']] | None), default `None` — Only these entity types; omit for all five; `limit` (int), default `100` — Max rows per page (1..500); `offset` (int), default `0` — Row offset for pagination; `response_format` (Literal['concise', 'detailed']), default `'detailed'` — concise: id/type/name/bbox_mm; detailed adds length_mm, depth, shared, definition
+- **Arguments:** `entity_id` (int | str | None), default `None` — Group or component instance whose contents to list; omit to list the current edit context (model root or open group); `types` (list[Literal['face', 'edge', 'vertex', 'group', 'component']] | None), default `None` — Only these entity types; omit for all five; `limit` (int), default `100` — Max rows per page (1..500); `offset` (int), default `0` — Row offset for pagination; `response_format` (Literal['concise', 'detailed']), default `'detailed'` — concise: id/type/name/bbox_mm; detailed adds length_mm, depth, shared, definition
 - **Returns:** JSON {entities[], total, offset, truncated} — if truncated, request the next page with offset += limit.
 - **Notes / limits:** Read-only. With entity_id (a group or component instance) lists that container's contents; without it lists the current edit context (the model root, or the group/component open for editing). Rows are in WORLD coordinates: bbox_mm is the world bounding box, edges also have length_mm, groups/components carry the same row as get_component_info (depth, shared, definition, bbox_mm); vertices are {id, type} only. Use the ids with set_selection, transform_entities and set_material.
 - **Example payload (shape; replace placeholders with real values):** `{}`
@@ -761,7 +761,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `look`
 
 - **Purpose:** See the model as images in one call: current viewport, auto-framed angles, or orthographic top plan.
-- **Arguments:** `mode` (Literal['viewport', 'angles', 'plan']), default `'viewport'` — What to show: viewport = the current viewport (default); angles = auto-framed views around the target/visible geometry (see views); plan = orthographic top view framed on the target; `views` (list[str | list[float]] | None), default `None` — For mode=angles: up to 6 views, each a name (front, back, left, right, top, bottom, three_quarter, iso) or an [x, y, z] direction from the target towards the eye; default front, right, top, three_quarter; `target_ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), default `None` — Entity IDs to frame (mode=angles or plan); default: all visibly shown geometry; `distance` (float | None), default `None` — Mode=angles: eye distance from the target centre in mm; default: far enough to fit the target; `shading` (Literal['default', 'rendered', 'shaded', 'hidden_line', 'wireframe', 'xray']), default `'default'` — Temporary rendering style for the shots: 'default' leaves rendering options alone; rendered = textured shaded, then shaded, hidden_line, wireframe, xray; `max_size` (int), default `768` — Largest side of each returned PNG in pixels (200..2000); smaller keeps long sessions cheap
+- **Arguments:** `mode` (Literal['viewport', 'angles', 'plan']), default `'viewport'` — What to show: viewport = the current viewport (default); angles = auto-framed views around the target/visible geometry (see views); plan = orthographic top view framed on the target; `views` (list[str | list[float]] | None), default `None` — For mode=angles: up to 6 views, each a name (front, back, left, right, top, bottom, three_quarter, iso) or an [x, y, z] direction from the target towards the eye; default front, right, top, three_quarter; `target_ids` (list[int | str] | None), default `None` — Entity IDs to frame (mode=angles or plan); default: all visibly shown geometry; `distance` (float | None), default `None` — Mode=angles: eye distance from the target centre in mm; default: far enough to fit the target; `shading` (Literal['default', 'rendered', 'shaded', 'hidden_line', 'wireframe', 'xray']), default `'default'` — Temporary rendering style for the shots: 'default' leaves rendering options alone; rendered = textured shaded, then shaded, hidden_line, wireframe, xray; `max_size` (int), default `768` — Largest side of each returned PNG in pixels (200..2000); smaller keeps long sessions cheap
 - **Returns:** PNG images (one per view) and a JSON text block {mode, shading_used, bounds_mm, views: [{view, width, height}]}.
 - **Notes / limits:** Up to six PNG images per call: viewport (camera untouched), angles (target_ids or all visibly shown geometry; preset names or [x, y, z] directions from target to eye; distance in mm), or plan (parallel top view, up [0,1,0], 4% margin). shading changes RenderMode for the shots only; camera, perspective height and RenderMode are restored in ensure. The model is never modified. A 2D/match-photo camera is refused for angles/plan (-32602).
 - **Example payload (shape; replace placeholders with real values):** `{}`
@@ -770,7 +770,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `make_unique`
 
 - **Purpose:** Make this group/component instance independent of its copies.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form)
 - **Returns:** JSON {id, name, type, layer, depth, shared, definition?, bbox_mm|null}.
 - **Notes / limits:** The instance gets its own definition (SketchUp's Make Unique); edits to it no longer affect the other instances. Refused (-32602) for entities inside a shared definition (make the outer copy unique first) and non-group ids.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -779,7 +779,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `measure_angle`
 
 - **Purpose:** Measure an angle in degrees (0..180), read-only (no undo step).
-- **Arguments:** `p1` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — First ray point [x, y, z] in world mm (apex mode); `apex` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Vertex point [x, y, z] in world mm (apex mode); `p2` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Second ray point [x, y, z] in world mm (apex mode); `edge_id1` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — First edge id (edge mode); `edge_id2` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Second edge id (edge mode)
+- **Arguments:** `p1` (list[float] | None), default `None` — First ray point [x, y, z] in world mm (apex mode); `apex` (list[float] | None), default `None` — Vertex point [x, y, z] in world mm (apex mode); `p2` (list[float] | None), default `None` — Second ray point [x, y, z] in world mm (apex mode); `edge_id1` (int | str | None), default `None` — First edge id (edge mode); `edge_id2` (int | str | None), default `None` — Second edge id (edge mode)
 - **Returns:** angle in degrees as a JSON number.
 - **Notes / limits:** Two modes, not combinable: - Points p1, apex, p2 (world mm): angle at apex between the rays to p1 and p2. - Two edges edge_id1, edge_id2: angle between their world directions.
 - **Example payload (shape; replace placeholders with real values):** `{}`
@@ -788,7 +788,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `measure_area`
 
 - **Purpose:** Measure the area of a face, in world mm².
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form)
 - **Returns:** area in mm² as a JSON number.
 - **Notes / limits:** Read-only: changes nothing and adds no undo step. id must be a face (from list_entities or get_selection); any other entity fails with -32602. The area is computed in world coordinates from the face's loops mapped through its parents' transformations; inner loops (holes) are subtracted.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -815,7 +815,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `offset_edges`
 
 - **Purpose:** Offset a closed planar loop of straight edges by distance mm (spike).
-- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Edge ids forming one closed planar loop (from list_entities); `distance` (float), required — Offset in mm: positive grows the loop outward, negative shrinks it; non-zero
+- **Arguments:** `ids` (list[int | str]), required — Edge ids forming one closed planar loop (from list_entities); `distance` (float), required — Offset in mm: positive grows the loop outward, negative shrinks it; non-zero
 - **Returns:** JSON {ok: true, edge_ids[]}.
 - **Notes / limits:** The edges must form a single simple closed loop in one group/definition. Positive distance grows the loop outward, negative shrinks it. Curved edges, non-planar loops and non-closed sets are refused. One undo step; the new loop is added to the same entities collection.
 - **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"], "distance": 10.0}`
@@ -824,7 +824,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `open_context`
 
 - **Purpose:** Open a group or component instance for editing (Model#active_path=).
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form)
 - **Returns:** JSON {editing[], opened_id}.
 - **Notes / limits:** The entity becomes the open edit context, as double-clicking it in SketchUp does; get_model_info.editing then lists it. A shared instance can be opened; mutating tools still refuse edits shared by several copies.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -842,7 +842,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `outer_shell`
 
 - **Purpose:** Outer Shell of two groups: the union of their shells as a new group.
-- **Arguments:** `target_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `tool_id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Arguments:** `target_id` (int | str), required — Entity ID from a previous response (integer or its string form); `tool_id` (int | str), required — Entity ID from a previous response (integer or its string form)
 - **Returns:** JSON {id, name, type, bbox_mm{min,max}|null, originals_deleted: true, consumed_ids[2]}.
 - **Notes / limits:** Both entities must be manifold solid Groups and not shared; otherwise -32602 / -32603. Consumes target and tool: the original groups are removed (originals_deleted: true, consumed_ids lists both input ids).
 - **Example payload (shape; replace placeholders with real values):** `{"target_id": "<id>", "tool_id": "<id>"}`
@@ -860,7 +860,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `position_texture`
 
 - **Purpose:** Place a textured material on a face with a flat projection (one undo step).
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `material` (str | None), default `None` — Textured material name (default: the face's front material); `origin` (list[float] | None), default `None` — World [x, y, z] mm where the texture origin (UV 0,0) sits (optional); `rotation_deg` (float), default `0.0` — Texture rotation in degrees in the face plane about the face normal; `front` (bool), default `True` — Position the texture on the front side (true) or the back side (false)
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `material` (str | None), default `None` — Textured material name (default: the face's front material); `origin` (list[float] | None), default `None` — World [x, y, z] mm where the texture origin (UV 0,0) sits (optional); `rotation_deg` (float), default `0.0` — Texture rotation in degrees in the face plane about the face normal; `front` (bool), default `True` — Position the texture on the front side (true) or the back side (false)
 - **Returns:** JSON {id, type: "face", material, texture|null, positioned, projected}.
 - **Notes / limits:** Uses the face plane and its first outer edge as the texture U axis; V is the normal cross U. Textures are tiled at the material's physical tile size (see set_texture width_mm/height_mm).
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -887,7 +887,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `push_pull`
 
 - **Purpose:** Push/pull a face along its normal by distance mm (SketchUp Push/Pull).
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `distance` (float), required — Extrusion distance in mm along the face normal; negative cuts inward, non-zero
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `distance` (float), required — Extrusion distance in mm along the face normal; negative cuts inward, non-zero
 - **Returns:** JSON {id, type: "face", valid, bbox_mm{min,max}|null}.
 - **Notes / limits:** `id` is a face id from list_entities; a face inside a component/group placed more than once is refused with -32602. One undo step.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>", "distance": 10.0}`
@@ -914,7 +914,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `rename_entity`
 
 - **Purpose:** Rename a group/component and/or set its description.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `name` (str | None), default `None` — New name for the group/component instance; `description` (str | None), default `None` — New description; for a component instance it belongs to the definition and is refused when that definition has other copies
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `name` (str | None), default `None` — New name for the group/component instance; `description` (str | None), default `None` — New description; for a component instance it belongs to the definition and is refused when that definition has other copies
 - **Returns:** JSON {id, name, type, layer, depth, shared, definition?, bbox_mm|null, description}.
 - **Notes / limits:** For a component instance the description lives on the ComponentDefinition; a definition placed more than once is refused with -32602 — make the copy unique first (make_unique). Groups have no description, so setting one on a group fails with -32602.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -968,7 +968,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `set_attribute`
 
 - **Purpose:** Set an attribute on an entity or the model (one undo step).
-- **Arguments:** `dictionary` (str), required — Attribute dictionary name; `key` (str), required — Attribute key; `value` (Any), required — Attribute value: string, number, boolean, time or array; objects must be stored as a JSON string; `entity_id` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Entity ID; omit to write to the model
+- **Arguments:** `dictionary` (str), required — Attribute dictionary name; `key` (str), required — Attribute key; `value` (Any), required — Attribute value: string, number, boolean, time or array; objects must be stored as a JSON string; `entity_id` (int | str | None), default `None` — Entity ID; omit to write to the model
 - **Returns:** See handler response and tests.
 - **Notes / limits:** SketchUp attribute dictionaries do not support Hash values; such values are refused with -32602 instead of being silently ignored.
 - **Example payload (shape; replace placeholders with real values):** `{"dictionary": "Value", "key": "Value", "value": "value"}`
@@ -977,7 +977,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `set_camera`
 
 - **Purpose:** Change the active view camera (no undo step; UI state).
-- **Arguments:** `eye` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Camera eye position [x, y, z] in world mm; `target` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Camera look-at target [x, y, z] in world mm; `up` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Camera up direction vector [x, y, z], not parallel to eye-target; `perspective` (bool | None), default `None` — true for perspective camera, false for orthographic; `fov` (float | None), default `None` — Field of view in degrees for a perspective camera; `height_mm` (float | None), default `None` — Visible vertical extent in mm for an orthographic camera
+- **Arguments:** `eye` (list[float] | None), default `None` — Camera eye position [x, y, z] in world mm; `target` (list[float] | None), default `None` — Camera look-at target [x, y, z] in world mm; `up` (list[float] | None), default `None` — Camera up direction vector [x, y, z], not parallel to eye-target; `perspective` (bool | None), default `None` — true for perspective camera, false for orthographic; `fov` (float | None), default `None` — Field of view in degrees for a perspective camera; `height_mm` (float | None), default `None` — Visible vertical extent in mm for an orthographic camera
 - **Returns:** See handler response and tests.
 - **Notes / limits:** Only the given fields change; the rest are kept from the current camera. At least one field is required. Returns: JSON {ok: true, camera{...}}.
 - **Example payload (shape; replace placeholders with real values):** `{}`
@@ -986,7 +986,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `set_entity_layer`
 
 - **Purpose:** Assign an entity to an existing layer/tag (one undo step).
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `layer` (str), required — Existing target layer/tag name
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `layer` (str), required — Existing target layer/tag name
 - **Returns:** See handler response and tests.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>", "layer": "Value"}`
@@ -1031,7 +1031,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `set_material`
 
 - **Purpose:** Assign a material (color) to a group, component instance, face or edge.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `material` (str), required — Name of a material already in the model, named color, or 6-digit hex string like #a05030
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `material` (str), required — Name of a material already in the model, named color, or 6-digit hex string like #a05030
 - **Returns:** JSON {id, name, type, bbox_mm{min,max}|null}, bbox_mm in world coordinates. For a face or edge, type is "face" or "edge" and name is null.
 - **Notes / limits:** material: a material already in the model, matched by name without regard to case, is used as is (so an existing "Red" is used for "red"). Otherwise a named color — red, green, blue, yellow, cyan, turquoise, magenta, purple, white, black, brown, wood, orange, gray, grey — or a 6-digit hex string like "#a05030" (#rrggbb), in any case, maps to one lower-case material, found or created. Anything else fails with -32602. Painting a group/component affects only this instance (it is made unique first). A face or edge (an id from get_selection) is painted where it is; one inside a component or group that is placed more than once is refused with -32602, since every copy would change.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>", "material": "Value"}`
@@ -1049,7 +1049,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `set_section_plane`
 
 - **Purpose:** Update a section plane's plane, name or active state (one undo step).
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `origin` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — New point on the section plane [x, y, z] in world mm; `normal` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — New section plane normal direction [x, y, z]; `name` (str | None), default `None` — New section plane name; `active` (bool | None), default `None` — Activate or deactivate the section plane
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `origin` (list[float] | None), default `None` — New point on the section plane [x, y, z] in world mm; `normal` (list[float] | None), default `None` — New section plane normal direction [x, y, z]; `name` (str | None), default `None` — New section plane name; `active` (bool | None), default `None` — Activate or deactivate the section plane
 - **Returns:** JSON {ok: true, section_plane{id, name, active, origin, normal}}.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -1058,7 +1058,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `set_selection`
 
 - **Purpose:** Change the SketchUp UI selection to the given entity IDs.
-- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), default `None` — Entity IDs to select (from list_entities / get_selection / list_components); omit or empty with mode=replace to clear; `mode` (Literal['replace', 'add', 'remove', 'toggle']), default `'replace'` — How to apply ids to the current selection
+- **Arguments:** `ids` (list[int | str] | None), default `None` — Entity IDs to select (from list_entities / get_selection / list_components); omit or empty with mode=replace to clear; `mode` (Literal['replace', 'add', 'remove', 'toggle']), default `'replace'` — How to apply ids to the current selection
 - **Returns:** JSON {count, ids[]}.
 - **Notes / limits:** Accepts any entity ID: groups, components, faces, edges. mode=replace clears first; add, remove and toggle update the existing selection. Works in the current edit context only. Not a model edit, so it adds no undo step.
 - **Example payload (shape; replace placeholders with real values):** `{}`
@@ -1076,7 +1076,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `set_texture`
 
 - **Purpose:** Load an image as a material texture and paint a face, group or component.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `texture` (str), required — Path to an image file on the SketchUp host (png/jpg/bmp/tif...); `material` (str | None), default `None` — Material name to create or reuse (default: image file name without extension); `width_mm` (float | None), default `None` — Physical tile width in mm (optional; height keeps aspect ratio if omitted); `height_mm` (float | None), default `None` — Physical tile height in mm (optional; width keeps aspect ratio if omitted)
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `texture` (str), required — Path to an image file on the SketchUp host (png/jpg/bmp/tif...); `material` (str | None), default `None` — Material name to create or reuse (default: image file name without extension); `width_mm` (float | None), default `None` — Physical tile width in mm (optional; height keeps aspect ratio if omitted); `height_mm` (float | None), default `None` — Physical tile height in mm (optional; width keeps aspect ratio if omitted)
 - **Returns:** JSON {entity{id,name,type,bbox_mm|null}, material{name,color,rgb, alpha,texture,metallic,roughness}, texture{filename,width_mm,height_mm, image_width,image_height}|null}.
 - **Notes / limits:** One undo step. The texture file must exist on the SketchUp host. Without material, the material is named after the image file (without extension). width_mm/height_mm set the physical tile size in millimetres.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>", "texture": "Value"}`
@@ -1085,7 +1085,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `set_visibility`
 
 - **Purpose:** Set hidden and/or locked flags on entities (one undo step).
-- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Entity IDs to change; `hidden` (bool | None), default `None` — Hide (true) or show (false); `locked` (bool | None), default `None` — Lock (true) or unlock (false)
+- **Arguments:** `ids` (list[int | str]), required — Entity IDs to change; `hidden` (bool | None), default `None` — Hide (true) or show (false); `locked` (bool | None), default `None` — Lock (true) or unlock (false)
 - **Returns:** See handler response and tests.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"]}`
@@ -1112,7 +1112,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `soften_smooth`
 
 - **Purpose:** Soften and/or smooth edges of a group/component by dihedral angle.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `angle_deg` (float), default `20.0` — Soften/smooth edges whose adjacent faces bend by at most this many degrees; `soft` (bool), default `True` — Set edge soft flag; `smooth` (bool), default `True` — Set edge smooth flag
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `angle_deg` (float), default `20.0` — Soften/smooth edges whose adjacent faces bend by at most this many degrees; `soft` (bool), default `True` — Set edge soft flag; `smooth` (bool), default `True` — Set edge smooth flag
 - **Returns:** JSON {ok: true, edges}.
 - **Notes / limits:** Edges with exactly two adjacent faces whose normals differ by at most angle_deg get soft = soft and smooth = smooth. A shared copy is made unique first; an entity inside a shared definition is refused with -32602.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -1130,7 +1130,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `summarize_scene`
 
 - **Purpose:** Compact one-row-per-object summary of groups/components (direct children of the model or of root=id).
-- **Arguments:** `fields` (list[str] | None), default `None` — Row fields besides id: name, type, tag, hidden, bbox, location, size, children, children_count, materials, topology, shared, depth, definition; default name, type, tag, hidden, bbox; `query` (str | None), default `None` — Case-insensitive substring match on the entity name or a component definition name; `root` (Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, metada...), default `None` — Container (group or component) id whose direct child objects to summarize; default: the model's top-level objects; `limit` (int), default `50` — Maximum rows in the response; `offset` (int), default `0` — Rows to skip (pagination)
+- **Arguments:** `fields` (list[str] | None), default `None` — Row fields besides id: name, type, tag, hidden, bbox, location, size, children, children_count, materials, topology, shared, depth, definition; default name, type, tag, hidden, bbox; `query` (str | None), default `None` — Case-insensitive substring match on the entity name or a component definition name; `root` (int | str | None), default `None` — Container (group or component) id whose direct child objects to summarize; default: the model's top-level objects; `limit` (int), default `50` — Maximum rows in the response; `offset` (int), default `0` — Rows to skip (pagination)
 - **Returns:** JSON {root: {id|null, name, type}, fields[], rows[], total, offset, returned, truncated}.
 - **Notes / limits:** id is always present (drill down with get_component_info, list_entities or summarize_scene(root=id)); fields adds the other columns (default name, type, tag, hidden, bbox; location/size are world mm; children, children_count, materials, topology, shared, depth, definition are opt-in). query matches name or definition name, case-insensitive; limit/offset paginate and truncated=true says more rows match.
 - **Example payload (shape; replace placeholders with real values):** `{}`
@@ -1139,7 +1139,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `transform_component`
 
 - **Purpose:** Move, rotate and/or scale a group or component (mm / degrees).
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form); `position` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — ABSOLUTE world target for the bbox-min corner, mm; `rotation` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — relative degrees about the world axes through the world bbox center, applied X then Y then Z; `scale` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — relative factors along the world axes about the world bbox center, each |s| > 1e-9
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form); `position` (list[float] | None), default `None` — ABSOLUTE world target for the bbox-min corner, mm; `rotation` (list[float] | None), default `None` — relative degrees about the world axes through the world bbox center, applied X then Y then Z; `scale` (list[float] | None), default `None` — relative factors along the world axes about the world bbox center, each |s| > 1e-9
 - **Returns:** JSON {id, name, type, bbox_mm{min,max}|null}. Read bbox_mm to verify the result; it is null for empty geometry.
 - **Notes / limits:** Groups and component instances only; other entities fail with -32602. - position: ABSOLUTE target for the entity's bounding-box MIN corner, in world (model) coordinates, in mm — the same anchor create_component uses and the same frame bbox_mm reports, for nested entities too. Applied LAST (after rotation/scale), so the final bbox-min lands exactly at [x, y, z] even in combined calls. It is NOT a relative offset: repeating the same position is idempotent. - rotation: RELATIVE rotation in degrees about the world X, then Y, then Z axis, through the center of the world bbox. - scale: RELATIVE scale factors along the world axes, about the center of the world bbox. An entity inside a component or group that is placed more than once is refused with -32602: moving it would move it in every copy. These validations (3-element lists, non-zero scale) apply only to this typed tool — raw Ruby driven through eval_ruby bypasses them.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -1148,7 +1148,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `transform_entities`
 
 - **Purpose:** Move, rotate, scale or mirror entities — whole objects or raw faces and edges.
-- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — Entity IDs: groups, components, faces or edges (from list_entities / get_selection); `move` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — World translation [dx, dy, dz] in mm, relative; `rotation` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Relative degrees about world X, then Y, then Z axes through the combined world bbox center; `scale` (Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata...), default `None` — Relative scale factors along world axes about the combined world bbox center, each |s| > 1e-9; `mirror` (Literal['x', 'y', 'z'] | None), default `None` — Mirror about the world X, Y or Z axis through the combined world bbox center (equivalent to scale -1 on that axis)
+- **Arguments:** `ids` (list[int | str]), required — Entity IDs: groups, components, faces or edges (from list_entities / get_selection); `move` (list[float] | None), default `None` — World translation [dx, dy, dz] in mm, relative; `rotation` (list[float] | None), default `None` — Relative degrees about world X, then Y, then Z axes through the combined world bbox center; `scale` (list[float] | None), default `None` — Relative scale factors along world axes about the combined world bbox center, each |s| > 1e-9; `mirror` (Literal['x', 'y', 'z'] | None), default `None` — Mirror about the world X, Y or Z axis through the combined world bbox center (equivalent to scale -1 on that axis)
 - **Returns:** JSON {entities: [{id, name, type, bbox_mm|null}]} in world coordinates; read bbox_mm to verify the result.
 - **Notes / limits:** Targets: groups and component instances, faces and edges (ids from list_entities). The action is one world-space transform about the combined world bbox center of the targets, in mm and degrees: rotation first, then scale/mirror, then move. Vertices cannot be transformed on their own — transform the edge or face that owns them. Editing a face or edge inside a component/group placed more than once is refused with -32602 (it would change every copy); moving a shared instance itself is allowed.
 - **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"]}`
@@ -1166,7 +1166,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `unpaint`
 
 - **Purpose:** Remove the material from a group, component instance, face or edge.
-- **Arguments:** `id` (Annotated[int, FieldInfo(annotation=NoneType, required=True, metadata=[Strict...), required — Entity ID from a previous response (integer or its string form)
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form)
 - **Returns:** JSON {id, name, type, bbox_mm{min,max}|null}.
 - **Notes / limits:** Direct faces of a group/component are cleared too (the copy is made unique first); an entity inside a shared definition is refused with -32602.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
@@ -1184,7 +1184,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `weld_edges`
 
 - **Purpose:** Weld edges into curves (SketchUp Entities#weld).
-- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), required — At least 2 edge ids from the same group/definition to weld into curves
+- **Arguments:** `ids` (list[int | str]), required — At least 2 edge ids from the same group/definition to weld into curves
 - **Returns:** JSON {ok: true, curves}.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{"ids": ["<id>"]}`
@@ -1193,7 +1193,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `zoom_to`
 
 - **Purpose:** Frame given entities, the current selection, or the whole model (no undo step).
-- **Arguments:** `ids` (list[Annotated[Annotated[int, FieldInfo(annotation=NoneType, required=True, m...), default `None` — Entity IDs to frame; when omitted, frames the selection or whole model
+- **Arguments:** `ids` (list[int | str] | None), default `None` — Entity IDs to frame; when omitted, frames the selection or whole model
 - **Returns:** JSON {ok: true, mode: "entities"|"selection"|"extents", count, camera{...}}.
 - **Notes / limits:** —
 - **Example payload (shape; replace placeholders with real values):** `{}`

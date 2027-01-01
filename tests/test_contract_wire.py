@@ -27,6 +27,7 @@ from pathlib import Path
 import pytest
 from mcp.types import CallToolResult
 
+from sketchup_mcp.annotations import LOCAL_TOOLS
 from sketchup_mcp.app import mcp
 from sketchup_mcp.connection import SketchUpConnection
 
@@ -136,24 +137,58 @@ def echo_server():
         server.stop()
 
 
+def _minimal_value(name: str, prop: dict) -> object:
+    """The smallest valid value for one required argument (JSON schema)."""
+    if name == "material":
+        return "red"
+    if "const" in prop:
+        return prop["const"]
+    if "enum" in prop:
+        return prop["enum"][0]
+    if "anyOf" in prop:
+        branches = prop["anyOf"]
+        if any(b.get("type") == "string" for b in branches):
+            return "1"  # EntityId also accepts its non-empty string form
+        first = branches[0]
+        if "type" in first:
+            return _minimal_value(name, first)
+        return "x"
+    kind = prop.get("type")
+    if kind == "string":
+        return "x"
+    if kind == "number":
+        return 10.0
+    if kind == "integer":
+        return 1
+    if kind == "boolean":
+        return True
+    if kind == "array":
+        count = max(1, int(prop.get("minItems", 1)))
+        if name == "calls":
+            return [{"tool": "get_version", "arguments": {}}]
+        items = prop.get("items", {})
+        if items.get("type") == "number":
+            values = [0.0] * count
+            if name == "normal":
+                values[-1] = 1.0
+            return values
+        return [str(i + 1) for i in range(count)]
+    if kind == "object":
+        return {"RenderMode": 3}
+    return "x"  # untyped, e.g. set_attribute.value (objects are refused)
+
+
 def _minimal_args(tool_name: str, schema: dict) -> dict:
     """The tool's required arguments only, so every other one is the wrapper's
     default: entity ids "1", "2", ..., material "red", the first value of an
     enum, any other string "x"."""
-    args, ids = {}, 0
+    args = {}
     for name in schema.get("required", []):
         prop = schema["properties"][name]
-        if name == "id" or name.endswith("_id"):
-            ids += 1
-            args[name] = str(ids)
-        elif name == "material":
-            args[name] = "red"
-        elif "enum" in prop:
-            args[name] = prop["enum"][0]
-        elif prop.get("type") == "string":
-            args[name] = "x"
-        else:
-            pytest.fail(f"{tool_name}: no minimal value for required {name!r}; add one")
+        try:
+            args[name] = _minimal_value(name, prop)
+        except Exception as exc:  # noqa: BLE001
+            pytest.fail(f"{tool_name}: no minimal value for required {name!r}: {exc}")
     return args
 
 
@@ -196,6 +231,11 @@ async def test_every_mcp_tool_reaches_ruby_with_the_arguments_it_sent(
         for tool in listed:
             sent.clear()
             args = _minimal_args(tool.name, tool.inputSchema)
+            if tool.name in LOCAL_TOOLS:
+                reply = _text_of(await mcp.call_tool(tool.name, args))
+                assert not sent, f"{tool.name}: local tool sent requests to Ruby: {sent}"
+                assert reply, f"{tool.name}: local tool returned an empty reply"
+                continue
             if tool.name == _NO_TEXT_REPLY:
                 result = await mcp.call_tool(tool.name, args)
                 assert isinstance(result, CallToolResult) and result.isError, (

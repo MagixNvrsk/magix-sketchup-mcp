@@ -7,8 +7,12 @@ the plugin advertises. The marketplaces must point at the plugin folders.
 """
 import json
 import re
-import tomllib
 from pathlib import Path
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10: pytest pulls tomli in there
+    import tomli as tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE_NAME = "magix-sketchup-mcp"

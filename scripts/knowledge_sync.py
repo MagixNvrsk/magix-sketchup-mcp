@@ -26,6 +26,7 @@ import inspect
 import json
 import re
 import sys
+import types
 import typing
 from pathlib import Path
 
@@ -143,6 +144,41 @@ def expected_guides_module() -> str:
     return "\n".join(lines) + "\n"
 
 
+def _type_name(ann: object) -> str:
+    """Version-independent text for an annotation.
+
+    Python 3.14 prints ``Optional[T]`` as ``T | None`` and ``Union[A, B]`` as
+    ``A | B``, while older Pythons keep the ``typing`` spelling; Field
+    metadata would also leak pydantic's ``FieldInfo`` into the reference.
+    Formatting the annotation ourselves keeps the generated KB identical on
+    every supported Python.
+    """
+    if ann is inspect._empty:
+        return ""
+    if isinstance(ann, str):
+        return ann
+    if ann is None or ann is type(None):
+        return "None"
+    origin = typing.get_origin(ann)
+    args = typing.get_args(ann)
+    if origin is typing.Annotated:
+        return _type_name(args[0]) if args else ""
+    if origin is typing.Union or origin is types.UnionType:
+        return " | ".join(_type_name(a) for a in args)
+    if origin is typing.Literal:
+        return "Literal[" + ", ".join(repr(a) for a in args) + "]"
+    if origin is not None:
+        name = getattr(origin, "__name__", None) or str(origin).replace("typing.", "")
+        if args:
+            return f"{name}[{', '.join(_type_name(a) for a in args)}]"
+        return name
+    if ann is typing.Any:
+        return "Any"
+    if isinstance(ann, type):
+        return ann.__name__
+    return str(ann).replace("typing.", "")
+
+
 def _annotation_info(ann: object) -> tuple[str, str]:
     desc = ""
     base = ann
@@ -157,12 +193,7 @@ def _annotation_info(ann: object) -> tuple[str, str]:
                         desc = str(d)
     except Exception:  # noqa: BLE001
         pass
-    if base is inspect._empty:
-        typ = ""
-    elif isinstance(base, str):
-        typ = base
-    else:
-        typ = str(base).replace("typing.", "").replace("<class '", "").replace("'>", "")
+    typ = _type_name(base)
     typ = re.sub(r"\s+", " ", typ).strip()
     if len(typ) > 80:
         typ = typ[:77] + "..."
