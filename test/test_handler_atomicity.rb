@@ -51,6 +51,7 @@ require_relative "../mcp_for_sketchup/mcp_for_sketchup/helpers/frames"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/geometry"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/materials"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/operations"
+require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/loft"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/files"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/model"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/joints"
@@ -234,6 +235,12 @@ class TestHandlerAtomicity < Minitest::Test
      %i[layers add], "Create Layer (L)"],
     [H::Joints, :create_mortise_tenon, { "mortise_id" => "1", "tenon_id" => "2" },
      %i[find_entity_by_id], "Mortise and Tenon"],
+    [H::Loft, :loft_profiles,
+     { "profiles" => [
+         { "points" => [[0, 0, 0], [100, 0, 0], [100, 100, 0], [0, 100, 0]] },
+         { "points" => [[0, 0, 200], [100, 0, 200], [100, 100, 200], [0, 100, 200]] }
+       ], "morphing" => "linear" },
+     %i[active_entities add_group], "Loft Profiles"],
     [H::Geometry, :transform_entities, { "ids" => ["1"], "move" => [1, 0, 0] },
      %i[find_entity_by_id], "Transform Entities"],
     [H::Geometry, :copy_entities, { "ids" => ["1"], "offset" => [1, 0, 0] },

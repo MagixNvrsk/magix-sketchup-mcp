@@ -47,6 +47,7 @@ EXPECTED = {
     "chamfer_edge": (False, True, False, False),
     "fillet_edge": (False, True, False, False),
     "create_mortise_tenon": (False, True, False, False),
+    "loft_profiles": (False, False, False, False),
     "undo": (False, True, False, False),
     "eval_ruby": (False, True, False, True),
     "set_selection": (False, False, False, False),

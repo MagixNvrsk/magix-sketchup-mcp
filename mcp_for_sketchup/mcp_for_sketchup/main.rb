@@ -33,6 +33,7 @@ module MCPforSketchUp
     handlers/dispatch
     handlers/geometry
     handlers/operations
+    handlers/loft
     handlers/joints
     handlers/materials
     handlers/export

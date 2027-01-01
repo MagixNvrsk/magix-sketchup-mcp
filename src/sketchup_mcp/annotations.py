@@ -85,6 +85,8 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "chamfer_edge": _hints(False, destructive=True),
     "fillet_edge": _hints(False, destructive=True),
     "create_mortise_tenon": _hints(False, destructive=True),
+    # Loft creates a new group; it reads profiles and never edits existing entities.
+    "loft_profiles": _hints(False),
     "undo": _hints(False, destructive=True),
     "eval_ruby": _hints(False, destructive=True, open_world=True),
     # M1 tools (foundation batch).

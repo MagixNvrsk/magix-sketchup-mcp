@@ -521,6 +521,85 @@ async def create_mortise_tenon(
 
 
 @_tool
+async def loft_profiles(
+    ctx: Context,
+    profiles: Annotated[
+        list[dict],
+        Field(min_length=2, max_length=16,
+              description="2..16 closed contours in world mm: each is "
+                          "{points: [[x,y,z], ...]} (>=3 points) or {entity_id} of a closed edge "
+                          "loop; profiles are sorted along the loft axis"),
+    ],
+    segments: Annotated[
+        int,
+        Field(description="Points per ring (clamped to 8..256; default 32)"),
+    ] = 32,
+    morphing: Annotated[
+        Optional[Literal["linear", "superellipse"]],
+        Field(description="linear (any profile count) or superellipse (exactly two "
+                          "circle/ellipse/rectangle/square profiles); omit to choose automatically"),
+    ] = None,
+    superellipse_power_start: Annotated[
+        float,
+        Field(description="Superellipse exponent of the first profile (default 2, circle/ellipse)"),
+    ] = 2.0,
+    superellipse_power_end: Annotated[
+        float,
+        Field(description="Superellipse exponent of the last profile (default 6, rounded rectangle)"),
+    ] = 6.0,
+    twist_deg: Annotated[
+        float,
+        Field(description="Total twist of the last ring relative to the first, degrees "
+                          "(default 0; |twist_deg| <= 300)"),
+    ] = 0.0,
+    twist_distribution: Annotated[
+        Literal["linear", "ease"],
+        Field(description="Twist distribution along the loft: linear or ease (cubic smoothstep)"),
+    ] = "linear",
+    caps: Annotated[
+        Optional[list[bool]],
+        Field(min_length=2, max_length=2,
+              description="[first, last] cap flags (default [true, true]); false leaves the "
+                          "corresponding end open"),
+    ] = None,
+) -> str | CallToolResult:
+    """Loft closed profiles into a solid group with an optional twist.
+
+    All profile coordinates and results are in millimetres in WORLD coordinates.
+    profiles holds 2..16 contours, each either {points: [[x,y,z], ...]} (>=3 points)
+    or {entity_id} of a closed loop of edges; contours are resampled uniformly by
+    arc length to segments points, sorted by centroid projection on the loft axis
+    and phase-aligned by minimal total point distance before twist. morphing=linear
+    builds bands between every neighbouring pair (any profile count);
+    morphing=superellipse (only two circle/ellipse/rectangle/square profiles)
+    interpolates the superellipse power and inscribed semi-axes, combining the
+    morph with twist. twist_deg rotates the ring at level t around the centroid
+    axis by twist_deg * distribution(t); |twist_deg| > 90 with segments < 48
+    reports self_intersection_risk=true and a warning (it is still built).
+    Both caps default true; one loft call is one undo step and creates one group
+    named Loft_<stamp> without changing layers. A closed result must have
+    positive volume, otherwise -32603; invalid profiles or parameters give -32602.
+
+    Returns: JSON {id, type: "group", volume_mm3, bbox_mm, faces, edges, segments,
+    morphing, twist_deg_applied, twist_axis: [[x,y,z],[x,y,z]], closed: true/false,
+    self_intersection_risk}.
+    """
+    args: dict = {
+        "profiles": profiles,
+        "segments": segments,
+        "superellipse_power_start": superellipse_power_start,
+        "superellipse_power_end": superellipse_power_end,
+        "twist_deg": twist_deg,
+        "twist_distribution": twist_distribution,
+    }
+    if morphing is not None:
+        args["morphing"] = morphing
+    if caps is not None:
+        args["caps"] = caps
+    return await _call(ctx, "loft_profiles", **args)
+
+
+@_tool
 async def eval_ruby(
     ctx: Context,
     code: Annotated[

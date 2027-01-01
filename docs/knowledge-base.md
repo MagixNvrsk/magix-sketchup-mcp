@@ -1,7 +1,7 @@
 # magix-sketchup-mcp Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.17.0** (verified 2027-01-01).
+Current for version **0.18.0** (verified 2027-01-01).
 
 ## How to use this base
 
@@ -12,8 +12,8 @@ Current for version **0.17.0** (verified 2027-01-01).
 - **Release process:** [`docs/release.md`](release.md).
 - **History and reports:** `docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, benchmark reports.
 - **Lazy domain knowledge (no SQL):** [`knowledge/INDEX.md`](../knowledge/INDEX.md) is the routing table; open only triggered topic files (solid_modeling, roof, walls, openings, foundation, site, floors, heating, loads, textures). `scripts/kb.py topics|get|rules|search|check` is the CLI; `AGENTS.md` stays a short always-loaded core (<= 80 lines). Checked machine rules live in topic metadata (`checked: true`); unchecked topics are notes only.
-- **Solid modeling policy:** [`knowledge/solid_modeling.md`](../knowledge/solid_modeling.md) — monolithic solids by functional role by default, no overlapping volumes, CSG union/difference/intersection, disjoint mortar joints, exact roof polygons and true wedge arch voussoirs. Pure geometry helpers live in `scripts/solid_model.py` (`roof_plan_faces`, `roof_face_polygons_3d`, `roof_clipped_courses`, `arch_voussoirs`, `running_bond_layout`, `monolith_ring_spec`) and are unit-tested; existing benchmark generators/models are not rebuilt yet.
-- **Geometry postconditions:** `scripts/geometry_check.py` reads checked thresholds from `knowledge/` and validates the live model with typed MCP tools only (no `eval_ruby`). Profiles: `winter-pavilion`, `gazebo`, `normative`. Run `python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings`.
+- **Solid modeling policy:** [`knowledge/solid_modeling.md`](../knowledge/solid_modeling.md) — monolithic solids by functional role by default, no overlapping volumes, CSG union/difference/intersection, disjoint mortar joints, exact roof polygons and true wedge arch voussoirs, and closed lofted transitions (`loft_profiles`). Pure geometry helpers live in `scripts/solid_model.py` (`roof_plan_faces`, `roof_face_polygons_3d`, `roof_clipped_courses`, `arch_voussoirs`, `running_bond_layout`, `monolith_ring_spec`) and are unit-tested; existing benchmark generators/models are not rebuilt yet.
+- **Geometry postconditions:** `scripts/geometry_check.py` reads checked thresholds from `knowledge/` and validates the live model with typed MCP tools only (no `eval_ruby`). Profiles: `winter-pavilion`, `gazebo`, `loft`, `normative`. Run `python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings`; `--profile loft --phases loft` checks `Loft_*` groups are closed with positive volume (self-intersection is not checked automatically).
 - **Texture library:** `scripts/texture_library.py` is the single stdlib-only procedural generator/catalog (30 entries, no Pillow); `gazebo_textures.py`, `taj_textures.py`, `winter_textures.py` are thin compatibility wrappers; `knowledge/textures.md` is synced by `knowledge_sync.py`.
 
 > Update this file and related docs whenever behavior changes. Keep the canonical version here; other reference files are thin pointers. The knowledge base is kept in English: English is cheaper and faster for AI models; code identifiers and API names stay as-is.
@@ -758,6 +758,15 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Example payload (shape; replace placeholders with real values):** `{}`
 - **Live check:** PASS (2026-12-31)
 
+### `loft_profiles`
+
+- **Purpose:** Loft closed profiles into a solid group with an optional twist.
+- **Arguments:** `profiles` (list[dict]), required — 2..16 closed contours in world mm: each is {points: [[x,y,z], ...]} (>=3 points) or {entity_id} of a closed edge loop; profiles are sorted along the loft axis; `segments` (int), default `32` — Points per ring (clamped to 8..256; default 32); `morphing` (Literal['linear', 'superellipse'] | None), default `None` — linear (any profile count) or superellipse (exactly two circle/ellipse/rectangle/square profiles); omit to choose automatically; `superellipse_power_start` (float), default `2.0` — Superellipse exponent of the first profile (default 2, circle/ellipse); `superellipse_power_end` (float), default `6.0` — Superellipse exponent of the last profile (default 6, rounded rectangle); `twist_deg` (float), default `0.0` — Total twist of the last ring relative to the first, degrees (default 0; |twist_deg| <= 300); `twist_distribution` (Literal['linear', 'ease']), default `'linear'` — Twist distribution along the loft: linear or ease (cubic smoothstep); `caps` (list[bool] | None), default `None` — [first, last] cap flags (default [true, true]); false leaves the corresponding end open
+- **Returns:** JSON {id, type: "group", volume_mm3, bbox_mm, faces, edges, segments, morphing, twist_deg_applied, twist_axis: [[x,y,z],[x,y,z]], closed: true/false, self_intersection_risk}.
+- **Notes / limits:** All profile coordinates and results are in millimetres in WORLD coordinates. profiles holds 2..16 contours, each either {points: [[x,y,z], ...]} (>=3 points) or {entity_id} of a closed loop of edges; contours are resampled uniformly by arc length to segments points, sorted by centroid projection on the loft axis and phase-aligned by minimal total point distance before twist. morphing=linear builds bands between every neighbouring pair (any profile count); morphing=superellipse (only two circle/ellipse/rectangle/square profiles) interpolates the superellipse power and inscribed semi-axes, combining the morph with twist. twist_deg rotates the ring at level t around the centroid axis by twist_deg * distribution(t); |twist_deg| > 90 with segments < 48 reports self_intersection_risk=true and a warning (it is still built). Both caps default true; one loft call is one undo step and creates one group named Loft_<stamp> without changing layers. A closed result must have positive volume, otherwise -32603; invalid profiles or parameters give -32602.
+- **Example payload (shape; replace placeholders with real values):** `{"profiles": "<value>"}`
+- **Live check:** not recorded in docs/m7-full-checklist.md
+
 ### `look`
 
 - **Purpose:** See the model as images in one call: current viewport, auto-framed angles, or orthographic top plan.
@@ -1272,7 +1281,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.17.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
+Version **0.18.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 

@@ -166,6 +166,11 @@ def _minimal_value(name: str, prop: dict) -> object:
         count = max(1, int(prop.get("minItems", 1)))
         if name == "calls":
             return [{"tool": "get_version", "arguments": {}}]
+        if name == "profiles":
+            return [
+                {"points": [[0, 0, 0], [100, 0, 0], [100, 100, 0], [0, 100, 0]]},
+                {"points": [[0, 0, 200], [100, 0, 200], [100, 100, 200], [0, 100, 200]]},
+            ]
         items = prop.get("items", {})
         if items.get("type") == "number":
             values = [0.0] * count

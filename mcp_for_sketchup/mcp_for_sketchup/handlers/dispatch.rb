@@ -136,6 +136,8 @@ module MCPforSketchUp
         "chamfer_edges"           => %w[entity_id distance edge_indices],
         "fillet_edges"            => %w[entity_id radius segments edge_indices],
         "create_mortise_tenon"    => %w[mortise_id tenon_id width height depth offset_x offset_y offset_z],
+        "loft_profiles"           => %w[profiles segments morphing superellipse_power_start
+                                         superellipse_power_end twist_deg twist_distribution caps],
         "eval_ruby"               => %w[code safe_mode],
         "get_model_info"          => %w[],
         "ruby_api_lookup"         => %w[query limit],
@@ -266,7 +268,8 @@ module MCPforSketchUp
         when "boolean_operation"     then Handlers::Operations.boolean_operation(params)
         when "chamfer_edges"         then Handlers::Operations.chamfer_edges(params)
         when "fillet_edges"          then Handlers::Operations.fillet_edges(params)
-        when "create_mortise_tenon"  then Handlers::Joints.create_mortise_tenon(params)
+        when "create_mortise_tenon"    then Handlers::Joints.create_mortise_tenon(params)
+        when "loft_profiles"           then Handlers::Loft.loft_profiles(params)
         when "eval_ruby"             then Handlers::Eval.eval_ruby(params)
         when "get_model_info"        then Handlers::Model.get_model_info(params)
         when "ruby_api_lookup"       then Handlers::Introspection.ruby_api_lookup(params)
