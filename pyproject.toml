@@ -1,5 +1,5 @@
 [project]
-name = "sketchup-mcp2"
+name = "magix-sketchup-mcp"
 version = "0.16.0"
 description = "Sketchup integration through Model Context Protocol"
 readme = "README.md"
@@ -36,12 +36,12 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/zinin/sketchup-mcp2"
-Issues = "https://github.com/zinin/sketchup-mcp2/issues"
-Upstream = "https://github.com/mhyrr/sketchup-mcp"
+Homepage = "https://github.com/MagixNvrsk/sketchup-mcp2"
+Issues = "https://github.com/MagixNvrsk/sketchup-mcp2/issues"
+Upstream = "https://github.com/zinin/sketchup-mcp2"
 
 [project.scripts]
-sketchup-mcp2 = "sketchup_mcp.server:main"
+magix-sketchup-mcp = "sketchup_mcp.server:main"
 
 [build-system]
 requires = ["setuptools>=77.0"]

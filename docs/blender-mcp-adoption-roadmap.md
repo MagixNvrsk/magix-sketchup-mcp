@@ -247,8 +247,8 @@
    константы/энумы вместо хардкода, оборачивать правки в `model.start_operation`/`commit_operation`, помнить о
    локализации имён. Факты сверить с Ruby API SketchUp перед публикацией.
 4. **Поставка в Claude Code/Codex (сделано в 0.16.0)** — формат `plugin.json`/`.mcp.json` (запуск через
-   `uvx --from sketchup-mcp2==<версия>`) и тест синхронизации версий манифестов с версией пакета:
-   `.claude-plugin/marketplace.json`, `integrations/claude/sketchup-mcp2/`, `integrations/codex/`,
+   `uvx --from magix-sketchup-mcp==<версия>`) и тест синхронизации версий манифестов с версией пакета:
+   `.claude-plugin/marketplace.json`, `integrations/claude/magix-sketchup-mcp/`, `integrations/codex/`,
    `tests/test_plugin_manifests.py`. `.mcp.json` в `integrations/` исключены из правила `.gitignore` для
    локальных манифестов.
 

@@ -1,19 +1,19 @@
-# sketchup-mcp2 — плагин Claude Code
+# magix-sketchup-mcp — плагин Claude Code
 
-MCP-сервер `sketchup-mcp2` и расширение SketchUp: 107 типизированных инструментов для
+MCP-сервер `magix-sketchup-mcp` и расширение SketchUp: 107 типизированных инструментов для
 работы с запущенной моделью SketchUp (геометрия, материалы, теги, сцены, экспорт,
 база знаний, валидатор).
 
 ## Установка
 
-1. Установите расширение SketchUp из `mcp_for_sketchup/mcp_for_sketchup_v0.16.0.rbz`
+1. Установите расширение SketchUp из `mcp_for_sketchup/mcp_for_sketchup_v0.16.0-signed.rbz`
    (Extensions → Extension Manager) и запустите сервер: **Extensions → MCP Server → Start Server**.
 2. Скопируйте MCP-токен: **Extensions → MCP Server → Settings... → Copy** и задайте его
    в переменной окружения `SKETCHUP_MCP_TOKEN`.
 3. Подключите плагин из маркетплейса репозитория:
-   `/plugin marketplace add MagixNvrsk/sketchup-mcp2`, затем установите плагин `sketchup-mcp2`.
+   `/plugin marketplace add MagixNvrsk/sketchup-mcp2`, затем установите плагин `magix-sketchup-mcp`.
 
-Сервер запускается через `uvx --from sketchup-mcp2==0.16.0 sketchup-mcp2` (точный пин
+Сервер запускается через `uvx --from magix-sketchup-mcp==0.16.0 magix-sketchup-mcp` (точный пин
 версии; версия манифеста совпадает с версией пакета).
 
 ## Переменные окружения

@@ -1,4 +1,4 @@
-# sketchup-mcp2 Knowledge Base
+# magix-sketchup-mcp Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
 Current for version **0.16.0** (verified 2027-01-01).
@@ -57,7 +57,7 @@ uv pip install -e .
 
 # Run the MCP server
 python -m sketchup_mcp        # direct
-uvx sketchup-mcp2             # production-style (from PyPI)
+uvx magix-sketchup-mcp        # production-style (from PyPI)
 
 # Build .rbz extension package
 cd mcp_for_sketchup && ruby package.rb && cd ..
@@ -108,7 +108,7 @@ Log-level changes apply immediately. Enabling Ruby evaluation requires confirmin
 - `SKETCHUP_MCP_LOG_LEVEL` (`DEBUG` / `INFO` / `WARN` / `ERROR`; default `INFO`)
 - `SKETCHUP_MCP_SAFE_MODE` (`0` default; `1`/`true`/`yes`/`on` enables) — the `eval_ruby` wrapper sends `safe_mode=true`, so the plugin statically checks the code before evaluating it (Ripper AST, else a token deny-list heuristic). Refused constructs: eval/instance_eval/class_eval/module_eval, system/exec/spawn, backticks/%x, IO.popen, require/load, file writes/deletes (File/IO/Dir), Socket/Net::HTTP, exit/exit!/abort/at_exit, ObjectSpace (-32602 with the reason). This guards the MCP path against prompt-injected code; it is **not a sandbox**.
 - `SKETCHUP_MCP_CONTEXT_LOG` (`0` default; `1` enables) — append one JSONL line per `tools/list` and tool call with event/tool names and sizes only (tool count, serialized chars, prompt chars, text chars, image bytes, error code); arguments and result content are never written. `SKETCHUP_MCP_CONTEXT_LOG_FILE` overrides the path (default `<tempdir>/sketchup_mcp_context.jsonl`).
-- `SKETCHUP_MCP_TOKEN` — the token from the plugin's Settings (Copy); whitespace around it is dropped. Required: without a well-formed one every tool and `get_version` answer with the instruction and no socket is opened. The eager connect at startup is bounded to 5 s apart from `SKETCHUP_MCP_TIMEOUT`; `sketchup-mcp2 --version` prints the version.
+- `SKETCHUP_MCP_TOKEN` — the token from the plugin's Settings (Copy); whitespace around it is dropped. Required: without a well-formed one every tool and `get_version` answer with the instruction and no socket is opened. The eager connect at startup is bounded to 5 s apart from `SKETCHUP_MCP_TIMEOUT`; `magix-sketchup-mcp --version` prints the version.
 
 `examples/smoke_check.py` honors the same `SKETCHUP_MCP_HOST` / `SKETCHUP_MCP_PORT` / `SKETCHUP_MCP_TOKEN` (via `sketchup_mcp.config`) and stops before connecting without a token. For a split-host setup — Linux dev box + Windows SketchUp — there are two ways. **LAN address:** `SKETCHUP_MCP_HOST=192.168.x.y uv run python examples/smoke_check.py`; a non-loopback host counts as remote. **Reverse SSH tunnel** (README → Security model; the plugin stays on `127.0.0.1`): the host is loopback, so also set `SKETCHUP_MCP_SMOKE_REMOTE=1`, e.g. `SKETCHUP_MCP_SMOKE_REMOTE=1 uv run python examples/smoke_check.py`. Either way the `export_scene` file lands on the SketchUp host, so step 18 falls back to asserting Ruby returned a non-empty path (file existence cannot be verified across the network). Without the variable, a loopback host makes step 18 look for the file on this machine and fail; `_export_file_is_local` in the script decides.
 
@@ -132,7 +132,7 @@ JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSO
 | `connection.py` | Persistent TCP socket, length-prefix framing, `asyncio.Lock` |
 | `config.py` | ENV-driven config |
 | `errors.py` | `SketchUpError` parsed from JSON-RPC error envelopes |
-| `server.py` | CLI entry point (`[project.scripts]` -> `sketchup-mcp2`) |
+| `server.py` | CLI entry point (`[project.scripts]` -> `magix-sketchup-mcp`) |
 | `compat.py` | Single source of truth for Python<->Ruby version compatibility (`MIN_RUBY`, `check_ruby_version`) |
 | `auth.py` | Client side of the token handshake: token check, nonces, HMAC proofs, token messages |
 | `guides.py`, `guides_data.py` | Lazy knowledge guides: `get_guide` logic and the `sketchup://guide/{topic}` resource; `guides_data.py` is generated from `knowledge/*.md` by `scripts/knowledge_sync.py --write` |
@@ -229,7 +229,7 @@ Events are recorded in an in-memory ring buffer of `MAX_EVENTS = 200` entries (`
 
 ### Claude Code / Codex plugin manifests (0.16.0)
 
-Optional distribution manifests: `.claude-plugin/marketplace.json` lists the Claude plugin at `integrations/claude/sketchup-mcp2/` (`.claude-plugin/plugin.json`, `.mcp.json`, `README.md`); `integrations/codex/.agents/plugins/marketplace.json` lists the Codex plugin at `integrations/codex/plugins/sketchup-mcp2/` (`.codex-plugin/plugin.json`, `.mcp.json`; `integrations/codex/README.md`). Both `.mcp.json` files launch `uvx --from sketchup-mcp2==<version> sketchup-mcp2` pinned to the package version; Claude passes `SKETCHUP_MCP_TOKEN` via `env`, Codex passes `SKETCHUP_MCP_TOKEN`, `SKETCHUP_MCP_HOST`, `SKETCHUP_MCP_PORT`, `SKETCHUP_MCP_TIMEOUT`, `SKETCHUP_MCP_SAFE_MODE`, `SKETCHUP_MCP_CONTEXT_LOG` via `env_vars` and sets `tool_timeout_sec: 600`. `tests/test_plugin_manifests.py` pins both manifest versions, launch args, marketplaces and README version pins to `pyproject.toml`; `.gitignore` re-includes the two integration `.mcp.json` files (the global rule ignores local `.mcp.json`).
+Optional distribution manifests: `.claude-plugin/marketplace.json` lists the Claude plugin at `integrations/claude/magix-sketchup-mcp/` (`.claude-plugin/plugin.json`, `.mcp.json`, `README.md`); `integrations/codex/.agents/plugins/marketplace.json` lists the Codex plugin at `integrations/codex/plugins/magix-sketchup-mcp/` (`.codex-plugin/plugin.json`, `.mcp.json`; `integrations/codex/README.md`). Both `.mcp.json` files launch `uvx --from magix-sketchup-mcp==<version> magix-sketchup-mcp` pinned to the package version; Claude passes `SKETCHUP_MCP_TOKEN` via `env`, Codex passes `SKETCHUP_MCP_TOKEN`, `SKETCHUP_MCP_HOST`, `SKETCHUP_MCP_PORT`, `SKETCHUP_MCP_TIMEOUT`, `SKETCHUP_MCP_SAFE_MODE`, `SKETCHUP_MCP_CONTEXT_LOG` via `env_vars` and sets `tool_timeout_sec: 600`. `tests/test_plugin_manifests.py` pins both manifest versions, launch args, marketplaces and README version pins to `pyproject.toml`; `.gitignore` re-includes the two integration `.mcp.json` files (the global rule ignores local `.mcp.json`).
 
 ## Tool reference (all 107 MCP tools)
 
@@ -1272,7 +1272,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.16.0**. Fork `MagixNvrsk/sketchup-mcp2`: MCP server (Python) + SketchUp extension (Ruby).
+Version **0.16.0**. Fork `MagixNvrsk/sketchup-mcp2` (PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 
@@ -1283,7 +1283,7 @@ Version **0.16.0**. Fork `MagixNvrsk/sketchup-mcp2`: MCP server (Python) + Sketc
 - **Ruby extension:** `mcp_for_sketchup/mcp_for_sketchup/`
   - `main.rb` — module loading and menu;
   - `handlers/` — `dispatch.rb`, `geometry.rb`, `operations.rb`, `model.rb`, `materials.rb`, `view.rb`, `eval.rb`, `system.rb`, `joints.rb`, `export.rb`, `plan.rb`, `look.rb`, `files.rb`, `introspection.rb`, `state.rb`, `activity.rb`, `scene.rb`, `m6.rb`;
-  - `integrations/claude/sketchup-mcp2/`, `integrations/codex/`, `.claude-plugin/marketplace.json` — plugin manifests for Claude Code and Codex;
+  - `integrations/claude/magix-sketchup-mcp/`, `integrations/codex/`, `.claude-plugin/marketplace.json` — plugin manifests for Claude Code and Codex;
   - `core/` — `server.rb`, `config.rb`, `compat.rb`, `application.rb`, `auth.rb`, `logger.rb`;
   - `helpers/`, `ui/`.
 - **Build/version:** `VERSION`, `Rakefile`, `mcp_for_sketchup/package.rb`, `mcp_for_sketchup/mcp_for_sketchup.rb`.
@@ -2010,8 +2010,8 @@ The client has no token, a malformed one, or one the plugin does not know — it
 
 One side is older than the other accepts. The message names the outdated side and the minimum version it needs:
 
-- **Client too old** — upgrade the Python package: run `uvx sketchup-mcp2@latest` once (or `uv pip install -U sketchup-mcp2` for a pip install), then restart your MCP client. A plain `uvx sketchup-mcp2` keeps running its cached version.
-- **Plugin too old** — install the latest `.rbz` from [GitHub Releases](https://github.com/zinin/sketchup-mcp2/releases).
+- **Client too old** — upgrade the Python package: run `uvx magix-sketchup-mcp@latest` once (or `uv pip install -U magix-sketchup-mcp` for a pip install), then restart your MCP client. A plain `uvx magix-sketchup-mcp` keeps running its cached version. (The 0.16.0 plugin's own hint still names the old upstream `sketchup-mcp2` package.)
+- **Plugin too old** — install the latest `.rbz` from [GitHub Releases](https://github.com/MagixNvrsk/sketchup-mcp2/releases).
 
 A client or plugin that predates socket authentication counts as too old as well: the message says it "pre-dates socket authentication".
 
@@ -2046,7 +2046,7 @@ Keep the **virtualenv on a local disk**. With `uv`, point it there via `UV_PROJE
 }
 ```
 
-The `uvx sketchup-mcp2` setup from the README isn't affected — `uvx` already keeps its environment under uv's local cache.
+The `uvx magix-sketchup-mcp` setup from the README isn't affected — `uvx` already keeps its environment under uv's local cache.
 
 > **Why is the venv on a shared folder at all?** This bridge is typically run in an isolated VM setup — both Claude Code launched with `--dangerously-skip-permissions` and `eval_ruby` (arbitrary Ruby, full filesystem/shell access) enabled are risky enough to want a disposable VM. Typical layout: a Linux VM (Claude Code + MCP server) ↔ a Windows VM (SketchUp) connected through the SSH tunnel described in [README → Security model](../README.md#security-model), project on a host-shared folder — which is exactly why the `UV_PROJECT_ENVIRONMENT` note above matters.
 

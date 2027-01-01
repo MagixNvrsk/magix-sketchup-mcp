@@ -51,7 +51,7 @@ async def server_lifespan(server: FastMCP) -> AsyncIterator[dict]:
     """
     setup_logging()
     # M-21: one line says which version runs and where it looks for SketchUp.
-    logger.info("sketchup-mcp2 %s starting; SketchUp plugin expected at %s:%s",
+    logger.info("magix-sketchup-mcp %s starting; SketchUp plugin expected at %s:%s",
                 __version__, config.HOST, config.PORT)
     try:
         conn = await get_connection()
@@ -97,7 +97,7 @@ mcp._mcp_server.version = __version__
 # Side-effect imports: register tool/prompt handlers on `mcp`. Must come AFTER
 # `mcp` is constructed (both modules do `from sketchup_mcp.app import mcp`).
 # Without these imports a consumer of `sketchup_mcp.app.mcp` (the
-# `sketchup-mcp2` CLI, `python -m sketchup_mcp`) would serve an EMPTY tool
+# `magix-sketchup-mcp` CLI, `python -m sketchup_mcp`) would serve an EMPTY tool
 # list — registration happens at import time.
 import sketchup_mcp.tools  # noqa: E402, F401
 import sketchup_mcp.prompts  # noqa: E402, F401

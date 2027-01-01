@@ -1,4 +1,4 @@
-# Playbooks for `sketchup-mcp2`
+# Playbooks for `magix-sketchup-mcp`
 
 All playbook content moved into the canonical knowledge base: [`docs/knowledge-base.md`](../knowledge-base.md) — section **Playbooks**.
 

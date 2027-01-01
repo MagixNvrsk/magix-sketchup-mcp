@@ -1,4 +1,4 @@
-# Roadmap развития форка sketchup-mcp2
+# Roadmap развития форка magix-sketchup-mcp
 
 Рабочий план расширения MCP-сервера SketchUp (форк `MagixNvrsk/sketchup-mcp2`).
 Все размеры на границе MCP — миллиметры, углы — градусы, координаты — мировые.
@@ -246,7 +246,7 @@
 
 ## Дополнительные пункты (вне основного объёма)
 
-1. **Пилот terse — выполнен (2027-01-01).** `terse gate -` на 10 реальных payload'ах с живой копии `smoke.skp` (terse-mcp 0.52.2): 7 массивов записей — 18.7–47.0% экономии cl100k-токенов, все 10 — `round-trip lossless: PASS` и независимая проверка `values_equal`; компактные JSON — 0% (passthrough), markdown — passthrough. В ядро зависимость не вшита, клиентские конфиги (OpenCode) не менялись. Подробности и таблица: [`docs/terse-pilot-2027-01-01.md`](terse-pilot-2027-01-01.md). Живое подключение `terse proxy -- sketchup-mcp2` к клиенту — опционально и выполняется вручную с бэкапом конфига.
+1. **Пилот terse — выполнен (2027-01-01).** `terse gate -` на 10 реальных payload'ах с живой копии `smoke.skp` (terse-mcp 0.52.2): 7 массивов записей — 18.7–47.0% экономии cl100k-токенов, все 10 — `round-trip lossless: PASS` и независимая проверка `values_equal`; компактные JSON — 0% (passthrough), markdown — passthrough. В ядро зависимость не вшита, клиентские конфиги (OpenCode) не менялись. Подробности и таблица: [`docs/terse-pilot-2027-01-01.md`](terse-pilot-2027-01-01.md). Живое подключение `terse proxy -- magix-sketchup-mcp` к клиенту — опционально и выполняется вручную с бэкапом конфига.
 2. **`scripts/dev_call.py` и dev-цикл без OpenCode.** Простой скрипт прямого вызова любого
    MCP-инструмента через Python-соединение (`get_connection` → `send_command`) для быстрой
    проверки без OpenCode. `kitsune-mcp` как зависимость не берём: Ruby-расширение он не

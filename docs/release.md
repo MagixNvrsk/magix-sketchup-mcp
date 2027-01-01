@@ -101,7 +101,7 @@ Check by hash that TestPyPI holds exactly the files you built. The step needs ba
 ```bash
 ls dist/*.whl dist/*.tar.gz >/dev/null && \
   diff <(sha256sum dist/* | sort) \
-       <(curl -fsS https://test.pypi.org/pypi/sketchup-mcp2/X.Y.Z/json \
+       <(curl -fsS https://test.pypi.org/pypi/magix-sketchup-mcp/X.Y.Z/json \
            | jq -r '.urls[] | "\(.digests.sha256)  dist/\(.filename)"' | sort) \
   && echo "TestPyPI matches dist/"
 ```
@@ -112,14 +112,14 @@ Then install the **local** wheel into a fresh venv. Dependencies come from PyPI 
 
 ```bash
 VENV=$(mktemp -d) && uv venv -q "$VENV" && \
-  uv pip install -q --python "$VENV/bin/python" dist/sketchup_mcp2-X.Y.Z-py3-none-any.whl && \
+  uv pip install -q --python "$VENV/bin/python" dist/magix_sketchup_mcp-X.Y.Z-py3-none-any.whl && \
   "$VENV/bin/python" -c "import sketchup_mcp.app, sketchup_mcp.tools; print(sketchup_mcp.__version__)"
 rm -rf "$VENV"
 ```
 
 The import loads the server and its tools, so the dependencies PyPI resolved (`mcp`, `pydantic`) are exercised, not only the wheel's own `__version__`.
 
-**Why there is no install from TestPyPI.** The rehearsal used to run `uv pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ --index-strategy unsafe-best-match sketchup-mcp2==X.Y.Z`. That command resolves every dependency from **both** indexes, and anyone can register a dependency name that TestPyPI does not host, so a stranger's package could be installed and executed — a dependency confusion attack — on the machine that holds the PyPI token (`~/.pypirc`), a minute before the production `twine upload` of [§5](#5-production-pypi). Do not reinstate it.
+**Why there is no install from TestPyPI.** The rehearsal used to run `uv pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ --index-strategy unsafe-best-match magix-sketchup-mcp==X.Y.Z`. That command resolves every dependency from **both** indexes, and anyone can register a dependency name that TestPyPI does not host, so a stranger's package could be installed and executed — a dependency confusion attack — on the machine that holds the PyPI token (`~/.pypirc`), a minute before the production `twine upload` of [§5](#5-production-pypi). Do not reinstate it.
 
 ## 5. Production PyPI
 
@@ -139,7 +139,7 @@ Every release carries the current artifacts of **both** sides, so the latest rel
 # Python-only release: the current signed plugin
 rm -f mcp_for_sketchup/*.rbz && gh release download vPREV -p '*-signed.rbz' -D mcp_for_sketchup
 # Plugin-only release: the current wheel + sdist
-rm -rf dist/ && gh release download vPREV -p 'sketchup_mcp2-*' -D dist
+rm -rf dist/ && gh release download vPREV -p 'magix_sketchup_mcp-*' -D dist
 ```
 
 Attach the signed `.rbz` you checked in [§3](#sign-the-plugin-and-check-the-pair-live), `mcp_for_sketchup_vX.Y.Z-signed.rbz`. The unsuffixed artifact §3 built is unsigned and must not be published. Name every file exactly, with its version: a glob such as `mcp_for_sketchup_v*-signed.rbz` also picks up an older build left in the folder (a previous release's signed `.rbz`, a test build) and attaches it beside the new one. For a side re-attached from `vPREV`, use `vPREV`'s version in its names:
@@ -149,19 +149,19 @@ git tag vX.Y.Z -m "Release X.Y.Z" && git push origin vX.Y.Z
 gh release create vX.Y.Z \
   --title "vX.Y.Z" \
   --notes "..." \
-  dist/sketchup_mcp2-X.Y.Z-py3-none-any.whl \
-  dist/sketchup_mcp2-X.Y.Z.tar.gz \
+  dist/magix_sketchup_mcp-X.Y.Z-py3-none-any.whl \
+  dist/magix_sketchup_mcp-X.Y.Z.tar.gz \
   mcp_for_sketchup/mcp_for_sketchup_vX.Y.Z-signed.rbz
 ```
 
-Release notes must say which side the release ships and the oldest counterpart it works with: "works with plugin ≥ vMIN_RUBY" for the client, "works with sketchup-mcp2 ≥ vMIN_PYTHON" for the plugin.
+Release notes must say which side the release ships and the oldest counterpart it works with: "works with plugin ≥ vMIN_RUBY" for the client, "works with magix-sketchup-mcp ≥ vMIN_PYTHON" for the plugin.
 
-**First release after 0.3.1 (one-time):** it ships both sides and raises both floors to its own version (see [§1](#1-choose-the-scope-then-bump)), and its notes must ask every user to upgrade both once — releases up to 0.3.1 accept only a counterpart of their own version. Give the client command explicitly: `uvx sketchup-mcp2@latest`, then restart the MCP client. The 0.3.x client's own hint, `uv pip install --upgrade sketchup-mcp2`, does not refresh a `uvx` install.
+**First release after 0.3.1 (one-time):** it ships both sides and raises both floors to its own version (see [§1](#1-choose-the-scope-then-bump)), and its notes must ask every user to upgrade both once — releases up to 0.3.1 accept only a counterpart of their own version. Give the client command explicitly: `uvx magix-sketchup-mcp@latest`, then restart the MCP client. The 0.3.x client's own hint, `uv pip install --upgrade sketchup-mcp2`, does not refresh a `uvx` install.
 
 Release notes must also call out anything a user upgrading in place would otherwise
 discover the hard way; start from the release's section of `CHANGELOG.md`. For `0.5.0`:
 
-- Both sides must be upgraded **together** once more: each rejects a 0.4.x counterpart (`-32001`). Give the client command explicitly: `uvx sketchup-mcp2@latest`, then restart the MCP client.
+- Both sides must be upgraded **together** once more: each rejects a 0.4.x counterpart (`-32001`). Give the client command explicitly: `uvx magix-sketchup-mcp@latest`, then restart the MCP client.
 - **Set the token**: copy it from `Extensions → MCP Server → Settings...` (**Copy**) into `SKETCHUP_MCP_TOKEN` in the MCP client's config. Without it every tool answers with that instruction.
 - `create_dovetail` and `create_finger_joint` are withdrawn; every `bbox_mm` and `transform_component.position` are world coordinates, nested entities included; edits inside a component or group placed more than once are refused.
 
@@ -188,5 +188,5 @@ For `0.3.1`:
 
 - `LICENSE` and `NOTICE` ship inside the wheel via `license-files` in `pyproject.toml` — no manual copying needed.
 - Uploads run from the maintainer's machine with the tokens in `~/.pypirc`. Publishing from GitHub Actions (Trusted Publishing) may be added later; if it is, this path stays as a second way to publish.
-- After the first publish, swap the account-wide PyPI tokens in `~/.pypirc` for **project-scoped** ones (PyPI → Settings → API tokens → Scope: `Project: sketchup-mcp2`). Compromise of a scoped token only affects that project.
+- After the first publish, swap the account-wide PyPI tokens in `~/.pypirc` for **project-scoped** ones (PyPI → Settings → API tokens → Scope: `Project: magix-sketchup-mcp`). Compromise of a scoped token only affects that project.
 - **The Extension Warehouse is not a distribution channel for this project.** Trimble denied the v0.2.0 submission in August 2026 on policy grounds, not on fixable defects: they publish no externally developed MCP servers, reserving the catalogue for tools they build and secure themselves. Do not spend another two-month review cycle on it. GitHub Releases is the only channel — the `.rbz` still goes through the [Trimble signing service](https://extensions.sketchup.com/extension/sign), which is a separate, self-serve flow with no review.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""One-command preflight for sketchup-mcp2.
+"""One-command preflight for magix-sketchup-mcp.
 
 Default (offline, seconds):
   - version consistency (VERSION / pyproject / __init__ / loader);

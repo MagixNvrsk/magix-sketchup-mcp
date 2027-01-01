@@ -1,14 +1,14 @@
 {
-  "name": "sketchup-mcp2",
+  "name": "magix-sketchup-mcp",
   "interface": {
-    "displayName": "sketchup-mcp2"
+    "displayName": "magix-sketchup-mcp"
   },
   "plugins": [
     {
-      "name": "sketchup-mcp2",
+      "name": "magix-sketchup-mcp",
       "source": {
         "source": "local",
-        "path": "./plugins/sketchup-mcp2"
+        "path": "./plugins/magix-sketchup-mcp"
       },
       "policy": {
         "installation": "AVAILABLE",

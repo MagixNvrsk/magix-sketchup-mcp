@@ -126,7 +126,7 @@ def _msg_ruby_too_old(rv: str) -> str:
     # any plugin at or above MIN_RUBY works, and the newest one is the safe
     # advice.
     return (
-        f"SketchUp plugin v{rv} is too old for sketchup-mcp2 v{CLIENT_VERSION} "
+        f"SketchUp plugin v{rv} is too old for magix-sketchup-mcp v{CLIENT_VERSION} "
         f"(needs plugin v{MIN_RUBY} or newer). "
         "Install the latest mcp_for_sketchup .rbz from the GitHub releases page."
         f"{_plugin_location_hint()} "
@@ -140,7 +140,7 @@ def _msg_ruby_unauthenticated(rv: str) -> str:
     # be upgraded (spec §7.2: the version message, not an authentication error).
     return (
         f"SketchUp plugin v{rv} pre-dates socket authentication, which "
-        f"sketchup-mcp2 v{CLIENT_VERSION} requires. "
+        f"magix-sketchup-mcp v{CLIENT_VERSION} requires. "
         "Install the latest mcp_for_sketchup .rbz from the GitHub releases page. "
         "Call `get_version` to inspect handshake state."
     )

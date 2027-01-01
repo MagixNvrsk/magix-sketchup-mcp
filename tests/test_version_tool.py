@@ -144,7 +144,7 @@ async def test_two_way_compat_drift_detected(monkeypatch):
     assert payload["compatible"] is False
     assert payload["ruby_version"] == "1.0.0"
     assert payload["error"] == (
-        "SketchUp plugin v1.0.0 requires sketchup-mcp2 v2.0.0 or newer."
+        "SketchUp plugin v1.0.0 requires magix-sketchup-mcp v2.0.0 or newer."
     )
 
 

@@ -1094,7 +1094,7 @@ async def test_plugin_without_nonce_is_too_old(auth_vectors):
             await conn.connect()
     assert ei.value.message == (
         f"SketchUp plugin v{compat.MIN_RUBY} pre-dates socket authentication, which "
-        f"sketchup-mcp2 v{compat.CLIENT_VERSION} requires. Install the latest mcp_for_sketchup "
+        f"magix-sketchup-mcp v{compat.CLIENT_VERSION} requires. Install the latest mcp_for_sketchup "
         ".rbz from the GitHub releases page. Call `get_version` to inspect handshake state.")
 
 

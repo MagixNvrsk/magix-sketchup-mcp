@@ -137,4 +137,4 @@ def test_python_version_matches_installed_metadata():
     установленного пакета (pyproject.toml), иначе релизный бамп одной из двух
     точек тихо разъезжается."""
     from importlib.metadata import version
-    assert compat.CLIENT_VERSION == version("sketchup-mcp2")
+    assert compat.CLIENT_VERSION == version("magix-sketchup-mcp")

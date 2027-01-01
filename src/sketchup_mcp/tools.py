@@ -1270,7 +1270,7 @@ async def get_version(ctx: Context) -> str:
             compat.parse(ruby_min) <= compat.parse(compat.CLIENT_VERSION)
         )
         ruby_error = None if ruby_accepts_python else (
-            f"SketchUp plugin v{ruby_version} requires sketchup-mcp2 "
+            f"SketchUp plugin v{ruby_version} requires magix-sketchup-mcp "
             f"v{ruby_min} or newer."
         )
     except ValueError:

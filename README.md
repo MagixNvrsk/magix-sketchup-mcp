@@ -8,7 +8,7 @@
 
 Мост состоит из двух частей:
 
-- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `sketchup-mcp2`) — предоставляет ИИ-клиенту 107 типизированных инструментов по протоколу MCP.
+- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `magix-sketchup-mcp`) — предоставляет ИИ-клиенту 107 типизированных инструментов по протоколу MCP.
 - **Расширение SketchUp (Ruby)** в `mcp_for_sketchup/` — запускает TCP-сервер внутри SketchUp и применяет вызовы к живой модели.
 
 ## Витрина: беседка с мангальной печью — финальный тест по фото (31.12.2026)
@@ -118,7 +118,7 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Ruby API по требованию (`ruby_api_lookup`, `describe_sketchup_type`):** reflection-индекс 37 ключевых классов SketchUp/Geom (методы, `arity`, `parameters`, константы, суперкласс/наследование); неизвестное имя — подсказки; без сети и `eval_ruby`.
 - **Pick и снимок состояния (`pick_entity`, `state_snapshot`):** выбор сущности в пикселях вьюпорта через `View#pick_helper` (id/имя/тип и путь) и лёгкий read-only снимок модели с diff «до/после» между вызовами.
 - **Журнал активности (`activity_log`):** постоянные observers SketchUp (транзакции, сущности, выделение) пишут события в кольцевой буфер; правки через MCP помечаются `origin: "mcp"`, правки пользователя в UI — `origin: "user"`; курсор `since_seq`, read-only, повтор безопасен.
-- **Плагины Claude Code и Codex:** манифесты в `integrations/claude/sketchup-mcp2/` и `integrations/codex/` (запуск `uvx --from sketchup-mcp2==<версия>`), маркетплейс `.claude-plugin/marketplace.json`; тест синхронизации `tests/test_plugin_manifests.py`.
+- **Плагины Claude Code и Codex:** манифесты в `integrations/claude/magix-sketchup-mcp/` и `integrations/codex/` (запуск `uvx --from magix-sketchup-mcp==<версия>`), маркетплейс `.claude-plugin/marketplace.json`; тест синхронизации `tests/test_plugin_manifests.py`.
 - **MCP-ресурсы:** `sketchup://model`, `sketchup://object/{id}`, `sketchup://material/{name}` и `sketchup://guide/{topic}`.
 - **Компактная сводка сцены (`summarize_scene`):** одна строка на объект с выбором `fields`, фильтром `query`, `root=id` для спуска в контейнер, `limit`/`offset` и `truncated`; тяжёлые поля (`bbox`, `children`, `materials`, `topology`) считаются только для возвращаемой страницы.
 - **Опциональный safe-mode для `eval_ruby`:** `SKETCHUP_MCP_SAFE_MODE=1` — статическая проверка кода (Ripper AST, иначе deny-list по токенам): запрещены eval/system/обратные кавычки/require/запись файлов/сеть/exit/ObjectSpace; это защита MCP-пути от prompt injection, не песочница (по умолчанию выкл.).
@@ -157,21 +157,21 @@ python -m venv .venv
 {
   "mcpServers": {
     "sketchup": {
-      "command": "C:\\path\\to\\sketchup-mcp2\\.venv\\Scripts\\sketchup-mcp2.exe",
+      "command": "C:\\path\\to\\sketchup-mcp2\\.venv\\Scripts\\magix-sketchup-mcp.exe",
       "env": { "SKETCHUP_MCP_TOKEN": "<токен из Settings>" }
     }
   }
 }
 ```
 
-Для Linux/macOS — `.venv/bin/sketchup-mcp2`. Вариант с `uv`:
+Для Linux/macOS — `.venv/bin/magix-sketchup-mcp`. Вариант с `uv`:
 
 ```json
 {
   "mcpServers": {
     "sketchup": {
       "command": "uv",
-      "args": ["run", "--directory", "C:/path/to/sketchup-mcp2", "sketchup-mcp2"],
+      "args": ["run", "--directory", "C:/path/to/sketchup-mcp2", "magix-sketchup-mcp"],
       "env": { "SKETCHUP_MCP_TOKEN": "<токен из Settings>" }
     }
   }

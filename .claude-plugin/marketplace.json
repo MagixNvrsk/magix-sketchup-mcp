@@ -1,14 +1,14 @@
 {
-  "name": "sketchup-mcp2",
-  "description": "sketchup-mcp2: MCP server and SketchUp extension for automating a running SketchUp model.",
+  "name": "magix-sketchup-mcp",
+  "description": "magix-sketchup-mcp: MCP server and SketchUp extension for automating a running SketchUp model.",
   "owner": {
     "name": "MagixNvrsk",
     "url": "https://github.com/MagixNvrsk/sketchup-mcp2"
   },
   "plugins": [
     {
-      "name": "sketchup-mcp2",
-      "source": "./integrations/claude/sketchup-mcp2",
+      "name": "magix-sketchup-mcp",
+      "source": "./integrations/claude/magix-sketchup-mcp",
       "description": "Create and edit SketchUp geometry, materials, scenes and exports through MCP."
     }
   ]

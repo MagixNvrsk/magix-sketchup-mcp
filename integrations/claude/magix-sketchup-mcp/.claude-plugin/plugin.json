@@ -1,8 +1,8 @@
 {
-  "name": "sketchup-mcp2",
-  "displayName": "sketchup-mcp2",
+  "name": "magix-sketchup-mcp",
+  "displayName": "magix-sketchup-mcp",
   "version": "0.16.0",
-  "description": "MCP server and SketchUp extension for automating a running SketchUp model: geometry, materials, tags, scenes, exports, knowledge and validation.",
+  "description": "MCP server (magix-sketchup-mcp) and SketchUp extension for automating a running SketchUp model: geometry, materials, tags, scenes, exports, knowledge and validation.",
   "author": {
     "name": "MagixNvrsk",
     "url": "https://github.com/MagixNvrsk/sketchup-mcp2"

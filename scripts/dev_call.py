@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Call sketchup-mcp2 tools directly from the shell, bypassing an MCP client.
+"""Call magix-sketchup-mcp tools directly from the shell, bypassing an MCP client.
 
 Usage (from the fork root):
 
@@ -55,7 +55,7 @@ def _doctor() -> int:
     from sketchup_mcp import __version__ as client_version
     from sketchup_mcp import compat
 
-    print(f"client: sketchup-mcp2 v{client_version} (needs plugin v{compat.MIN_RUBY} or newer)")
+    print(f"client: magix-sketchup-mcp v{client_version} (needs plugin v{compat.MIN_RUBY} or newer)")
     plugins = compat.installed_plugin_dir()
     if plugins is None:
         print("installed plugin: not found (set SKETCHUP_PLUGINS_DIR to point at Plugins)")
@@ -146,7 +146,7 @@ async def _run_batch_file(path: str, raw: bool) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Directly call sketchup-mcp2 tools, without an MCP client.")
+        description="Directly call magix-sketchup-mcp tools, without an MCP client.")
     parser.add_argument("tool", nargs="?",
                         help="MCP or wire tool name, e.g. get_model_info or chamfer_edge")
     parser.add_argument("--args", default="{}",

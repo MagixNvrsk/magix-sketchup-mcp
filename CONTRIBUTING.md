@@ -38,7 +38,7 @@ gem install --user-install rubyzip
 ```bash
 uv pip install -e .
 python -m sketchup_mcp          # direct
-uvx sketchup-mcp2               # production-style (from PyPI)
+uvx magix-sketchup-mcp          # production-style (from PyPI)
 ```
 
 ## Tests

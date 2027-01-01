@@ -9,7 +9,7 @@ Say what is affected, how to reproduce it, and what an attacker gains. Fixes go 
 ## Scope
 
 - The SketchUp plugin's TCP server: the token handshake, framing and the per-client limits, and the `eval_ruby` gate.
-- The Python MCP server (`sketchup-mcp2`): the client side of the handshake, and what it sends and reports.
+- The Python MCP server (`magix-sketchup-mcp`): the client side of the handshake, and what it sends and reports.
 
 Some behaviour is by design and described in the README's [Security model](README.md#security-model): `eval_ruby` runs arbitrary Ruby for a client that has the token while the gate is open, and the traffic is not encrypted. A way to connect or run a tool without the token, to learn the token, or to run Ruby with the gate closed is in scope.
 
