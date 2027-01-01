@@ -169,7 +169,7 @@ module MCPforSketchUp
         tx = 2.0 * d * nx
         ty = 2.0 * d * ny
         tz = 2.0 * d * nz
-        F.transformation([a, b, c, 0.0, b, e, f, 0.0, c, f, i, 0.0, tx, ty, tz, 1.0])
+        [a, b, c, 0.0, b, e, f, 0.0, c, f, i, 0.0, tx, ty, tz, 1.0]
       end
 
       def self.reverse_copy_faces(entity, depth = 0)

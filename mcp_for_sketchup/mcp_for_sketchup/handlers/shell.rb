@@ -35,50 +35,48 @@ module MCPforSketchUp
           raise SE.new(-32602, "entity #{id} is not a closed solid")
         end
         rings, zmin, zmax = extract_rings(entity, thickness)
-        inner_rings = rings.map { |ring| offset_ring(ring, thickness) }
-        inner_volume = nil
-        result = nil
-        O.run(model, "Shell") do
-          inner = build_inner_group(model, inner_rings, zmin, zmax)
-          inner_metrics = G.shell_metrics(inner)
-          inner_volume = inner_metrics[:volume_mm3]
-          raise SE.new(-32603, "shell inner solid is not closed") unless inner_metrics[:closed]
-          bool = Handlers::Operations.boolean_operation(
-            "target_id" => entity.entityID.to_s, "tool_id" => inner.entityID.to_s,
-            "operation" => "difference", "delete_originals" => false
-          )
-          shell_id = bool["id"]
-          shell = E.find_deep!(shell_id)
-          source_layer = entity.layer rescue nil
-          shell.name = "Shell_#{Time.now.strftime('%Y%m%d_%H%M%S_%L')}"
-          shell.layer = source_layer if source_layer && shell.respond_to?(:layer=)
-          inner.erase! if inner.respond_to?(:erase!) && inner.valid?
-          entity.erase! if entity.respond_to?(:erase!) && entity.valid?
-          shell_metrics = G.shell_metrics(shell)
-          expected = outer[:volume_mm3].to_f - inner_volume.to_f
-          actual = shell_metrics[:volume_mm3].to_f
-          unless shell_metrics[:closed] && actual > 0.0
-            raise SE.new(-32603, "shell result is not a closed solid")
-          end
-          unless expected > 0.0 && (actual - expected).abs / expected <= 0.005
-            raise SE.new(-32603,
-              "shell wall volume mismatch: expected #{expected.round(1)} mm³, got #{actual.round(1)} mm³")
-          end
-          if shell.respond_to?(:set_attribute)
-            shell.set_attribute("MCPforSketchUp_Shell", "volume_mm3", actual)
-            shell.set_attribute("MCPforSketchUp_Shell", "wall_volume_mm3", expected)
-            shell.set_attribute("MCPforSketchUp_Shell", "thickness_mm", thickness.to_f)
-            shell.set_attribute("MCPforSketchUp_Shell", "expected_wall_volume_mm3", expected)
-            shell.set_attribute("MCPforSketchUp_Shell", "closed", true)
-          end
-          result = {
-            "id" => shell.entityID, "type" => "group", "volume_mm3" => actual,
-            "wall_volume_mm3" => expected, "thickness_mm" => thickness.to_f,
-            "bbox_mm" => F.world_bbox_mm(shell), "closed" => true,
-            "warnings" => []
-          }
+        if (zmax - zmin) <= 2.0 * thickness
+          raise SE.new(-32602, "thickness_mm #{thickness} is too large for height #{zmax - zmin} mm")
         end
-        result
+        inner_rings = rings.map { |ring| offset_ring(ring, thickness) }
+        inner_zmin = zmin + thickness
+        inner_zmax = zmax - thickness
+        inner = build_inner_group(model, inner_rings, inner_zmin, inner_zmax)
+        inner_metrics = G.shell_metrics(inner)
+        inner_volume = inner_metrics[:volume_mm3]
+        raise SE.new(-32603, "shell inner solid is not closed") unless inner_metrics[:closed]
+        inner.erase! if inner.respond_to?(:erase!) && inner.valid?
+
+        source_layer = entity.layer rescue nil
+        shell = entity.parent.entities.add_group
+        add_solid_faces(shell.entities, rings, zmin, zmax, false)
+        add_solid_faces(shell.entities, inner_rings, inner_zmin, inner_zmax, true)
+        shell.name = "Shell_#{Time.now.strftime('%Y%m%d_%H%M%S_%L')}"
+        shell.layer = source_layer if source_layer && shell.respond_to?(:layer=)
+        entity.erase! if entity.respond_to?(:erase!) && entity.valid?
+        shell_metrics = G.shell_metrics(shell)
+        expected = outer[:volume_mm3].to_f - inner_volume.to_f
+        actual = shell_metrics[:volume_mm3].to_f
+        unless shell_metrics[:closed] && actual > 0.0
+          raise SE.new(-32603, "shell result is not a closed solid")
+        end
+        unless expected > 0.0 && (actual - expected).abs / expected <= 0.005
+          raise SE.new(-32603,
+            "shell wall volume mismatch: expected #{expected.round(1)} mm³, got #{actual.round(1)} mm³")
+        end
+        if shell.respond_to?(:set_attribute)
+          shell.set_attribute("MCPforSketchUp_Shell", "volume_mm3", actual)
+          shell.set_attribute("MCPforSketchUp_Shell", "wall_volume_mm3", expected)
+          shell.set_attribute("MCPforSketchUp_Shell", "thickness_mm", thickness.to_f)
+          shell.set_attribute("MCPforSketchUp_Shell", "expected_wall_volume_mm3", expected)
+          shell.set_attribute("MCPforSketchUp_Shell", "closed", true)
+        end
+        {
+          "id" => shell.entityID, "type" => "group", "volume_mm3" => actual,
+          "wall_volume_mm3" => expected, "thickness_mm" => thickness.to_f,
+          "bbox_mm" => F.world_bbox_mm(shell), "closed" => true,
+          "warnings" => []
+        }
       end
 
       def self.extract_rings(entity, thickness)
@@ -107,6 +105,17 @@ module MCPforSketchUp
           ring.reverse! if signed_area_2d(ring) < 0.0
           ring
         end
+        if rings[0].length == rings[1].length
+          n = rings[0].length
+          best = (0...n).min_by do |k|
+            (0...n).sum do |i|
+              dx = rings[0][i][0] - rings[1][(i + k) % n][0]
+              dy = rings[0][i][1] - rings[1][(i + k) % n][1]
+              dx * dx + dy * dy
+            end
+          end
+          rings[1] = rings[1].rotate(best) if best && best != 0
+        end
         [rings, sorted.first, sorted.last]
       end
 
@@ -119,8 +128,8 @@ module MCPforSketchUp
           dy = b[1] - a[1]
           len = Math.hypot(dx, dy)
           raise SE.new(-32602, "shell profile has a zero-length edge") if len < 1e-9
-          nx = dy / len
-          ny = -dx / len
+          nx = -dy / len
+          ny = dx / len
           x0 = a[0] + nx * t
           y0 = a[1] + ny * t
           vx = dx / len
@@ -165,28 +174,27 @@ module MCPforSketchUp
       end
 
       def self.seg_intersect?(a, b, c, d)
-        def orient(p, q, r)
+        orient = lambda do |p, q, r|
           (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
         end
-        o1 = orient(a, b, c); o2 = orient(a, b, d)
-        o3 = orient(c, d, a); o4 = orient(c, d, b)
+        o1 = orient.call(a, b, c); o2 = orient.call(a, b, d)
+        o3 = orient.call(c, d, a); o4 = orient.call(c, d, b)
         (o1 * o2 < 0) && (o3 * o4 < 0)
       end
 
-      def self.build_inner_group(model, rings, zmin, zmax)
-        bottom = rings[0]
-        top = rings[1]
+      def self.to3d(p, z)
+        Geom::Point3d.new(U.mm_to_inch(p[0]), U.mm_to_inch(p[1]), U.mm_to_inch(z))
+      end
+
+      def self.add_solid_faces(ents, rings, zmin, zmax, reverse_faces)
+        bottom, top = rings
         raise SE.new(-32602, "shell cap loops differ in vertex count") unless bottom.length == top.length
-        group = model.active_entities.add_group
-        ents = group.entities
-        def self.to3d(p, z)
-          Geom::Point3d.new(U.mm_to_inch(p[0]), U.mm_to_inch(p[1]), U.mm_to_inch(z))
-        end
         bf = ents.add_face(bottom.map { |p| to3d(p, zmin) })
         tf = ents.add_face(top.map { |p| to3d(p, zmax) })
-        raise SE.new(-32603, "shell inner cap failed") if bf.nil? || tf.nil?
+        raise SE.new(-32603, "shell cap failed") if bf.nil? || tf.nil?
         bf.reverse! if bf.normal.z > 0
         tf.reverse! if tf.normal.z < 0
+        faces = [bf, tf]
         n = bottom.length
         n.times do |i|
           j = (i + 1) % n
@@ -194,8 +202,16 @@ module MCPforSketchUp
             to3d(bottom[i], zmin), to3d(bottom[j], zmin),
             to3d(top[j], zmax), to3d(top[i], zmax)
           )
-          raise SE.new(-32603, "shell inner side failed") if quad.nil?
+          raise SE.new(-32603, "shell side failed") if quad.nil?
+          faces << quad
         end
+        faces.each(&:reverse!) if reverse_faces
+        faces
+      end
+
+      def self.build_inner_group(model, rings, zmin, zmax)
+        group = model.active_entities.add_group
+        add_solid_faces(group.entities, rings, zmin, zmax, false)
         group
       end
     end

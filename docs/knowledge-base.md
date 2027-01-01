@@ -820,7 +820,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Returns:** JSON {id, type, volume_mm3|null, closed, faces, edges}.
 - **Notes / limits:** Read-only: changes nothing and adds no undo step. The entity must be a group or component instance. `closed` is true only when every direct edge belongs to exactly two faces (nested children are not traversed). When the shell is open, volume_mm3 is null.
 - **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
-- **Live check:** PENDING (live smoke 0.19.0) (—)
+- **Live check:** PASS (smoke 0.19.0) (2027-01-01)
 
 ### `mirror_entities`
 
@@ -829,7 +829,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Returns:** See handler response and tests.
 - **Notes / limits:** mode=copy (default) creates mirrored copies; mode=move creates them and deletes the originals, all in one undo step. Shared component instances are refused with -32602. mode=move is refused inside batch. Returns JSON {created, deleted, plane, mirrored_bbox_mm, closed_count, warnings}.
 - **Example payload (shape; replace placeholders with real values):** `{"entity_ids": "<value>", "plane": "<value>"}`
-- **Live check:** PENDING (live smoke 0.19.0) (—)
+- **Live check:** PASS (smoke 0.19.0) (2027-01-01)
 
 ### `model_settings`
 
@@ -1135,7 +1135,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Returns:** See handler response and tests.
 - **Notes / limits:** Offsets the two cap loops inward by thickness_mm and subtracts the inner solid from the outer one. Returns JSON {id, type, volume_mm3, wall_volume_mm3, thickness_mm, bbox_mm, closed, warnings}.
 - **Example payload (shape; replace placeholders with real values):** `{"entity_id": "<id>", "thickness_mm": 0.0}`
-- **Live check:** PENDING (live smoke 0.19.0) (—)
+- **Live check:** PASS (smoke 0.19.0) (2027-01-01)
 
 ### `show_all`
 
@@ -1180,7 +1180,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Returns:** See handler response and tests.
 - **Notes / limits:** Returns JSON {id, type, volume_mm3, bbox_mm, faces, edges, path_length_mm, sections, closed, self_intersection_risk, warnings}.
 - **Example payload (shape; replace placeholders with real values):** `{"path": "Value", "profile": "<value>"}`
-- **Live check:** PENDING (live smoke 0.19.0) (—)
+- **Live check:** PASS (smoke 0.19.0) (2027-01-01)
 
 ### `transform_component`
 
