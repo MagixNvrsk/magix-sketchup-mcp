@@ -4,6 +4,7 @@ Both parts of the project share one version line: the MCP server (`magix-sketchu
 
 ## 0.18.0 — 2027-01-01
 
+- **Metadata/attribution:** the plugin `ext.creator` and Python package `authors` now credit **Magix**; upstream copyright and attribution remain in `LICENSE`, `NOTICE` and README. Release build for 0.18.0 (wheel, sdist, `.rbz`) and README release/build notes updated.
 - **New `loft_profiles` tool:** closed solid transitions between 2–16 profiles (points in world mm or entity_id loops), optional superellipse morphing for two circles/ellipses/rectangles, twist ±300° with linear/ease distribution, caps, and closed volume validation. Non-planar side panels are triangulated internally; `faces` reports logical panels (`segments*(levels-1)+caps`). One undo step, group `Loft_<stamp>`, KB policy and `geometry_check --profile loft` added.
 - **Lazy `list_entities`:** filtering and exact `total` are computed from lightweight `[entity, type]` pairs; `bbox_mm`, `length_mm` and placement are computed only for the returned page (order/offset/truncated/concise/types unchanged).
 - **Opt-in auto-start for the SketchUp plugin:** Settings checkbox `Start MCP server automatically when SketchUp opens` (default off), `SKETCHUP_MCP_AUTOSTART=1/0` one-launch override, scheduled via `UI.start_timer`.

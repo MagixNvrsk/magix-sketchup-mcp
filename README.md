@@ -1,6 +1,6 @@
 # MCP-сервер для SketchUp
 
-[![test](https://github.com/zinin/sketchup-mcp2/actions/workflows/test.yml/badge.svg)](https://github.com/zinin/sketchup-mcp2/actions/workflows/test.yml)
+[![test](https://github.com/MagixNvrsk/magix-sketchup-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/MagixNvrsk/magix-sketchup-mcp/actions/workflows/test.yml)
 
 > Подключите ИИ-клиент с поддержкой [Model Context Protocol](https://modelcontextprotocol.io/) к SketchUp для управления 3D-моделированием.
 
@@ -302,6 +302,26 @@ ruby test/run_all.rb                       # Ruby-тесты; на Windows 1111 
 - После правки `docs/knowledge-base.md`: `python scripts/knowledge_sync.py --write`.
 - `scripts/preflight.py --help` — все режимы; `scripts/geometry_check.py --profile gazebo-final` — проверка итоговой беседки, `--profile winter-pavilion` — зимнего павильона.
 - Карта развития: [`docs/roadmap.md`](docs/roadmap.md); правила для ИИ: [`AGENTS.md`](AGENTS.md), техническая база: [`docs/knowledge-base.md`](docs/knowledge-base.md).
+
+## Релизная сборка
+
+Текущая версия — `0.18.0` (единый `VERSION` для Python-пакета и плагина; версия продублирована в `pyproject.toml`, `src/sketchup_mcp/__init__.py`, `mcp_for_sketchup.rb`, `core/compat.rb`, `core/compat.rb`-манифестах и `uv.lock`).
+
+```powershell
+# Python: wheel + sdist в dist/
+uv build
+uvx twine check dist/*
+
+# SketchUp-плагин: .rbz в mcp_for_sketchup/
+rake plugin:build
+```
+
+Ожидаемые артефакты: `dist/magix_sketchup_mcp-0.18.0-py3-none-any.whl`, `dist/magix_sketchup_mcp-0.18.0.tar.gz`, `mcp_for_sketchup/mcp_for_sketchup_v0.18.0.rbz`. Для публикации в Releases `.rbz` нужно подписать через Trimble signing service (получится `mcp_for_sketchup_v0.18.0-signed.rbz`; неподписанный файл не публикуется) — см. [`docs/release.md`](docs/release.md). Перед публикацией прогоняются `pytest tests/ -q`, `ruby test/run_all.rb`, `preflight.py` и живой smoke.
+
+## Метаданные
+
+- Автор/издатель форка в метаданных MCP-сервера и плагина: **Magix** (`pyproject.toml` → `authors`, `mcp_for_sketchup/mcp_for_sketchup.rb` → `ext.creator`).
+- Исходный проект и обязательные копирайты/атрибуция сохранены в [`LICENSE`](LICENSE), [`NOTICE`](NOTICE) и разделе «Благодарности».
 
 ## Лицензия
 

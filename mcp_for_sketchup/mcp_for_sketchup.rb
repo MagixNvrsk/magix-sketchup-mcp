@@ -7,7 +7,7 @@ module MCPforSketchUp
     ext.description = 'Model Context Protocol server for SketchUp'
     ext.version     = '0.18.0'
     ext.copyright   = '2026'
-    ext.creator     = 'Alexander Zinin'
+    ext.creator     = 'Magix'
 
     Sketchup.register_extension(ext, true)
 
