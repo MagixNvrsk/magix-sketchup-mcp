@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "sketchup-mcp2": {
+      "command": "uvx",
+      "args": ["--from", "sketchup-mcp2==0.16.0", "sketchup-mcp2"],
+      "env_vars": [
+        "PATH",
+        "HOME",
+        "SKETCHUP_MCP_TOKEN",
+        "SKETCHUP_MCP_HOST",
+        "SKETCHUP_MCP_PORT",
+        "SKETCHUP_MCP_TIMEOUT",
+        "SKETCHUP_MCP_SAFE_MODE",
+        "SKETCHUP_MCP_CONTEXT_LOG"
+      ],
+      "tool_timeout_sec": 600
+    }
+  }
+}

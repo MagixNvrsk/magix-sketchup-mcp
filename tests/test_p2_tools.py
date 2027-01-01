@@ -107,6 +107,23 @@ async def test_state_snapshot_compare_default_and_false():
                         ("state_snapshot", {"compare": False})]
 
 
+async def test_activity_log_forwards_params_and_defaults():
+    captured: list = []
+
+    async def fake(name, args):
+        captured.append((name, args))
+        return _ruby_result({"tracked": True, "events": []})
+
+    with _mock_connection(side_effect=fake):
+        from sketchup_mcp.tools import activity_log
+        await activity_log(ctx=None)  # type: ignore[arg-type]
+        await activity_log(ctx=None, origin="user", since_seq=4, limit=10)  # type: ignore[arg-type]
+    assert captured == [
+        ("activity_log", {"origin": "all", "since_seq": 0, "limit": 50}),
+        ("activity_log", {"origin": "user", "since_seq": 4, "limit": 10}),
+    ]
+
+
 @pytest.mark.parametrize("tool,payload,bad", [
     ("ruby_api_lookup", {"query": ""}, "query"),
     ("ruby_api_lookup", {"query": "x", "limit": 0}, "limit"),
@@ -114,6 +131,10 @@ async def test_state_snapshot_compare_default_and_false():
     ("describe_sketchup_type", {"type": ""}, "type"),
     ("pick_entity", {"x": "a", "y": 1}, "x"),
     ("state_snapshot", {"compare": "maybe"}, "compare"),
+    ("activity_log", {"origin": "bogus"}, "origin"),
+    ("activity_log", {"since_seq": -1}, "since_seq"),
+    ("activity_log", {"limit": 0}, "limit"),
+    ("activity_log", {"limit": 201}, "limit"),
 ])
 async def test_p2_invalid_params_rejected(tool, payload, bad):
     with _mock_connection():
@@ -133,3 +154,9 @@ async def test_p2_schemas_have_expected_properties():
     assert set(tools["pick_entity"].inputSchema["properties"]) == {"x", "y"}
     assert set(tools["state_snapshot"].inputSchema["properties"]) == {"compare"}
     assert tools["state_snapshot"].inputSchema["properties"]["compare"]["default"] is True
+    props = tools["activity_log"].inputSchema["properties"]
+    assert set(props) == {"origin", "since_seq", "limit"}
+    assert props["origin"]["default"] == "all"
+    assert props["since_seq"]["default"] == 0
+    assert props["limit"]["default"] == 50
+    assert props["limit"]["maximum"] == 200

@@ -48,6 +48,9 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     # R8: viewport pick and state snapshot/diff (read-only, no model changes).
     "pick_entity": _READ,
     "state_snapshot": _READ,
+    # R8 tail: observer-recorded activity log. Read-only and cursor-based
+    # (since_seq): no model or buffer changes, so a retry returns the same page.
+    "activity_log": _READ,
     "list_layers": _READ,
     "get_selection": _READ,
     # Read-only for the model and the files: it writes neither. With

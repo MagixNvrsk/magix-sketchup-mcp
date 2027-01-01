@@ -1,0 +1,20 @@
+{
+  "name": "sketchup-mcp2",
+  "interface": {
+    "displayName": "sketchup-mcp2"
+  },
+  "plugins": [
+    {
+      "name": "sketchup-mcp2",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sketchup-mcp2"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Design"
+    }
+  ]
+}

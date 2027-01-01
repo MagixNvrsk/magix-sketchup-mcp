@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sketchup-mcp2": {
+      "command": "uvx",
+      "args": ["--from", "sketchup-mcp2==0.16.0", "sketchup-mcp2"],
+      "env": {
+        "SKETCHUP_MCP_TOKEN": "${SKETCHUP_MCP_TOKEN}"
+      }
+    }
+  }
+}

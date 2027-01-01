@@ -39,3 +39,7 @@ Thumbs.db
 .claude/
 .idea/
 .gemini/
+
+# Plugin manifests shipped with the integrations (not local tooling)
+!integrations/claude/sketchup-mcp2/.mcp.json
+!integrations/codex/plugins/sketchup-mcp2/.mcp.json

@@ -2,6 +2,13 @@
 
 Both parts of the project share one version line: the MCP server (`sketchup-mcp2` on PyPI) and the SketchUp plugin (`mcp_for_sketchup_vX.Y.Z-signed.rbz` on the [GitHub Releases](https://github.com/zinin/sketchup-mcp2/releases) page). A release that ships one side leaves the other's version as it was; [`docs/release.md`](docs/release.md) describes how releases are made.
 
+## 0.16.0 — 2027-01-01
+
+- **New read-only tool `activity_log`** (R8 tail): resident SketchUp observers (`ModelObserver`, `EntitiesObserver`, `SelectionObserver`, plus an `AppObserver` that re-attaches them on `onNewModel`/`onOpenModel`/`onActivateModel`) record lightweight events into an in-memory 200-event ring buffer. `Dispatch` wraps MCP handler calls in `Activity.with_mcp_origin`, so events caused by tool calls carry origin `mcp` and edits made in the SketchUp UI carry origin `user`. `activity_log(origin, since_seq, limit)` returns counters and the events after the cursor `since_seq` (page with `next_since_seq` while `truncated` is true); it never changes the model and is cursor-based, so a retry returns the same page. Observer callbacks are guarded and never raise into the UI. Ruby handler `handlers/activity.rb`, installed from `main.rb`.
+- **Plugin manifests for Claude Code and Codex** (optional item): `.claude-plugin/marketplace.json`, `integrations/claude/sketchup-mcp2/{.claude-plugin/plugin.json,.mcp.json,README.md}`, `integrations/codex/{.agents/plugins/marketplace.json,plugins/sketchup-mcp2/{.codex-plugin/plugin.json,.mcp.json},README.md}`. Both launch `uvx --from sketchup-mcp2==0.16.0 sketchup-mcp2` and pass `SKETCHUP_MCP_TOKEN`; `tests/test_plugin_manifests.py` pins the manifest versions, launch arguments, marketplaces and README pins to the package version.
+- **Process rules R10a/c/d/e** recorded in `AGENTS.md` ("Process (roadmap R10 — model faster)"); the leftovers registry in the roadmap is updated (R9 mentions and the MCP App viewport still wait for client support).
+- **Context size on 0.16.0:** `tools/list` is 128 518 serialized chars for 107 tools (37 103 docstrings + 61 006 schema); the strategy prompt stays 8 875 chars.
+
 ## 0.15.0 — 2027-01-01
 
 - **New read-only reflection tools `ruby_api_lookup` / `describe_sketchup_type`** (R7): a plugin-side index of 37 key SketchUp/Geom classes (instance_methods, `Method#arity`, `Method#parameters`, constants). `ruby_api_lookup("pushpull")` tells where the method lives and its signature; `describe_sketchup_type("Sketchup::Face")` returns kind, superclass, ancestors, methods and constants; unknown names return up to 5 suggestions instead of an error. No network, no eval_ruby. Ruby handler `handlers/introspection.rb`.

@@ -1,0 +1,30 @@
+{
+  "name": "sketchup-mcp2",
+  "version": "0.16.0",
+  "description": "MCP server and SketchUp extension for automating a running SketchUp model.",
+  "author": {
+    "name": "MagixNvrsk"
+  },
+  "homepage": "https://github.com/MagixNvrsk/sketchup-mcp2",
+  "repository": "https://github.com/MagixNvrsk/sketchup-mcp2",
+  "license": "MIT",
+  "keywords": [
+    "sketchup",
+    "3d",
+    "mcp",
+    "modeling"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "sketchup-mcp2",
+    "shortDescription": "Automate a running SketchUp model",
+    "longDescription": "Connects Codex to a running SketchUp through the sketchup-mcp2 MCP server and extension. Create and edit geometry, materials, tags and scenes; inspect the model with screenshots and plan projections; use the knowledge base and geometry validator; export results. Requires the sketchup-mcp2 SketchUp extension and the MCP token in SKETCHUP_MCP_TOKEN.",
+    "developerName": "MagixNvrsk",
+    "category": "Design",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/MagixNvrsk/sketchup-mcp2"
+  }
+}

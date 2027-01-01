@@ -1,14 +1,14 @@
 # sketchup-mcp2 Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.15.0** (verified 2027-01-01).
+Current for version **0.16.0** (verified 2027-01-01).
 
 ## How to use this base
 
 - **AI entry point:** root [`AGENTS.md`](../AGENTS.md). Read it and this file before any task.
 - **Canonical sections below:** project overview, constraints, commands, configuration, architecture, complete tool reference, practical MCP cheatsheet, project map, Ruby cookbook, playbooks, live checks, troubleshooting, performance and maintenance.
-- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 106 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
-- **Full live acceptance:** [`docs/m7-full-checklist.md`](m7-full-checklist.md) — 98/98 PASS on 2026-12-31; `export_plan_projection` (added in 0.12.0) smoke-checked live on 2026-12-31; `look` (added in 0.13.0) smoke-checked live on 2027-01-01.
+- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 107 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
+- **Full live acceptance:** [`docs/m7-full-checklist.md`](m7-full-checklist.md) — 98/98 PASS on 2026-12-31; `export_plan_projection` (added in 0.12.0) smoke-checked live on 2026-12-31; `look` (added in 0.13.0) smoke-checked live on 2027-01-01; `activity_log` (added in 0.16.0) smoke-checked live on 2027-01-01.
 - **Release process:** [`docs/release.md`](release.md).
 - **History and reports:** `docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, benchmark reports.
 - **Lazy domain knowledge (no SQL):** [`knowledge/INDEX.md`](../knowledge/INDEX.md) is the routing table; open only triggered topic files (solid_modeling, roof, walls, openings, foundation, site, floors, heating, loads, textures). `scripts/kb.py topics|get|rules|search|check` is the CLI; `AGENTS.md` stays a short always-loaded core (<= 80 lines). Checked machine rules live in topic metadata (`checked: true`); unchecked topics are notes only.
@@ -68,7 +68,7 @@ uv run pytest tests/ -q        # Python (pytest); the wire-contract test runs on
 #   tests that read the plugin's source or the docs (marker `checkout`, fixture `ruby_const`) skip in the sdist, which ships the Python side only
 
 # Live integration smoke-check (requires SketchUp running + plugin started)
-python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 106-tool checklist)
+python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 107-tool checklist)
 
 # Lazy knowledge base, geometry postconditions and texture catalog
 python scripts/kb.py check
@@ -78,10 +78,10 @@ python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,o
 python scripts/texture_library.py --write-catalog
 ```
 
-- Test baseline at 2027-01-01: Python `424 passed, 1 skipped`; Ruby `1072 runs, 5271 assertions, 3 failures, 5 errors, 1 skip` — only the known Windows baseline (4× `TestLogger` EACCES, `TestPackageOutput`, `TestSettingsValidator`, 2× `TestApplicationFileUri`); no new failures are acceptable.
+- Test baseline at 2027-01-01: Python `437 passed, 1 skipped`; Ruby `1081 runs, 5348 assertions, 3 failures, 5 errors, 1 skip` — only the known Windows baseline (4× `TestLogger` EACCES, `TestPackageOutput`, `TestSettingsValidator`, 2× `TestApplicationFileUri`); no new failures are acceptable.
 - Other example scripts in `examples/`: `smoke_multi_client.py` (multi-client load check).
 - Unattended live checks on a Windows VM are described in **Live checks on a Windows VM, unattended** below.
-- Full live checklist for all 106 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01; `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot` and the SketchUp-backed resources live smoke 2027-01-01).
+- Full live checklist for all 107 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01; `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot` and the SketchUp-backed resources live smoke 2027-01-01; `activity_log` live smoke 2027-01-01).
 - Generate/check the knowledge base: `python scripts/knowledge_sync.py --write` / `--check`; preflight includes this check.
 
 ## Configuration
@@ -153,7 +153,7 @@ JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSO
 
 All created geometry lives inside SketchUp **Groups** so it can be selected/moved/deleted as a unit.
 
-The complete per-tool reference (all 106 MCP tools, generated from `tools.py`) is in **Tool reference (all 106 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
+The complete per-tool reference (all 107 MCP tools, generated from `tools.py`) is in **Tool reference (all 107 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
 
 > **SketchUp version requirement (viewport screenshot only):** `get_viewport_screenshot` was verified on SketchUp 2026 and 2027. Only `Sketchup::Camera#is_2d?` is a hard floor (introduced in SU 2018); the behaviors of `view.camera=` (synchronous) and `Sketchup::RenderingOptions["RenderMode"]` (writable enum) were empirically confirmed on 2026/2027 and may differ on earlier versions. Older SketchUp builds are not tested and not officially supported by this tool. All other tools target the same baseline as the rest of the plugin.
 
@@ -207,7 +207,7 @@ With `SKETCHUP_MCP_SAFE_MODE=1` the `eval_ruby` wrapper adds `safe_mode=true` (a
 
 ### Context log (0.14.0)
 
-`SKETCHUP_MCP_CONTEXT_LOG=1` appends one JSON line per `tools/list` (`event`, `tools`, `serialized_chars`, `prompt_chars`) and per tool call (`event`, `tool`, `blocks`, `text_chars`, `image_bytes`, `is_error`, plus `error_code` on a SketchUp error) to `<tempdir>/sketchup_mcp_context.jsonl` (`SKETCHUP_MCP_CONTEXT_LOG_FILE` overrides). Arguments and result content are never logged, and a logging failure never breaks a call. Measured on 0.15.0: 106 tools, `tools/list` 126 722 serialized chars (36 258 in docstrings + 60 348 in schemas; about 32k tokens), `sketchup_modeling_strategy` prompt 8 875 chars. The 0.15.0 pass trimmed the 5 longest tool descriptions (~3.7k chars); the log is how to re-measure after description changes.
+`SKETCHUP_MCP_CONTEXT_LOG=1` appends one JSON line per `tools/list` (`event`, `tools`, `serialized_chars`, `prompt_chars`) and per tool call (`event`, `tool`, `blocks`, `text_chars`, `image_bytes`, `is_error`, plus `error_code` on a SketchUp error) to `<tempdir>/sketchup_mcp_context.jsonl` (`SKETCHUP_MCP_CONTEXT_LOG_FILE` overrides). Arguments and result content are never logged, and a logging failure never breaks a call. Measured on 0.15.0: 106 tools, `tools/list` 126 722 serialized chars (36 258 in docstrings + 60 348 in schemas; about 32k tokens), `sketchup_modeling_strategy` prompt 8 875 chars. The 0.15.0 pass trimmed the 5 longest tool descriptions (~3.7k chars); the log is how to re-measure after description changes. Measured on 0.16.0: 107 tools, `tools/list` 128 518 serialized chars (37 103 in docstrings + 61 006 in schemas), prompt 8 875 chars (the new tool adds ~1.8k chars).
 
 ### Ruby API introspection — `ruby_api_lookup`, `describe_sketchup_type` (0.15.0)
 
@@ -215,17 +215,36 @@ With `SKETCHUP_MCP_SAFE_MODE=1` the `eval_ruby` wrapper adds `safe_mode=true` (a
 
 ### Viewport pick and state snapshot — `pick_entity`, `state_snapshot` (0.15.0)
 
-`pick_entity(x, y)` calls `View#pick_helper(x, y)` with viewport pixels from the top-left corner (checked against `vpwidth`/`vpheight`, -32602 outside) and returns `{x, y, viewport, count, picked, entity|null, path[]}`: the best leaf entity `{id, name, type}` (containers also carry `tag` and `shared`) and the top-level-to-leaf path when `path_at` provides one. `state_snapshot(compare=true)` fingerprints top-level groups/components (ids and names), hidden layers, selection, active edit path and `modified?` and returns `{snapshot, compared_to_previous, changes}`; with compare and a previous snapshot of the same path/title, `changes` reports added/removed/renamed containers (counts and first 50 each) and changed modified?, selection, active path and hidden layers. Read-only; full observers are a separate ticket; handler `handlers/state.rb`.
+`pick_entity(x, y)` calls `View#pick_helper(x, y)` with viewport pixels from the top-left corner (checked against `vpwidth`/`vpheight`, -32602 outside) and returns `{x, y, viewport, count, picked, entity|null, path[]}`: the best leaf entity `{id, name, type}` (containers also carry `tag` and `shared`) and the top-level-to-leaf path when `path_at` provides one. `state_snapshot(compare=true)` fingerprints top-level groups/components (ids and names), hidden layers, selection, active edit path and `modified?` and returns `{snapshot, compared_to_previous, changes}`; with compare and a previous snapshot of the same path/title, `changes` reports added/removed/renamed containers (counts and first 50 each) and changed modified?, selection, active path and hidden layers. Read-only; handler `handlers/state.rb`. Observer-recorded changes (including edits made in the SketchUp UI) are served by `activity_log` (0.16.0).
 
 ### SketchUp-backed MCP resources (0.15.0)
 
 Besides `sketchup://guide/{topic}`, the Python server registers `sketchup://model` (get_model_info payload), `sketchup://object/{entity_id}` (get_component_info; a non-numeric id is rejected) and `sketchup://material/{name}` (exact-name row from list_materials; an unknown name lists up to 10 hints). All are `application/json` text and call the read-only SketchUp tools over the existing bridge (`resources.py`). Mention search and an MCP App viewport need client support and are not provided. The lazy guide `knowledge/ruby_api.md` "Writing Ruby that works on any SketchUp" (version check, reflection instead of hardcoded enums, start_operation/commit_operation, localized names, explicit return) is served by `get_guide` and `sketchup://guide/ruby_api`.
 
-## Tool reference (all 106 MCP tools)
+### Observers and activity log — `activity_log` (0.16.0)
+
+`handlers/activity.rb` keeps resident SketchUp observers attached to the active model: a `ModelObserver` (transactions start/commit/abort/undo/redo, active path, explode, place component, post-save), an `EntitiesObserver` on `model.entities` (element added/modified/removed, erase entities) and a `SelectionObserver` on `model.selection` (added/removed/bulk change/cleared, including the `onSelectedRemoved` alias SketchUp fires). An `AppObserver` registered via `Sketchup.add_observer` (`expectsStartupModelNotifications` true) attaches the three observers to models opened or created later (`onNewModel`, `onOpenModel`, `onActivateModel`) and detaches on `onCloseModel`; `main.rb` calls `Handlers::Activity.install!` at plugin load. Every observer callback is wrapped in `Activity.guard` — an error is swallowed and never reaches the SketchUp UI.
+
+Events are recorded in an in-memory ring buffer of `MAX_EVENTS = 200` entries (`dropped` counts evicted events); per-kind and per-origin counters keep aggregates even after eviction. `Dispatch.call_handler` wraps every handler call in `Activity.with_mcp_origin`, so events caused by MCP tool calls are tagged `origin: "mcp"` and edits made by the user in the SketchUp UI are tagged `origin: "user"` (`ModelObserver` transaction events fire at `commit_operation`, inside the wrapper for tool calls). `activity_log(origin="all", since_seq=0, limit=50)` is read-only for the model and cursor-based: it returns events with `seq > since_seq` (filtered by origin `all`/`user`/`mcp`), the first `limit` of them in order, with `truncated`, `latest_seq` and `next_since_seq` for paging; no state is cleared, so a retry with the same `since_seq` returns the same page. Invalid `origin`, negative `since_seq` or `limit` outside 1..200 are refused with -32602. Reply: `{tracked, origin, since_seq, latest_seq, next_since_seq, buffered, buffer_limit, dropped, total_matching, returned, truncated, counts, origins{user, mcp}, last_event_at, model{title, modified}, events[]}`; an event is `{seq, kind, origin, at, ...}` (entity events add `entity{id, name, type}` or `entity_id`; transaction events add `model` and `modified`). Read-only and retry-safe (`Dispatch::READ_ONLY_TOOLS`, `annotations.py`).
+
+### Claude Code / Codex plugin manifests (0.16.0)
+
+Optional distribution manifests: `.claude-plugin/marketplace.json` lists the Claude plugin at `integrations/claude/sketchup-mcp2/` (`.claude-plugin/plugin.json`, `.mcp.json`, `README.md`); `integrations/codex/.agents/plugins/marketplace.json` lists the Codex plugin at `integrations/codex/plugins/sketchup-mcp2/` (`.codex-plugin/plugin.json`, `.mcp.json`; `integrations/codex/README.md`). Both `.mcp.json` files launch `uvx --from sketchup-mcp2==<version> sketchup-mcp2` pinned to the package version; Claude passes `SKETCHUP_MCP_TOKEN` via `env`, Codex passes `SKETCHUP_MCP_TOKEN`, `SKETCHUP_MCP_HOST`, `SKETCHUP_MCP_PORT`, `SKETCHUP_MCP_TIMEOUT`, `SKETCHUP_MCP_SAFE_MODE`, `SKETCHUP_MCP_CONTEXT_LOG` via `env_vars` and sets `tool_timeout_sec: 600`. `tests/test_plugin_manifests.py` pins both manifest versions, launch args, marketplaces and README version pins to `pyproject.toml`; `.gitignore` re-includes the two integration `.mcp.json` files (the global rule ignores local `.mcp.json`).
+
+## Tool reference (all 107 MCP tools)
 
 Complete reference for every MCP tool: purpose, arguments, returns, notes/limits, example payload shape, and live-check status. Generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and `docs/m7-full-checklist.md`; refresh with `python scripts/knowledge_sync.py --write`.
 
 <!-- BEGIN TOOL REFERENCE -->
+### `activity_log`
+
+- **Purpose:** Read what changed in the model since a previous call, without changing the model.
+- **Arguments:** `origin` (Literal['all', 'user', 'mcp']), default `'all'` — Origin filter: user (SketchUp UI edits), mcp (tool calls), or all (default); `since_seq` (int), default `0` — Cursor: return events with seq greater than this (default 0; pass next_since_seq from the previous reply); `limit` (int), default `50` — Maximum events to return (default 50, max 200)
+- **Returns:** JSON {tracked, origin, since_seq, latest_seq, next_since_seq, buffered, buffer_limit, dropped, total_matching, returned, truncated, counts, origins, last_event_at, model{title, modified}, events[]}; each event is {seq, kind, origin, at, ...}.
+- **Notes / limits:** Resident SketchUp observers (model transactions, entities, selection) record lightweight events in an in-memory 200-event ring buffer. Events caused by MCP tool calls are tagged origin "mcp"; edits the user makes in the SketchUp UI are tagged origin "user". Read-only and cursor-based: the model is not touched and repeating the call with the same since_seq returns the same page. Page forward with next_since_seq while truncated is true.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** PASS (smoke 0.16.0) (2027-01-01)
+
 ### `add_3d_text`
 
 - **Purpose:** Create filled 3D text in the active editing context (one undo step).
@@ -1104,7 +1123,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Purpose:** Lightweight model state snapshot with a before/after diff between calls.
 - **Arguments:** `compare` (bool), default `True` — Compare with the previous snapshot from this session (default true)
 - **Returns:** JSON {snapshot: {fingerprint, title, path, modified, entity_count, top_level_containers, layers, selection_count, active_path}, compared_to_previous, changes|null}.
-- **Notes / limits:** Read-only: the model is not changed. Fingerprints top-level groups and components (ids and names), hidden layers, selection, active edit path and modified?. With compare=true the reply also carries `changes` against the previous snapshot of the same model path/title: added/removed/renamed container counts and the first 50 entries each, plus changed modified?, selection, active path and hidden layers. Full observers are a separate ticket; this compares call snapshots.
+- **Notes / limits:** Read-only: the model is not changed. Fingerprints top-level groups and components (ids and names), hidden layers, selection, active edit path and modified?. With compare=true the reply also carries `changes` against the previous snapshot of the same model path/title: added/removed/renamed container counts and the first 50 entries each, plus changed modified?, selection, active path and hidden layers. This compares call snapshots; for observer-recorded changes between calls (including edits made in the SketchUp UI) use activity_log.
 - **Example payload (shape; replace placeholders with real values):** `{}`
 - **Live check:** PASS (smoke 0.15.0) (2027-01-01)
 
@@ -1253,7 +1272,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.15.0**. Fork `MagixNvrsk/sketchup-mcp2`: MCP server (Python) + SketchUp extension (Ruby).
+Version **0.16.0**. Fork `MagixNvrsk/sketchup-mcp2`: MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 
@@ -1263,7 +1282,8 @@ Version **0.15.0**. Fork `MagixNvrsk/sketchup-mcp2`: MCP server (Python) + Sketc
   - `server.py`, `app.py`, `prompts.py`, `strategy_prompt.py`, `annotations.py` (`WIRE_NAMES`, `TOOL_ANNOTATIONS`).
 - **Ruby extension:** `mcp_for_sketchup/mcp_for_sketchup/`
   - `main.rb` — module loading and menu;
-  - `handlers/` — `dispatch.rb`, `geometry.rb`, `operations.rb`, `model.rb`, `materials.rb`, `view.rb`, `eval.rb`, `system.rb`, `joints.rb`, `export.rb`, `plan.rb`, `look.rb`, `files.rb`, `scene.rb`, `m6.rb`;
+  - `handlers/` — `dispatch.rb`, `geometry.rb`, `operations.rb`, `model.rb`, `materials.rb`, `view.rb`, `eval.rb`, `system.rb`, `joints.rb`, `export.rb`, `plan.rb`, `look.rb`, `files.rb`, `introspection.rb`, `state.rb`, `activity.rb`, `scene.rb`, `m6.rb`;
+  - `integrations/claude/sketchup-mcp2/`, `integrations/codex/`, `.claude-plugin/marketplace.json` — plugin manifests for Claude Code and Codex;
   - `core/` — `server.rb`, `config.rb`, `compat.rb`, `application.rb`, `auth.rb`, `logger.rb`;
   - `helpers/`, `ui/`.
 - **Build/version:** `VERSION`, `Rakefile`, `mcp_for_sketchup/package.rb`, `mcp_for_sketchup/mcp_for_sketchup.rb`.

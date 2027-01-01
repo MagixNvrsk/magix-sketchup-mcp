@@ -114,6 +114,7 @@ module MCPforSketchUp
         get_attribute list_attributes get_statistics
         list_layer_folders list_hatch_patterns get_hatch_pattern
         ruby_api_lookup describe_sketchup_type pick_entity state_snapshot
+        activity_log
       ].freeze
 
       # M-29 (spec §7.4): the arguments each wire name's handler reads. Any
@@ -141,6 +142,7 @@ module MCPforSketchUp
         "describe_sketchup_type"  => %w[type],
         "pick_entity"             => %w[x y],
         "state_snapshot"          => %w[compare],
+        "activity_log"            => %w[origin since_seq limit],
         "list_components"         => %w[recursive max_depth limit offset response_format],
         "get_component_info"      => %w[id],
         "find_components"         => %w[name layer type max_depth limit offset response_format],
@@ -246,6 +248,14 @@ module MCPforSketchUp
 
       def self.call_handler(tool, params)
         check_arguments!(tool, params)
+        if defined?(Handlers::Activity) && Handlers::Activity.respond_to?(:with_mcp_origin)
+          Handlers::Activity.with_mcp_origin { dispatch_tool(tool, params) }
+        else
+          dispatch_tool(tool, params)
+        end
+      end
+
+      def self.dispatch_tool(tool, params)
         case tool
         when "create_component"      then Handlers::Geometry.create_component(params)
         when "delete_component"      then Handlers::Geometry.delete_component(params)
@@ -263,6 +273,7 @@ module MCPforSketchUp
         when "describe_sketchup_type" then Handlers::Introspection.describe_sketchup_type(params)
         when "pick_entity"           then Handlers::State.pick_entity(params)
         when "state_snapshot"        then Handlers::State.state_snapshot(params)
+        when "activity_log"          then Handlers::Activity.activity_log(params)
         when "list_components"       then Handlers::Model.list_components(params)
         when "get_component_info"    then Handlers::Model.get_component_info(params)
         when "find_components"       then Handlers::Model.find_components(params)

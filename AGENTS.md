@@ -33,6 +33,13 @@ Instructions for AI agents in `sketchup-mcp2`. This file is the small always-loa
 - **Flue/chimney:** channel, clearance to combustibles and roof cutout with flashing; verify current standards before using numbers.
 - **Profiles:** run `demo` checks on demo models and `normative` checks only when verified data exists; do not fail a demo model for missing normative elements.
 
+## Process (roadmap R10 — model faster)
+
+- **R10a:** keep turns compact; do not mix modeling, explanation and publication in one turn — long mixed turns hit step limits (~49% of the Blender/SketchUp gap was pauses after step limits in that test).
+- **R10c:** split modeling and publication — report, README, checklist and commit are a separate step after model acceptance.
+- **R10d:** prefer coarser scene granularity where per-group tagging is not needed — merge repeated bricks/mortar/wood into monolithic solids/meshes; individual bricks only when explicitly requested.
+- **R10e:** for photo-based models, verify orientation and node composition against the reference photo before starting publication.
+
 ## Commands
 
 - Knowledge check: `python scripts/kb.py check` · topics: `python scripts/kb.py topics`

@@ -8,7 +8,7 @@
 
 Мост состоит из двух частей:
 
-- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `sketchup-mcp2`) — предоставляет ИИ-клиенту 106 типизированных инструментов по протоколу MCP.
+- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `sketchup-mcp2`) — предоставляет ИИ-клиенту 107 типизированных инструментов по протоколу MCP.
 - **Расширение SketchUp (Ruby)** в `mcp_for_sketchup/` — запускает TCP-сервер внутри SketchUp и применяет вызовы к живой модели.
 
 ## Витрина: беседка с мангальной печью — финальный тест по фото (31.12.2026)
@@ -117,6 +117,8 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Знания по запросу (`get_guide`, ресурс `sketchup://guide/{topic}`):** индекс 11 тем `knowledge/` и markdown-текст темы по требованию; генерируется из `knowledge/*.md` через `knowledge_sync.py --write`, работает без подключения к SketchUp.
 - **Ruby API по требованию (`ruby_api_lookup`, `describe_sketchup_type`):** reflection-индекс 37 ключевых классов SketchUp/Geom (методы, `arity`, `parameters`, константы, суперкласс/наследование); неизвестное имя — подсказки; без сети и `eval_ruby`.
 - **Pick и снимок состояния (`pick_entity`, `state_snapshot`):** выбор сущности в пикселях вьюпорта через `View#pick_helper` (id/имя/тип и путь) и лёгкий read-only снимок модели с diff «до/после» между вызовами.
+- **Журнал активности (`activity_log`):** постоянные observers SketchUp (транзакции, сущности, выделение) пишут события в кольцевой буфер; правки через MCP помечаются `origin: "mcp"`, правки пользователя в UI — `origin: "user"`; курсор `since_seq`, read-only, повтор безопасен.
+- **Плагины Claude Code и Codex:** манифесты в `integrations/claude/sketchup-mcp2/` и `integrations/codex/` (запуск `uvx --from sketchup-mcp2==<версия>`), маркетплейс `.claude-plugin/marketplace.json`; тест синхронизации `tests/test_plugin_manifests.py`.
 - **MCP-ресурсы:** `sketchup://model`, `sketchup://object/{id}`, `sketchup://material/{name}` и `sketchup://guide/{topic}`.
 - **Компактная сводка сцены (`summarize_scene`):** одна строка на объект с выбором `fields`, фильтром `query`, `root=id` для спуска в контейнер, `limit`/`offset` и `truncated`; тяжёлые поля (`bbox`, `children`, `materials`, `topology`) считаются только для возвращаемой страницы.
 - **Опциональный safe-mode для `eval_ruby`:** `SKETCHUP_MCP_SAFE_MODE=1` — статическая проверка кода (Ripper AST, иначе deny-list по токенам): запрещены eval/system/обратные кавычки/require/запись файлов/сеть/exit/ObjectSpace; это защита MCP-пути от prompt injection, не песочница (по умолчанию выкл.).
@@ -126,13 +128,13 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Теги и метаданные:** слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (SketchUp 2027).
 - **Твердотельные операции:** булевы операции, фаски/скругления, «шип-паз», сглаживание криволинейных групп.
 - **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, `rake plugin:build/install`, единый `VERSION` и база знаний с синхронизацией.
-- **Всего 106 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
+- **Всего 107 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
 
 ## Быстрый старт
 
 ### 1. Установить расширение SketchUp
 
-1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.15.0.rbz`.
+1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.16.0.rbz`.
 2. **Window → Extension Manager → Install Extension**, выберите `.rbz`, перезапустите SketchUp.
 3. **Extensions → MCP Server → Start Server** (`127.0.0.1:9876`).
 4. **Extensions → MCP Server → Settings...** → **Copy** рядом с **MCP token**.
@@ -247,7 +249,7 @@ python scripts/preflight.py                # 5 проверок: версии, k
 python scripts/preflight.py --tests        # + pytest
 python scripts/preflight.py --live         # + живой probe SketchUp
 python scripts/preflight.py --geometry     # + geometry_check (FAIL возможен на дефектной модели)
-pytest tests/ -q                           # 424 passed, 1 skipped
+pytest tests/ -q                           # 437 passed, 1 skipped
 ruby test/run_all.rb                       # Ruby-тесты; на Windows известный baseline 3 failures, 5 errors, 1 skip
 ```
 

@@ -101,10 +101,10 @@ async def test_tools_list_is_logged_with_sizes_only(monkeypatch, tmp_path):
     assert handler is not None
     result = await handler(mcp_types.ListToolsRequest(method="tools/list"))
     tools = result.root.tools
-    assert len(tools) == 106
+    assert len(tools) == 107
     entry = _lines(log_file)[-1]
     assert entry["event"] == "tools/list"
-    assert entry["tools"] == 106
+    assert entry["tools"] == 107
     assert entry["serialized_chars"] > 0
     assert entry["prompt_chars"] == len(STRATEGY_TEXT)
     raw = log_file.read_text(encoding="utf-8")

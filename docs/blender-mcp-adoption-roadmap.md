@@ -1,6 +1,15 @@
 # Роадмап переноса идей ahujasid/mcp-for-blender в sketchup-mcp2
 
-Дата: 2026-01-01. Статус на 2027-01-01: P0 (R1, R2) и P1 (R3–R6) — в 0.13.0–0.14.0 (коммит bb08066); P2 (R7, R8) и ресурсы R9 (`sketchup://model`, `sketchup://object/{id}`, `sketchup://material/{name}`; mentions и MCP App отложены — зависят от клиента) — в 0.15.0; R6 follow-up (сокращение описаний) и гайд по Ruby API (`knowledge/ruby_api.md`) выполнены; R10a/c/d/e — организационные, R10b — dry-run `post_geometry` в `bench_pavilion_final.py`; `plugin.json`/`.mcp.json` не требуются (поставка — PyPI-пакет + `.rbz`, клиент — Multitool).
+Дата: 2026-01-01. Статус на 2027-01-01: P0 (R1, R2) и P1 (R3–R6) — в 0.13.0–0.14.0 (коммит bb08066); P2 (R7, R8: `pick_entity`, `state_snapshot`) и ресурсы R9 (`sketchup://model`, `sketchup://object/{id}`, `sketchup://material/{name}`, `sketchup://guide/{topic}`; mentions и MCP App отложены — зависят от клиента) — в 0.15.0; R6 follow-up (сокращение описаний) и гайд по Ruby API (`knowledge/ruby_api.md`) выполнены; R10b — dry-run `post_geometry` в `bench_pavilion_final.py`; **0.16.0** — хвост R8 (постоянные observers и `activity_log`), R10a/c/d/e закреплены в `AGENTS.md`; R9 mentions/MCP App ждут поддержки клиента; манифесты Claude Code/Codex (`plugin.json`/`.mcp.json`, маркетплейсы, тест синхронизации версий) — в 0.16.0.
+
+### Остатки (реестр на 2027-01-01)
+
+| Пункт | Статус | Что осталось |
+|---|---|---|
+| R8-хвост: observers, «что изменил пользователь» | **сделано в 0.16.0** | `activity_log` + постоянные наблюдатели; см. R8 ниже |
+| R9: mentions и MCP App (живой вьюпорт) | **заблокировано клиентом** | делать только при появлении API поддержки в Multitool; ресурсы `model`/`object`/`material`/`guide` уже есть |
+| R10a, R10c, R10d, R10e | **закреплено в `AGENTS.md`** (0.16.0) | организационные меры, кода не требуют |
+| `plugin.json`/`.mcp.json` (Claude Code/Codex) | **сделано в 0.16.0** | манифесты в `integrations/`, маркетплейс `.claude-plugin/marketplace.json`, тест `tests/test_plugin_manifests.py` |
 Источник: https://github.com/ahujasid/mcp-for-blender (ветка `main`; изучены `addon.py`, `src/blender_mcp/server.py`,
 `blender_scripts.py`, `guides.py` и `guides/*.md`, `safe_mode.py`, `context_log.py`, `addon_manager.py`,
 `setup_cli.py`, `update_cli.py`, README и ключевые тесты).
@@ -133,13 +142,22 @@
 - **Что сделать:** `pick_entity(x_mm, y_mm, …)` через `View#pick_helper`; лёгкий снимок состояния модели
   (entities, modified?, активные правки) и сравнение «до/после» между вызовами; полноценные observers —
   отдельным тикетом.
-- **Критерии приёмки:** снимок не меняет модель; pick возвращает id/имя/тип.
+- **Сделано в 0.15.0:** `pick_entity`, `state_snapshot` (снимок + diff «до/после»).
+- **R8-хвост (сделано в 0.16.0):** постоянные наблюдатели SketchUp (`ModelObserver`, `EntitiesObserver`,
+  `SelectionObserver`, `AppObserver`) пишут события в кольцевой буфер в памяти с происхождением `mcp`/`user`
+  (вызовы MCP помечаются в `Dispatch`); read-only инструмент `activity_log(origin, since_seq, limit)` отдаёт
+  счётчики и события после курсора `since_seq` (без сброса состояния, повтор с тем же курсором возвращает ту же страницу). Ошибка в наблюдателе не выходит в UI.
+- **Критерии приёмки:** снимок не меняет модель; pick возвращает id/имя/тип; `activity_log` видит правки
+  пользователя отдельно от вызовов MCP, наблюдатели не ломают UI при ошибках, буфер ограничен.
 
 ### P3 — ресурсы MCP и интеграции (зависит от клиента)
 
 #### R9. Resources, mentions, MCP Apps (оценка 2–4 дня, при поддержке клиента)
 - Ресурсы `sketchup://model`, `sketchup://object/{id}`, `sketchup://material/{name}`, `sketchup://guide/{topic}`;
   поиск упоминаний; живой вьюпорт как MCP App — только если это поддерживает Multitool-клиент.
+- **Сделано в 0.15.0:** четыре ресурса (`model`, `object`, `material`, `guide`).
+- **Осталось (ждёт поддержки клиента):** mentions (`search_mentions`/`@`-упоминания) и MCP App вьюпорта.
+  Начинать только при появлении соответствующего API в клиенте Multitool; до этого не реализовывать.
 
 ### P0 (процесс) — не из репозитория, но без этого скорость не вырастет
 
@@ -154,6 +172,8 @@
   (в Blender 1169 кирпичей — внутри 57 мешей, у нас 1493 отдельные группы).
 - **R10e. Проверка по фото до публикации.** Ориентация печи/мойки и состав узлов сверяются с фото до запуска
   публикации; в нашем тесте это дало цикл r4–r6.
+- **Статус R10 на 2027-01-01:** R10b выполнен (dry-run `post_geometry`); R10a, R10c, R10d, R10e закреплены
+  как процессные правила в `AGENTS.md` (раздел «Process (R10)»), кода не требуют.
 
 ## 5. Сводка приоритетов
 
@@ -167,8 +187,9 @@
 | R5 | Safe-mode для `eval_ruby` | P1 | 3–5 д | проверить `Ripper` в Ruby SketchUp |
 | R6 | Context log | P1 | 0,5 д | — |
 | R7 | `ruby_api_lookup` / `describe_sketchup_type` | P2 | 2–3 д | плагин, reflection |
-| R8 | Снимок состояния, pick, human activity | P2 | 3–5 д | observers (позже) |
-| R9 | Resources/mentions/MCP Apps | P3 | 2–4 д | поддержка клиента |
+| R8 | Снимок состояния, pick, human activity | P2 | 3–5 д | сделано в 0.15.0 (`pick_entity`, `state_snapshot`) |
+| R8-хвост | Observers и `activity_log` | P2 | 1–2 д | сделано в 0.16.0 |
+| R9 | Resources/mentions/MCP Apps | P3 | 2–4 д | ресурсы — 0.15.0; mentions/MCP App — поддержка клиента (Multitool) |
 
 ## 6. Риски и ограничения
 
@@ -225,9 +246,11 @@
    собственный гайд «Writing Ruby that works on any SketchUp»: проверять версию через `get_version`, читать
    константы/энумы вместо хардкода, оборачивать правки в `model.start_operation`/`commit_operation`, помнить о
    локализации имён. Факты сверить с Ruby API SketchUp перед публикацией.
-4. **Если понадобится поставка в Claude Code/Codex** — взять формат `plugin.json`/`.mcp.json` (запуск через
-   `uvx`) и идею `test_claude_plugin.py` (тест синхронизации версий манифестов с версией пакета); сейчас не
-   требуется: наша поставка — PyPI-пакет + `.rbz`, клиент — Multitool.
+4. **Поставка в Claude Code/Codex (сделано в 0.16.0)** — формат `plugin.json`/`.mcp.json` (запуск через
+   `uvx --from sketchup-mcp2==<версия>`) и тест синхронизации версий манифестов с версией пакета:
+   `.claude-plugin/marketplace.json`, `integrations/claude/sketchup-mcp2/`, `integrations/codex/`,
+   `tests/test_plugin_manifests.py`. `.mcp.json` в `integrations/` исключены из правила `.gitignore` для
+   локальных манифестов.
 
 **Что не переносить:** тексты 7 Blender-гайдов и `SERVER_INSTRUCTIONS` целиком (Blender-специфика, GPL-3.0);
 плагинные манифесты/маркетплейс/relay; privacy/telemetry/terms. `AGENTS.md` и `knowledge/INDEX.md` у нас уже

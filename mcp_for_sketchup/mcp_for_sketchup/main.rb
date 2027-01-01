@@ -41,6 +41,7 @@ module MCPforSketchUp
     handlers/model
     handlers/introspection
     handlers/state
+    handlers/activity
     handlers/eval
     handlers/system
     handlers/view
@@ -59,6 +60,9 @@ module MCPforSketchUp
   MCPforSketchUp::Core::Config.load_from_defaults!
   # M-06: the MCP token, made and saved on the first start.
   MCPforSketchUp::Core::Config.load_token!
+  # R8 tail: attach the resident model/entities/selection observers so
+  # activity_log can tell what the user changed between MCP calls.
+  MCPforSketchUp::Handlers::Activity.install!
 
   def self.install_menu
     menu = ::UI.menu("Plugins").add_submenu("MCP Server")

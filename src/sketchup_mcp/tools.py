@@ -3023,11 +3023,45 @@ async def state_snapshot(
     and modified?. With compare=true the reply also carries `changes`
     against the previous snapshot of the same model path/title:
     added/removed/renamed container counts and the first 50 entries each,
-    plus changed modified?, selection, active path and hidden layers. Full
-    observers are a separate ticket; this compares call snapshots.
+    plus changed modified?, selection, active path and hidden layers. This
+    compares call snapshots; for observer-recorded changes between calls
+    (including edits made in the SketchUp UI) use activity_log.
 
     Returns: JSON {snapshot: {fingerprint, title, path, modified,
     entity_count, top_level_containers, layers, selection_count, active_path},
     compared_to_previous, changes|null}.
     """
     return await _call(ctx, "state_snapshot", compare=compare)
+
+
+@_tool
+async def activity_log(
+    ctx: Context,
+    origin: Annotated[
+        Literal["all", "user", "mcp"],
+        Field(description="Origin filter: user (SketchUp UI edits), mcp (tool calls), or all (default)"),
+    ] = "all",
+    since_seq: Annotated[
+        int,
+        Field(ge=0, description="Cursor: return events with seq greater than this (default 0; pass next_since_seq from the previous reply)"),
+    ] = 0,
+    limit: Annotated[
+        int,
+        Field(ge=1, le=200, description="Maximum events to return (default 50, max 200)"),
+    ] = 50,
+) -> str | CallToolResult:
+    """Read what changed in the model since a previous call, without changing the model.
+
+    Resident SketchUp observers (model transactions, entities, selection) record
+    lightweight events in an in-memory 200-event ring buffer. Events caused by
+    MCP tool calls are tagged origin "mcp"; edits the user makes in the
+    SketchUp UI are tagged origin "user". Read-only and cursor-based: the model
+    is not touched and repeating the call with the same since_seq returns the
+    same page. Page forward with next_since_seq while truncated is true.
+
+    Returns: JSON {tracked, origin, since_seq, latest_seq, next_since_seq,
+    buffered, buffer_limit, dropped, total_matching, returned, truncated,
+    counts, origins, last_event_at, model{title, modified}, events[]}; each
+    event is {seq, kind, origin, at, ...}.
+    """
+    return await _call(ctx, "activity_log", origin=origin, since_seq=since_seq, limit=limit)
