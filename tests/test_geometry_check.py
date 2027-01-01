@@ -160,3 +160,25 @@ def test_openings_demo_skip_and_normative_checks():
     comps[1]["bbox_mm"]["max"][0] = 1100.0
     bad2 = gc.evaluate_openings(comps, 10.0, demo=False)
     assert bad2["status"] == "FAIL"
+
+def test_evaluate_hierarchy_top_level_detail_fails_and_allowlist_passes():
+    gc = _load_geometry_check()
+    rows = [
+        {"name": "Stove", "depth": 0, "children": 2},
+        {"name": "Stove_Leg", "depth": 1, "layer": "Layer0"},
+        {"name": "Chair_Seat", "depth": 0},
+        {"name": "Loft_Surface", "depth": 0},
+        {"name": "Pavilion_Roof_Panel", "depth": 0},
+    ]
+    bad = gc.evaluate_hierarchy(rows)
+    assert bad["status"] == "FAIL"
+    assert "Chair_Seat" in bad["detail"]
+    good = gc.evaluate_hierarchy([r for r in rows if r["name"] != "Chair_Seat"])
+    assert good["status"] == "PASS", good
+
+
+def test_structure_profile_declares_structure_phase():
+    gc = _load_geometry_check()
+    profile = gc.PROFILES["structure"]
+    assert profile["phases"] == ["structure"]
+    assert "Loft_" in profile["allowlist_prefixes"]

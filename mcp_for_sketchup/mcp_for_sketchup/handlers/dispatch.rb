@@ -107,7 +107,7 @@ module MCPforSketchUp
         list_layers list_entities list_materials get_selection
         get_face_texture get_rendering_options list_styles
         get_viewport_screenshot look get_version
-        measure_distance measure_area measure_angle
+        measure_distance measure_area measure_angle measure_volume
         get_camera list_scenes list_section_planes
         export_plan_projection
         read_export_file
@@ -138,6 +138,8 @@ module MCPforSketchUp
         "create_mortise_tenon"    => %w[mortise_id tenon_id width height depth offset_x offset_y offset_z],
         "loft_profiles"           => %w[profiles segments morphing superellipse_power_start
                                          superellipse_power_end twist_deg twist_distribution caps],
+        "shell_entities"          => %w[entity_id thickness_mm],
+        "sweep_profile"           => %w[path profile closed_path corner corner_radius_mm segments profile_segments name],
         "eval_ruby"               => %w[code safe_mode],
         "get_model_info"          => %w[],
         "ruby_api_lookup"         => %w[query limit],
@@ -148,7 +150,7 @@ module MCPforSketchUp
         "list_components"         => %w[recursive max_depth limit offset response_format],
         "get_component_info"      => %w[id],
         "find_components"         => %w[name layer type max_depth limit offset response_format],
-        "summarize_scene"         => %w[fields query root limit offset],
+        "summarize_scene"         => %w[fields query filters root limit offset],
         "list_layers"             => %w[],
         "create_layer"            => %w[name],
         "undo"                    => %w[],
@@ -162,6 +164,7 @@ module MCPforSketchUp
         "close_context"           => %w[],
         "transform_entities"      => %w[ids move rotation scale mirror],
         "copy_entities"           => %w[ids count offset angle_deg axis pivot],
+        "mirror_entities"         => %w[entity_ids plane mode],
         "rename_entity"           => %w[id name description],
         "make_unique"             => %w[id],
         "explode"                 => %w[id],
@@ -185,6 +188,7 @@ module MCPforSketchUp
         "measure_distance"        => %w[p1 p2],
         "measure_area"            => %w[id],
         "measure_angle"           => %w[p1 apex p2 edge_id1 edge_id2],
+        "measure_volume"          => %w[id],
         "set_texture"             => %w[id texture material width_mm height_mm],
         "position_texture"        => %w[id material origin rotation_deg front],
         "get_face_texture"        => %w[id],
@@ -270,6 +274,8 @@ module MCPforSketchUp
         when "fillet_edges"          then Handlers::Operations.fillet_edges(params)
         when "create_mortise_tenon"    then Handlers::Joints.create_mortise_tenon(params)
         when "loft_profiles"           then Handlers::Loft.loft_profiles(params)
+        when "shell_entities"          then Handlers::Shell.shell_entities(params)
+        when "sweep_profile"           then Handlers::Sweep.sweep_profile(params)
         when "eval_ruby"             then Handlers::Eval.eval_ruby(params)
         when "get_model_info"        then Handlers::Model.get_model_info(params)
         when "ruby_api_lookup"       then Handlers::Introspection.ruby_api_lookup(params)
@@ -299,6 +305,7 @@ module MCPforSketchUp
         when "batch"                   then Handlers::Model.batch(params)
         when "transform_entities"      then Handlers::Geometry.transform_entities(params)
         when "copy_entities"           then Handlers::Geometry.copy_entities(params)
+        when "mirror_entities"         then Handlers::Mirror.mirror_entities(params)
         when "draw_entity"             then Handlers::Geometry.draw_entity(params)
         when "push_pull"               then Handlers::Geometry.push_pull(params)
         when "follow_me"               then Handlers::Geometry.follow_me(params)
@@ -317,6 +324,7 @@ module MCPforSketchUp
         when "measure_distance"        then Handlers::Geometry.measure_distance(params)
         when "measure_area"            then Handlers::Geometry.measure_area(params)
         when "measure_angle"           then Handlers::Geometry.measure_angle(params)
+        when "measure_volume"          then Handlers::Geometry.measure_volume(params)
         when "set_texture"             then Handlers::Materials.set_texture(params)
         when "position_texture"        then Handlers::Materials.position_texture(params)
         when "get_face_texture"        then Handlers::Materials.get_face_texture(params)

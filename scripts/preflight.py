@@ -87,6 +87,18 @@ def check_kb() -> tuple[bool, str]:
     return True, detail or "lazy knowledge base ok"
 
 
+def check_structure_profile() -> tuple[bool, str]:
+    """Offline check: geometry_check knows the opt-in structure profile."""
+    script = SCRIPTS / "geometry_check.py"
+    if not script.exists():
+        return False, "scripts/geometry_check.py not found"
+    text = script.read_text(encoding="utf-8")
+    missing = [token for token in ('"structure": {', "def evaluate_hierarchy(") if token not in text]
+    if missing:
+        return False, "missing " + ", ".join(missing)
+    return True, "profile structure and evaluate_hierarchy present"
+
+
 def check_compile() -> tuple[bool, str]:
     errors = []
     files = sorted(SCRIPTS.glob("*.py"))
@@ -196,7 +208,8 @@ def main() -> int:
     args = parser.parse_args()
 
     checks = [("versions", check_versions), ("knowledge", check_knowledge),
-              ("kb", check_kb), ("compile", check_compile), ("dry-run", check_dry_run)]
+              ("kb", check_kb), ("structure", check_structure_profile),
+              ("compile", check_compile), ("dry-run", check_dry_run)]
     if args.tests or args.full:
         checks.append(("pytest", check_tests))
     if args.live or args.full:

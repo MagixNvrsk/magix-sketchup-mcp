@@ -1206,9 +1206,15 @@ async def summarize_scene(
                           "name, type, tag, hidden, bbox"),
     ] = None,
     query: Annotated[
-        Optional[str],
-        Field(description="Case-insensitive substring match on the entity name or "
-                          "a component definition name"),
+        Optional[str | dict[str, Any]],
+        Field(description="String: case-insensitive substring match on the entity name or "
+                          "a component definition name. Object: filters {layer, layer_glob, "
+                          "material, visible, bbox}; combined by AND with each other"),
+    ] = None,
+    filters: Annotated[
+        Optional[dict[str, Any]],
+        Field(description="Optional filter object {layer, layer_glob, material, visible, bbox} "
+                          "(alternative to query object)"),
     ] = None,
     root: Annotated[
         Optional[EntityId],
@@ -1241,6 +1247,8 @@ async def summarize_scene(
         args["fields"] = fields
     if query is not None:
         args["query"] = query
+    if filters is not None:
+        args["filters"] = filters
     if root is not None:
         args["root"] = str(root)
     return await _call(ctx, "summarize_scene", **args)
@@ -1515,6 +1523,32 @@ async def transform_entities(
     if mirror is not None:
         args["mirror"] = mirror
     return await _call(ctx, "transform_entities", **args)
+
+
+@_tool
+async def mirror_entities(
+    ctx: Context,
+    entity_ids: Annotated[
+        list[EntityId],
+        Field(min_length=1, max_length=500,
+              description="Group or component instance IDs to mirror (1..500, unique)"),
+    ],
+    plane: Annotated[
+        dict[str, Any],
+        Field(description="World plane: {axis:'x'|'y'|'z', value:mm}, "
+                          "{point:[x,y,z], normal:[dx,dy,dz]} or {through_ids:[id1,id2,id3]}"),
+    ],
+    mode: Annotated[Literal["copy", "move"], Field(description="copy (default) or move originals")] = "copy",
+) -> str | CallToolResult:
+    """Mirror groups/component instances across an arbitrary world plane.
+
+    mode=copy (default) creates mirrored copies; mode=move creates them and
+    deletes the originals, all in one undo step. Shared component instances are
+    refused with -32602. mode=move is refused inside batch.
+    Returns JSON {created, deleted, plane, mirrored_bbox_mm, closed_count, warnings}.
+    """
+    return await _call(ctx, "mirror_entities", entity_ids=[str(i) for i in entity_ids],
+                       plane=plane, mode=mode)
 
 
 @_tool
@@ -2256,6 +2290,23 @@ async def measure_area(
     Returns: area in mm² as a JSON number.
     """
     return await _call(ctx, "measure_area", id=str(id))
+
+
+@_tool
+async def measure_volume(
+    ctx: Context,
+    id: EntityId,
+) -> str | CallToolResult:
+    """Measure the volume of a closed group or component instance, in mm³.
+
+    Read-only: changes nothing and adds no undo step. The entity must be a group
+    or component instance. `closed` is true only when every direct edge belongs
+    to exactly two faces (nested children are not traversed). When the shell is
+    open, volume_mm3 is null.
+
+    Returns: JSON {id, type, volume_mm3|null, closed, faces, edges}.
+    """
+    return await _call(ctx, "measure_volume", id=str(id))
 
 
 @_tool
@@ -3144,3 +3195,49 @@ async def activity_log(
     event is {seq, kind, origin, at, ...}.
     """
     return await _call(ctx, "activity_log", origin=origin, since_seq=since_seq, limit=limit)
+@_tool
+async def shell_entities(
+    ctx: Context,
+    entity_id: Annotated[str, Field(min_length=1, description="Entity ID of the closed Group")],
+    thickness_mm: Annotated[float, Field(gt=0, description="Wall thickness in millimetres (> 0)")],
+) -> str | CallToolResult:
+    """Hollow a closed Group extrusion with a uniform wall thickness (MVP).
+
+    Offsets the two cap loops inward by thickness_mm and subtracts the inner
+    solid from the outer one. Returns JSON {id, type, volume_mm3,
+    wall_volume_mm3, thickness_mm, bbox_mm, closed, warnings}.
+    """
+    return await _call(ctx, "shell_entities", entity_id=str(entity_id), thickness_mm=thickness_mm)
+
+
+@_tool
+async def sweep_profile(
+    ctx: Context,
+    path: Annotated[dict[str, Any], Field(description="Path object: {points:[[x,y,z],...]} (>=2) or {entity_id: id}")],
+    profile: Annotated[dict[str, Any], Field(description="Profile object: {type:'circle', radius_mm} | {type:'rect', width_mm, height_mm, angle_deg?} | {points:[[u,v],...]}")],
+    closed_path: Annotated[bool, Field(description="Connect the last path point back to the first")] = False,
+    corner: Annotated[Literal["miter", "smooth"], Field(description="Corner treatment: miter (default) or smooth")] = "miter",
+    corner_radius_mm: Annotated[Optional[float], Field(description="Bend radius for smooth corners (> 0)")] = None,
+    segments: Annotated[int, Field(ge=4, le=256, description="Interval budget along the path")] = 32,
+    profile_segments: Annotated[Optional[int], Field(ge=3, le=256, description="Segments for a circle profile")] = None,
+    name: Annotated[Optional[str], Field(description="Optional group name")] = None,
+) -> str | CallToolResult:
+    """Sweep a closed profile along a path with parallel-transport frames.
+
+    Returns JSON {id, type, volume_mm3, bbox_mm, faces, edges,
+    path_length_mm, sections, closed, self_intersection_risk, warnings}.
+    """
+    args = dict(
+        path=path,
+        profile=profile,
+        closed_path=closed_path,
+        corner=corner,
+        segments=segments,
+    )
+    if corner_radius_mm is not None:
+        args["corner_radius_mm"] = corner_radius_mm
+    if profile_segments is not None:
+        args["profile_segments"] = profile_segments
+    if name is not None:
+        args["name"] = name
+    return await _call(ctx, "sweep_profile", **args)

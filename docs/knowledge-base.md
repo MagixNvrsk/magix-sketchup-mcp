@@ -1,13 +1,13 @@
 # magix-sketchup-mcp Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.18.0** (verified 2027-01-01).
+Current for version **0.19.0** (verified 2027-01-01).
 
 ## How to use this base
 
 - **AI entry point:** root [`AGENTS.md`](../AGENTS.md). Read it and this file before any task.
 - **Canonical sections below:** project overview, constraints, commands, configuration, architecture, complete tool reference, practical MCP cheatsheet, project map, Ruby cookbook, playbooks, live checks, troubleshooting, performance and maintenance.
-- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 108 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
+- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 112 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
 - **Full live acceptance:** [`docs/m7-full-checklist.md`](m7-full-checklist.md) — 98/98 PASS on 2026-12-31; `export_plan_projection` (added in 0.12.0) smoke-checked live on 2026-12-31; `look` (added in 0.13.0) smoke-checked live on 2027-01-01; `activity_log` (added in 0.16.0) smoke-checked live on 2027-01-01.
 - **Release process:** [`docs/release.md`](release.md).
 - **History and reports:** `docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, benchmark reports.
@@ -68,7 +68,7 @@ uv run pytest tests/ -q        # Python (pytest); the wire-contract test runs on
 #   tests that read the plugin's source or the docs (marker `checkout`, fixture `ruby_const`) skip in the sdist, which ships the Python side only
 
 # Live integration smoke-check (requires SketchUp running + plugin started)
-python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 108-tool checklist)
+python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 112-tool checklist)
 
 # Lazy knowledge base, geometry postconditions and texture catalog
 python scripts/kb.py check
@@ -81,7 +81,7 @@ python scripts/texture_library.py --write-catalog
 - Test baseline at 2027-01-01: Python `448 passed, 1 skipped`; Ruby `1111 runs, 5587 assertions, 0 failures, 0 errors, 1 skip` (the skip is the POSIX file-modes test on Windows); no new failures are acceptable.
 - Other example scripts in `examples/`: `smoke_multi_client.py` (multi-client load check).
 - Unattended live checks on a Windows VM are described in **Live checks on a Windows VM, unattended** below.
-- Full live checklist for all 108 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01; `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot` and the SketchUp-backed resources live smoke 2027-01-01; `activity_log` live smoke 2027-01-01; `loft_profiles` live smoke 2027-01-01).
+- Full live checklist for all 112 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01; `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot` and the SketchUp-backed resources live smoke 2027-01-01; `activity_log` live smoke 2027-01-01; `loft_profiles` live smoke 2027-01-01).
 - Generate/check the knowledge base: `python scripts/knowledge_sync.py --write` / `--check`; preflight includes this check.
 
 ## Configuration
@@ -154,7 +154,7 @@ JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSO
 
 All created geometry lives inside SketchUp **Groups** so it can be selected/moved/deleted as a unit.
 
-The complete per-tool reference (all 108 MCP tools, generated from `tools.py`) is in **Tool reference (all 108 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
+The complete per-tool reference (all 112 MCP tools, generated from `tools.py`) is in **Tool reference (all 112 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
 
 > **SketchUp version requirement (viewport screenshot only):** `get_viewport_screenshot` was verified on SketchUp 2026 and 2027. Only `Sketchup::Camera#is_2d?` is a hard floor (introduced in SU 2018); the behaviors of `view.camera=` (synchronous) and `Sketchup::RenderingOptions["RenderMode"]` (writable enum) were empirically confirmed on 2026/2027 and may differ on earlier versions. Older SketchUp builds are not tested and not officially supported by this tool. All other tools target the same baseline as the rest of the plugin.
 
@@ -232,7 +232,7 @@ Events are recorded in an in-memory ring buffer of `MAX_EVENTS = 200` entries (`
 
 Optional distribution manifests: `.claude-plugin/marketplace.json` lists the Claude plugin at `integrations/claude/magix-sketchup-mcp/` (`.claude-plugin/plugin.json`, `.mcp.json`, `README.md`); `integrations/codex/.agents/plugins/marketplace.json` lists the Codex plugin at `integrations/codex/plugins/magix-sketchup-mcp/` (`.codex-plugin/plugin.json`, `.mcp.json`; `integrations/codex/README.md`). Both `.mcp.json` files launch `uvx --from magix-sketchup-mcp==<version> magix-sketchup-mcp` pinned to the package version; Claude passes `SKETCHUP_MCP_TOKEN` via `env`, Codex passes `SKETCHUP_MCP_TOKEN`, `SKETCHUP_MCP_HOST`, `SKETCHUP_MCP_PORT`, `SKETCHUP_MCP_TIMEOUT`, `SKETCHUP_MCP_SAFE_MODE`, `SKETCHUP_MCP_CONTEXT_LOG` via `env_vars` and sets `tool_timeout_sec: 600`. `tests/test_plugin_manifests.py` pins both manifest versions, launch args, marketplaces and README version pins to `pyproject.toml`; `.gitignore` re-includes the two integration `.mcp.json` files (the global rule ignores local `.mcp.json`).
 
-## Tool reference (all 108 MCP tools)
+## Tool reference (all 112 MCP tools)
 
 Complete reference for every MCP tool: purpose, arguments, returns, notes/limits, example payload shape, and live-check status. Generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and `docs/m7-full-checklist.md`; refresh with `python scripts/knowledge_sync.py --write`.
 
@@ -813,6 +813,24 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Example payload (shape; replace placeholders with real values):** `{"p1": [0.0, 0.0, 0.0], "p2": [0.0, 0.0, 0.0]}`
 - **Live check:** PASS (2026-12-31)
 
+### `measure_volume`
+
+- **Purpose:** Measure the volume of a closed group or component instance, in mm³.
+- **Arguments:** `id` (int | str), required — Entity ID from a previous response (integer or its string form)
+- **Returns:** JSON {id, type, volume_mm3|null, closed, faces, edges}.
+- **Notes / limits:** Read-only: changes nothing and adds no undo step. The entity must be a group or component instance. `closed` is true only when every direct edge belongs to exactly two faces (nested children are not traversed). When the shell is open, volume_mm3 is null.
+- **Example payload (shape; replace placeholders with real values):** `{"id": "<id>"}`
+- **Live check:** PENDING (live smoke 0.19.0) (—)
+
+### `mirror_entities`
+
+- **Purpose:** Mirror groups/component instances across an arbitrary world plane.
+- **Arguments:** `entity_ids` (list[int | str]), required — Group or component instance IDs to mirror (1..500, unique); `plane` (dict[str, Any]), required — World plane: {axis:'x'|'y'|'z', value:mm}, {point:[x,y,z], normal:[dx,dy,dz]} or {through_ids:[id1,id2,id3]}; `mode` (Literal['copy', 'move']), default `'copy'` — copy (default) or move originals
+- **Returns:** See handler response and tests.
+- **Notes / limits:** mode=copy (default) creates mirrored copies; mode=move creates them and deletes the originals, all in one undo step. Shared component instances are refused with -32602. mode=move is refused inside batch. Returns JSON {created, deleted, plane, mirrored_bbox_mm, closed_count, warnings}.
+- **Example payload (shape; replace placeholders with real values):** `{"entity_ids": "<value>", "plane": "<value>"}`
+- **Live check:** PENDING (live smoke 0.19.0) (—)
+
 ### `model_settings`
 
 - **Purpose:** Read or update model units, precision, geolocation, north angle and axes.
@@ -1110,6 +1128,15 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Example payload (shape; replace placeholders with real values):** `{}`
 - **Live check:** PASS (2026-12-31)
 
+### `shell_entities`
+
+- **Purpose:** Hollow a closed Group extrusion with a uniform wall thickness (MVP).
+- **Arguments:** `entity_id` (str), required — Entity ID of the closed Group; `thickness_mm` (float), required — Wall thickness in millimetres (> 0)
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Offsets the two cap loops inward by thickness_mm and subtracts the inner solid from the outer one. Returns JSON {id, type, volume_mm3, wall_volume_mm3, thickness_mm, bbox_mm, closed, warnings}.
+- **Example payload (shape; replace placeholders with real values):** `{"entity_id": "<id>", "thickness_mm": 0.0}`
+- **Live check:** PENDING (live smoke 0.19.0) (—)
+
 ### `show_all`
 
 - **Purpose:** Unhide all hidden top-level entities (one undo step). Returns JSON {ok, shown}.
@@ -1140,11 +1167,20 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `summarize_scene`
 
 - **Purpose:** Compact one-row-per-object summary of groups/components (direct children of the model or of root=id).
-- **Arguments:** `fields` (list[str] | None), default `None` — Row fields besides id: name, type, tag, hidden, bbox, location, size, children, children_count, materials, topology, shared, depth, definition; default name, type, tag, hidden, bbox; `query` (str | None), default `None` — Case-insensitive substring match on the entity name or a component definition name; `root` (int | str | None), default `None` — Container (group or component) id whose direct child objects to summarize; default: the model's top-level objects; `limit` (int), default `50` — Maximum rows in the response; `offset` (int), default `0` — Rows to skip (pagination)
+- **Arguments:** `fields` (list[str] | None), default `None` — Row fields besides id: name, type, tag, hidden, bbox, location, size, children, children_count, materials, topology, shared, depth, definition; default name, type, tag, hidden, bbox; `query` (str | dict[str, Any] | None), default `None` — String: case-insensitive substring match on the entity name or a component definition name. Object: filters {layer, layer_glob, material, visible, bbox}; combined by AND with each other; `filters` (dict[str, Any] | None), default `None` — Optional filter object {layer, layer_glob, material, visible, bbox} (alternative to query object); `root` (int | str | None), default `None` — Container (group or component) id whose direct child objects to summarize; default: the model's top-level objects; `limit` (int), default `50` — Maximum rows in the response; `offset` (int), default `0` — Rows to skip (pagination)
 - **Returns:** JSON {root: {id|null, name, type}, fields[], rows[], total, offset, returned, truncated}.
 - **Notes / limits:** id is always present (drill down with get_component_info, list_entities or summarize_scene(root=id)); fields adds the other columns (default name, type, tag, hidden, bbox; location/size are world mm; children, children_count, materials, topology, shared, depth, definition are opt-in). query matches name or definition name, case-insensitive; limit/offset paginate and truncated=true says more rows match.
 - **Example payload (shape; replace placeholders with real values):** `{}`
 - **Live check:** PASS (smoke 0.14.0) (2027-01-01)
+
+### `sweep_profile`
+
+- **Purpose:** Sweep a closed profile along a path with parallel-transport frames.
+- **Arguments:** `path` (dict[str, Any]), required — Path object: {points:[[x,y,z],...]} (>=2) or {entity_id: id}; `profile` (dict[str, Any]), required — Profile object: {type:'circle', radius_mm} | {type:'rect', width_mm, height_mm, angle_deg?} | {points:[[u,v],...]}; `closed_path` (bool), default `False` — Connect the last path point back to the first; `corner` (Literal['miter', 'smooth']), default `'miter'` — Corner treatment: miter (default) or smooth; `corner_radius_mm` (float | None), default `None` — Bend radius for smooth corners (> 0); `segments` (int), default `32` — Interval budget along the path; `profile_segments` (int | None), default `None` — Segments for a circle profile; `name` (str | None), default `None` — Optional group name
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Returns JSON {id, type, volume_mm3, bbox_mm, faces, edges, path_length_mm, sections, closed, self_intersection_risk, warnings}.
+- **Example payload (shape; replace placeholders with real values):** `{"path": "Value", "profile": "<value>"}`
+- **Live check:** PENDING (live smoke 0.19.0) (—)
 
 ### `transform_component`
 
@@ -1287,7 +1323,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.18.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
+Version **0.19.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 
@@ -2330,6 +2366,16 @@ not retry the same code, do not silently fall back to typed tools
 without telling the user that eval was unavailable. The user can enable Ruby evaluation in
 Extensions → MCP Server → Settings... — the checkbox is «Enable Ruby
 evaluation».
+
+# 9. Object hierarchy
+- A multi-part logical object (stove, chair, table, cabinet, sofa) is one
+  parent group or component with nested detail parts, not a flat list of
+  top-level groups.
+- Name and tag go on the parent; children stay on Layer0. Repeated objects
+  are components (`ComponentDefinition` + instances), unique ones are groups.
+- Do not wrap an isolated single solid; keep deliberately flat level sets
+  (`Loft_*`, `Pavilion_*`, `Roof_*`, `Gazebo_*`) as they are.
+- For assemblies or furniture call `get_guide("hierarchy")` before building.
 
 # 10. Process rules (R10 — work faster)
 - R10a — keep turns compact. Do not mix modeling, explanation and

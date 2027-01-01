@@ -119,6 +119,13 @@ Boolean, edge and joinery results get new ids and keep their names. Edits
 inside a component or group placed more than once are refused; new objects go
 into a group open for editing. A refused call says what to change.
 
+Assemblies and furniture: one logical object (stove, chair, table, cabinet,
+sofa) is one parent group or component with nested details; name and tag go on
+the parent, children stay on Layer0. Repeated objects are components, unique
+ones groups. Do not wrap an isolated single solid; keep Loft_*, Pavilion_*,
+Roof_* and Gazebo_* level sets flat. For assemblies or furniture call
+get_guide("hierarchy") before building.
+
 Process rules (R10): R10a — keep turns compact; do not mix modeling,
 explanation and publication in one turn (long mixed turns hit step limits).
 R10c — split modeling and publication: report, README, checklist and commit

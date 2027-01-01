@@ -2,6 +2,12 @@
 
 Both parts of the project share one version line: the MCP server (`magix-sketchup-mcp` on PyPI) and the SketchUp plugin (`mcp_for_sketchup_vX.Y.Z-signed.rbz` on the [GitHub Releases](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases) page). A release that ships one side leaves the other's version as it was; [`docs/release.md`](docs/release.md) describes how releases are made.
 
+## 0.19.0 — 2027-01-01
+
+- **New tools (108 → 112):** `measure_volume` (read-only closed/volume check), `mirror_entities` (arbitrary-plane copy/move mirroring), `shell_entities` (uniform-wall hollowing MVP), `sweep_profile` (profile sweep along a polyline with parallel-transport frames MVP), and `summarize_scene` filters `{layer, layer_glob, material, visible, bbox}` with `matched_total`.
+- **Object hierarchy and rule delivery:** `knowledge/hierarchy.md` (`checked: true`, 12 topics total), hierarchy rule in MCP `INSTRUCTIONS`, the strategy prompt and `AGENTS.md`, README section «После установки агент должен…», `get_guide("hierarchy")`, and `geometry_check --profile structure` with `evaluate_hierarchy`; preflight checks the profile and `tests/test_geometry_check.py` covers PASS/FAIL and the `Loft_*`/`Pavilion_*`/`Roof_*`/`Gazebo_*` allowlist.
+- **Docs/KB:** KB, strategy prompt, guides and tool reference regenerated for 112 tools; roadmap items 4–9 marked done; README/checklist counts and Claude/Codex manifests pinned to 0.19.0. Release build artifacts: Python wheel/sdist and `.rbz` for 0.19.0.
+
 ## 0.18.0 — 2027-01-01
 
 - **Metadata/attribution:** the plugin `ext.creator` and Python package `authors` now credit **Magix**; upstream copyright and attribution remain in `LICENSE`, `NOTICE` and README. Release build for 0.18.0 (wheel, sdist, `.rbz`) and README release/build notes updated.

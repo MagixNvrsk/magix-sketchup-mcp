@@ -126,7 +126,7 @@ async def test_summarize_scene_schema_shape():
     import sketchup_mcp.tools  # noqa: F401
     tool = next(t for t in await mcp.list_tools() if t.name == "summarize_scene")
     props = tool.inputSchema["properties"]
-    assert set(props) == {"fields", "query", "root", "limit", "offset"}
+    assert set(props) == {"fields", "query", "filters", "root", "limit", "offset"}
     assert props["limit"]["default"] == 50
     assert props["limit"]["maximum"] == 500
     assert props["offset"]["default"] == 0

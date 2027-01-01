@@ -63,6 +63,26 @@ module MCPforSketchUp
       def self.empty_bbox?(bb)
         bb.min.x > bb.max.x || bb.min.y > bb.max.y || bb.min.z > bb.max.z
       end
+
+      # Closed-solid metrics shared by measure_volume, get_component_info and
+      # shell/sweep/mirror. Inspects direct geometry only; nested containers are
+      # assemblies, not single solids. Returns volume in mm³ (null when open).
+      def self.shell_metrics(entity)
+        ents = MCPforSketchUp::Helpers::Entities.entity_collection(entity)
+        edges = ents.grep(Sketchup::Edge)
+        faces = ents.grep(Sketchup::Face)
+        closed = !edges.empty? &&
+                 edges.all? { |e| e.respond_to?(:faces) && e.faces.length == 2 }
+        volume_mm3 = nil
+        if closed && entity.respond_to?(:volume)
+          raw = entity.volume
+          if raw.is_a?(Numeric) && raw.finite?
+            value = raw.to_f.abs
+            volume_mm3 = value * (MCPforSketchUp::Helpers::Units::MM ** 3) if value > 0.0
+          end
+        end
+        { closed: closed, volume_mm3: volume_mm3, faces: faces.length, edges: edges.length }
+      end
     end
   end
 end

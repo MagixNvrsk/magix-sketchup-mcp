@@ -8,7 +8,7 @@
 
 Мост состоит из двух частей:
 
-- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `magix-sketchup-mcp`) — предоставляет ИИ-клиенту 108 типизированных инструментов по протоколу MCP.
+- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `magix-sketchup-mcp`) — предоставляет ИИ-клиенту 112 типизированных инструментов по протоколу MCP.
 - **Расширение SketchUp (Ruby)** в `mcp_for_sketchup/` — запускает TCP-сервер внутри SketchUp и применяет вызовы к живой модели.
 
 ## Витрина: беседка с мангальной печью — финальный тест по фото (31.12.2026)
@@ -114,7 +114,7 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Материалы и текстуры:** `set_texture`, параметры рендера, стили, прозрачность, единая процедурная библиотека.
 - **Камера и сцены:** камеры, сцены, секущие плоскости, тени, `get_viewport_screenshot`.
 - **Обзор модели одним вызовом (`look`):** `viewport` (текущий вид), `angles` (до 6 авто-кадрированных ракурсов по `target_ids` или всей видимой геометрии) или `plan` (ортографический вид сверху); PNG-изображения, временный `shading`/RenderMode, камера восстанавливается, модель не изменяется.
-- **Знания по запросу (`get_guide`, ресурс `sketchup://guide/{topic}`):** индекс 11 тем `knowledge/` и markdown-текст темы по требованию; генерируется из `knowledge/*.md` через `knowledge_sync.py --write`, работает без подключения к SketchUp.
+- **Знания по запросу (`get_guide`, ресурс `sketchup://guide/{topic}`):** индекс 12 тем `knowledge/` и markdown-текст темы по требованию; генерируется из `knowledge/*.md` через `knowledge_sync.py --write`, работает без подключения к SketchUp.
 - **Ruby API по требованию (`ruby_api_lookup`, `describe_sketchup_type`):** reflection-индекс 37 ключевых классов SketchUp/Geom (методы, `arity`, `parameters`, константы, суперкласс/наследование); неизвестное имя — подсказки; без сети и `eval_ruby`.
 - **Pick и снимок состояния (`pick_entity`, `state_snapshot`):** выбор сущности в пикселях вьюпорта через `View#pick_helper` (id/имя/тип и путь) и лёгкий read-only снимок модели с diff «до/после» между вызовами.
 - **Журнал активности (`activity_log`):** постоянные observers SketchUp (транзакции, сущности, выделение) пишут события в кольцевой буфер; правки через MCP помечаются `origin: "mcp"`, правки пользователя в UI — `origin: "user"`; курсор `since_seq`, read-only, повтор безопасен.
@@ -130,13 +130,13 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Твердотельные операции:** булевы операции, фаски/скругления, «шип-паз», сглаживание криволинейных групп.
 - **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/quickstart.ps1`, `scripts/diagnose-sketchup.ps1`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, `rake plugin:build/install`, единый `VERSION` и база знаний с синхронизацией.
 - **Ленивый `list_entities`:** фильтрация и `total` считаются по лёгким парам сущность/тип, а `bbox_mm`, `length_mm` и `describe_placed` вычисляются только для строк возвращаемой страницы (`test/test_model_list_entities.rb`).
-- **Всего 108 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
+- **Всего 112 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
 
 ## Быстрый старт
 
 ### 1. Установить расширение SketchUp
 
-1. Скачайте `.rbz` из **Releases** или соберите его командой `rake plugin:build` → `mcp_for_sketchup/mcp_for_sketchup_v0.18.0.rbz`.
+1. Скачайте `.rbz` из **Releases** или соберите его командой `rake plugin:build` → `mcp_for_sketchup/mcp_for_sketchup_v0.19.0.rbz`.
 2. **Window → Extension Manager → Install Extension**, выберите `.rbz`, перезапустите SketchUp.
 3. **Extensions → MCP Server → Start Server** (`127.0.0.1:9876`) или включите **Settings... → Start MCP server automatically when SketchUp opens** (по умолчанию выключено).
 4. **Extensions → MCP Server → Settings...** → **Copy** рядом с **MCP token**.
@@ -181,6 +181,10 @@ python -m venv .venv
 ```
 
 Примеры запросов: *«Создай стол 1200 × 800 × 760 мм, дуб»*, *«Покрась выбранный компонент в красный и подними на 100 мм»*, *«Экспортируй сцену в STL»*.
+
+### После установки агент должен…
+
+Сервер передаёт краткое правило иерархии объектов в MCP `instructions`: один логический объект (печь, стул, стол, шкаф, диван) — одна родительская группа или компонент с вложенными деталями; имя и тег на родителе, дети на `Layer0`; повторяющиеся объекты — компоненты, уникальные — группы. Некоторые клиенты не показывают `INSTRUCTIONS`, поэтому в промпте можно явно попросить: *«Перед сборкой мебели вызови get_guide("hierarchy") или прочитай промпт sketchup_modeling_strategy»*. Пример стартового промпта: *«Спроектируй стол 1200 × 800 × 760 мм как один объект с ножками и столешницей; сначала вызови get_guide("hierarchy")»*.
 
 ### 4. Сборка расширения из исходников
 
@@ -247,7 +251,7 @@ powershell -ExecutionPolicy Bypass -File scripts\diagnose-sketchup.ps1 -RunDocto
 | **Экспорт / импорт** | `export_scene` (skp / obj / dae / stl / png / jpg), `read_export_file`, импорт, открытие и сохранение |
 | **Теги и модель** | слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки |
 | **Инспекция** | `get_model_info`, `list_components`, `get_component_info`, `find_components`, `summarize_scene`, `pick_entity`, `state_snapshot`, `ruby_api_lookup`, `describe_sketchup_type`, `find_deep`, `list_entities`, `get_selection`, `get_version` |
-| **Знания и ресурсы** | `get_guide` (индекс 11 тем / текст темы), MCP-ресурсы `sketchup://guide/{topic}`, `sketchup://model`, `sketchup://object/{id}`, `sketchup://material/{name}` |
+| **Знания и ресурсы** | `get_guide` (индекс 12 тем / текст темы), MCP-ресурсы `sketchup://guide/{topic}`, `sketchup://model`, `sketchup://object/{id}`, `sketchup://material/{name}` |
 | **Транзакции** | `batch`, `undo`, `redo` |
 | **Escape hatch** | `eval_ruby` — только когда типизированных инструментов недостаточно; в валидаторе не используется |
 
@@ -305,7 +309,7 @@ ruby test/run_all.rb                       # Ruby-тесты; на Windows 1111 
 
 ## Релизная сборка
 
-Текущая версия — `0.18.0` (единый `VERSION` для Python-пакета и плагина; версия продублирована в `pyproject.toml`, `src/sketchup_mcp/__init__.py`, `mcp_for_sketchup.rb`, `core/compat.rb`, `core/compat.rb`-манифестах и `uv.lock`).
+Текущая версия — `0.19.0` (единый `VERSION` для Python-пакета и плагина; версия продублирована в `pyproject.toml`, `src/sketchup_mcp/__init__.py`, `mcp_for_sketchup.rb`, `core/compat.rb`, `core/compat.rb`-манифестах и `uv.lock`).
 
 ```powershell
 # Python: wheel + sdist в dist/
@@ -316,7 +320,7 @@ uvx twine check dist/*
 rake plugin:build
 ```
 
-Ожидаемые артефакты: `dist/magix_sketchup_mcp-0.18.0-py3-none-any.whl`, `dist/magix_sketchup_mcp-0.18.0.tar.gz`, `mcp_for_sketchup/mcp_for_sketchup_v0.18.0.rbz`. Для публикации в Releases `.rbz` нужно подписать через Trimble signing service (получится `mcp_for_sketchup_v0.18.0-signed.rbz`; неподписанный файл не публикуется) — см. [`docs/release.md`](docs/release.md). Перед публикацией прогоняются `pytest tests/ -q`, `ruby test/run_all.rb`, `preflight.py` и живой smoke.
+Ожидаемые артефакты: `dist/magix_sketchup_mcp-0.19.0-py3-none-any.whl`, `dist/magix_sketchup_mcp-0.19.0.tar.gz`, `mcp_for_sketchup/mcp_for_sketchup_v0.19.0.rbz`. Для публикации в Releases `.rbz` нужно подписать через Trimble signing service (получится `mcp_for_sketchup_v0.19.0-signed.rbz`; неподписанный файл не публикуется) — см. [`docs/release.md`](docs/release.md). Перед публикацией прогоняются `pytest tests/ -q`, `ruby test/run_all.rb`, `preflight.py` и живой smoke.
 
 ## Метаданные
 

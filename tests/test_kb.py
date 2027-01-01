@@ -20,7 +20,7 @@ def _load_kb():
 def test_kb_check_passes():
     ok, detail = _load_kb().check()
     assert ok, detail
-    assert "11 topics" in detail
+    assert "12 topics" in detail
 
 
 def test_agents_core_is_short_and_lazy():

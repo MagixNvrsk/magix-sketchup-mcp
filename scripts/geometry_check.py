@@ -9,6 +9,7 @@ Profiles:
   winter-pavilion  demo; roof bearing/ridge/hips, walls/footings/plates, openings skipped
   gazebo           demo; column support on floor, beam seat, column plumbness
   loft             demo; Loft_* groups closed and positive volume (self-intersection not checked)
+  structure        demo; object hierarchy: top-level detail suffixes and parent/child tags
   normative        same geometry contract with openings enabled when window groups exist
 
 Usage:
@@ -74,6 +75,11 @@ PROFILES = {
     "loft": {
         "demo": True,
         "phases": ["loft"],
+    },
+    "structure": {
+        "demo": True,
+        "phases": ["structure"],
+        "allowlist_prefixes": ["Loft_", "Pavilion_", "Roof_", "Gazebo_"],
     },
     "normative": {
         "demo": False,
@@ -401,6 +407,61 @@ def evaluate_openings(components: list[dict], tolerance_mm: float, demo: bool) -
             "data": {"frames": len(frames), "failures": bad, "tolerance_mm": tolerance_mm}}
 
 
+DETAIL_SUFFIXES = (
+    "_Leg", "_Seat", "_Back", "_Door", "_Shelf", "_Top", "_Panel", "_Frame",
+    "_Handle", "_Drawer", "_Base", "_Column", "_Beam", "_Rail", "_Counter",
+    "_Backsplash", "_Burner", "_Hob", "_Oven", "_Sink", "_Apron",
+)
+DEFAULT_ALLOWLIST_PREFIXES = ("Loft_", "Pavilion_", "Roof_", "Gazebo_")
+
+
+def evaluate_hierarchy(rows: list[dict],
+                       allowed_prefixes: tuple[str, ...] = DEFAULT_ALLOWLIST_PREFIXES,
+                       detail_suffixes: tuple[str, ...] = DETAIL_SUFFIXES,
+                       require_detail_children: bool = True) -> dict:
+    """Check that detail parts (`*_Leg`, `*_Door`, ...) are not top-level objects.
+
+    Rows may carry depth 0 / parent / parent_id (or children counts). Top-level
+    rows with an allowlisted prefix are deliberately flat level sets and pass.
+    Parent tags and child tags must stay on the parent: a child with a
+    non-default tag (when `tag` is present) fails.
+    """
+    bad_top = []
+    bad_tags = []
+    roots_without_children = []
+    checked = 0
+    for row in rows:
+        name = str(row.get("name", ""))
+        if not name:
+            continue
+        if any(name.startswith(p) for p in allowed_prefixes):
+            continue
+        depth = row.get("depth")
+        parent = row.get("parent", row.get("parent_id"))
+        is_top = depth in (0, None) if parent in (None, "", 0) else False
+        children = row.get("children")
+        tag = row.get("tag", row.get("layer"))
+        if is_top and any(name.endswith(s) for s in detail_suffixes):
+            checked += 1
+            bad_top.append(name)
+            continue
+        if is_top and require_detail_children and children == 0:
+            roots_without_children.append(name)
+        if not is_top and tag not in (None, "", "Layer0", "Untagged", "Тег") and depth not in (None, 0):
+            bad_tags.append(name)
+    problems = []
+    if bad_top:
+        problems.append("top-level detail without parent: " + ", ".join(sorted(bad_top)[:8]))
+    if bad_tags:
+        problems.append("child detail carries a parent tag: " + ", ".join(sorted(bad_tags)[:8]))
+    if roots_without_children:
+        problems.append("hollow parent without children: " + ", ".join(sorted(roots_without_children)[:8]))
+    if problems:
+        return {"name": "hierarchy", "status": "FAIL", "detail": "; ".join(problems)}
+    return {"name": "hierarchy", "status": "PASS",
+            "detail": f"checked {checked} detail rows; no top-level detail suffixes"}
+
+
 def evaluate_loft(rows: list[dict], min_volume_mm3: float) -> dict:
     """Closed-solid check for loft_profiles results (self-intersection is not checked)."""
     lofts = [r for r in rows if str(r.get("name", "")).startswith("Loft_")]
@@ -560,6 +621,13 @@ async def run_live(conn, profile_name: str, phases: list[str]) -> list[dict]:
                 "limit": 500, "offset": 0, "response_format": "detailed"})
             comps = res.get("components", []) if isinstance(res, dict) else []
             results.append(evaluate_openings(comps, opening_rules["opening_fit_tolerance_mm"], demo=False))
+
+    if "structure" in phases and "structure" in profile["phases"]:
+        res = await call_tool(conn, "list_components", {
+            "limit": 500, "offset": 0, "response_format": "detailed"})
+        comps = res.get("components", []) if isinstance(res, dict) else []
+        results.append(evaluate_hierarchy(
+            comps, tuple(profile.get("allowlist_prefixes", DEFAULT_ALLOWLIST_PREFIXES))))
 
     if "loft" in phases and "loft" in profile["phases"]:
         comps = await find_components_by_name(conn, "Loft_")

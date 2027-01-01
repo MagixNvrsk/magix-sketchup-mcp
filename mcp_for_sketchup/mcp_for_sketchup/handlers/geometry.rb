@@ -1088,6 +1088,25 @@ module MCPforSketchUp
         end
       end
 
+      def self.shell_metrics(entity)
+        MCPforSketchUp::Helpers::Geometry.shell_metrics(entity)
+      end
+
+      def self.measure_volume(params)
+        id = V.require_id(params)
+        entity = E.find_deep!(id)
+        E.require_group_or_component!(entity, "entity #{id}")
+        stats = shell_metrics(entity)
+        {
+          "id" => entity.entityID,
+          "type" => entity.is_a?(Sketchup::Group) ? "group" : "component",
+          "volume_mm3" => stats[:volume_mm3],
+          "closed" => stats[:closed],
+          "faces" => stats[:faces],
+          "edges" => stats[:edges]
+        }
+      end
+
       def self.polygon_area_in2(points)
         n = points.length
         return 0.0 if n < 3

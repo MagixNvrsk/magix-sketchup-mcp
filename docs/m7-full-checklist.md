@@ -1,4 +1,4 @@
-# M7: полный живой чек-лист (108 инструментов)
+# M7: полный живой чек-лист (112 инструментов)
 
 Дата приёмки: **2026-12-31** (основной прогон); **2027-01-01** (живой smoke `look`; живой smoke P1: `get_guide`, `summarize_scene`, safe mode, context log; живой smoke P2: `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot`, ресурсы; живой smoke P3: `activity_log` (observers))
 
@@ -128,5 +128,9 @@
 | 106 | `state_snapshot` | 2027-01-01 | PASS (smoke 0.15.0) | first: compared false, changes null, fingerprint 16 chars, top_level 1493, entity_count 1493, modified false; second: compared true, changed false, added 0, removed 0 |
 | 107 | `activity_log` | 2027-01-01 | PASS (smoke 0.16.0) | tracked true; mcp create/delete → transaction_start/entity_added P3_Smoke_Cube (id 241668)/transaction_commit origin mcp; user timer edit P3_User_Edit (id 241732) origin user; cursor since_seq=1 limit=2 → 2 events truncated true, repeat same page, next page 10 events disjoint; origins user 4 mcp 9; invalid origin/since_seq/limit/unknown arg → -32602; layers/camera/selection unchanged, modified false→true on copy (file untouched) |
 | 108 | `loft_profiles` | 2027-01-01 | PASS (smoke 0.18.0) | superellipse + twist 45°: closed true, volume 2 376 200.37 mm³, faces 34 (logical panels; mesh triangulated where non-planar), edges 128, twisted true, self_intersection_risk false; geometry_check --profile loft PASS |
+| 109 | `measure_volume` | — | PENDING (live smoke 0.19.0) | read-only closed/volume check; contract tests pass |
+| 110 | `mirror_entities` | — | PENDING (live smoke 0.19.0) | arbitrary-plane mirroring; contract tests pass |
+| 111 | `shell_entities` | — | PENDING (live smoke 0.19.0) | hollow-body MVP; contract tests pass |
+| 112 | `sweep_profile` | — | PENDING (live smoke 0.19.0) | profile-sweep MVP; contract tests pass |
 
 Итого: **98/98 PASS** (полный чек-лист 0.11.0) + **`export_plan_projection` PASS** (живой smoke 0.12.0, 2026-12-31) + **`look` PASS** (живой smoke 0.13.0, 2027-01-01) + **`get_guide`, `summarize_scene`, safe mode, context log PASS** (живой smoke 0.14.0, 2027-01-01) + **`ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot`, ресурсы PASS** (живой smoke 0.15.0, 2027-01-01) + **`activity_log` (observers) PASS** (живой smoke 0.16.0, 2027-01-01) + **`loft_profiles` PASS** (живой smoke 0.18.0, 2027-01-01).

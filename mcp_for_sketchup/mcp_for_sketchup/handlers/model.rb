@@ -184,7 +184,9 @@ module MCPforSketchUp
         id = V.require_id(params)
         entity = E.find!(id)
         E.require_group_or_component!(entity)
-        describe_placed(entity)
+        row = describe_placed(entity)
+        stats = MCPforSketchUp::Helpers::Geometry.shell_metrics(entity)
+        row.merge("closed" => stats[:closed], "volume_mm3" => stats[:volume_mm3])
       end
 
       # ===== find_components =================================================
@@ -235,7 +237,9 @@ module MCPforSketchUp
 
       def self.summarize_scene(params)
         fields = summary_fields(params)
-        query = V.optional_string(params, "query")
+        raw_query = params["query"]
+        query = raw_query.is_a?(Hash) ? nil : V.optional_string(params, "query")
+        filters = summary_filters(raw_query.is_a?(Hash) ? raw_query : params["filters"])
         root_id = params.key?("root") && !params["root"].nil? ? V.require_id(params, "root") : nil
         limit = V.optional_int_range(params, "limit", min: 1, max: LIMIT_MAX, default: DEFAULT_LIMIT)
         offset = V.optional_int_nonneg(params, "offset", 0)
@@ -270,18 +274,124 @@ module MCPforSketchUp
                 entity.definition.name.to_s.downcase.include?(needle))
           end
         end
+        unless filters.empty?
+          containers = containers.select do |entity|
+            summary_matches_filters?(entity, parent_matrix, filters)
+          end
+        end
 
         page = containers.slice(offset, limit) || []
         rows = page.map { |entity| summary_row(entity, parent_matrix, fields) }
         {
-          "root"      => root_info,
-          "fields"    => (["id"] + fields).uniq,
-          "rows"      => rows,
-          "total"     => containers.length,
-          "offset"    => offset,
-          "returned"  => rows.length,
-          "truncated" => offset + rows.length < containers.length
+          "root"          => root_info,
+          "fields"        => (["id"] + fields).uniq,
+          "rows"          => rows,
+          "total"         => containers.length,
+          "matched_total" => containers.length,
+          "offset"        => offset,
+          "returned"      => rows.length,
+          "truncated"     => offset + rows.length < containers.length
         }
+      end
+
+      SUMMARY_FILTER_KEYS = %w[layer layer_glob material visible bbox].freeze
+
+      def self.summary_filters(raw)
+        return {} if raw.nil?
+        unless raw.is_a?(Hash)
+          raise Core::StructuredError.new(-32602, "filters must be an object")
+        end
+        unknown = raw.keys - SUMMARY_FILTER_KEYS
+        unless unknown.empty?
+          raise Core::StructuredError.new(-32602,
+            "filters contains unknown field #{unknown.first.inspect}; " \
+            "allowed: #{SUMMARY_FILTER_KEYS.join(', ')}")
+        end
+        spec = {}
+        if raw.key?("layer")
+          value = raw["layer"]
+          list = value.is_a?(Array) ? value : [value]
+          unless !list.empty? && list.all? { |v| v.is_a?(String) && !v.empty? }
+            raise Core::StructuredError.new(-32602,
+              "filters.layer must be a layer name or a non-empty array of names")
+          end
+          spec[:layers] = list
+        end
+        if raw.key?("layer_glob")
+          value = raw["layer_glob"]
+          unless value.is_a?(String) && !value.empty?
+            raise Core::StructuredError.new(-32602, "filters.layer_glob must be a non-empty string")
+          end
+          spec[:layer_glob] = value
+        end
+        if raw.key?("material")
+          value = raw["material"]
+          unless value.nil? || value.is_a?(String)
+            raise Core::StructuredError.new(-32602,
+              "filters.material must be a material name or null")
+          end
+          spec[:material_present] = true
+          spec[:material] = value
+        end
+        if raw.key?("visible")
+          value = raw["visible"]
+          unless value == true || value == false
+            raise Core::StructuredError.new(-32602, "filters.visible must be true or false")
+          end
+          spec[:visible] = value
+        end
+        if raw.key?("bbox")
+          bbox = raw["bbox"]
+          unless bbox.is_a?(Hash) &&
+                 bbox.keys.sort == %w[max min] &&
+                 %w[min max].all? do |key|
+                   arr = bbox[key]
+                   arr.is_a?(Array) && arr.length == 3 &&
+                     arr.all? { |v| v.is_a?(Numeric) && v.finite? }
+                 end
+            raise Core::StructuredError.new(-32602,
+              "filters.bbox must be {min:[x,y,z], max:[x,y,z]} with finite numbers")
+          end
+          lo = bbox["min"].map(&:to_f)
+          hi = bbox["max"].map(&:to_f)
+          unless (0..2).all? { |i| lo[i] <= hi[i] }
+            raise Core::StructuredError.new(-32602, "filters.bbox requires min <= max on every axis")
+          end
+          spec[:bbox] = { min: lo, max: hi }
+        end
+        spec
+      end
+
+      def self.summary_matches_filters?(entity, parent_matrix, filters)
+        layer_name = entity.layer.name.to_s
+        if filters[:layers] && !filters[:layers].include?(layer_name)
+          return false
+        end
+        if filters[:layer_glob] &&
+           !File.fnmatch(filters[:layer_glob], layer_name, File::FNM_CASEFOLD)
+          return false
+        end
+        if filters.key?(:visible)
+          visible = !(entity.hidden? || !entity.layer.visible?)
+          return false unless visible == filters[:visible]
+        end
+        if filters[:material_present]
+          names = summary_materials(entity)
+          if filters[:material].nil?
+            return false unless names.empty?
+          else
+            return false unless names.include?(filters[:material])
+          end
+        end
+        if filters[:bbox]
+          box = F.entity_bbox_mm(entity, parent_matrix)
+          return false if box.nil?
+          return false unless (0..2).all? do |i|
+            box["min"][i] <= filters[:bbox][:max][i] &&
+              box["max"][i] >= filters[:bbox][:min][i]
+          end
+        end
+        true
       end
 
       def self.summary_fields(params)
@@ -454,7 +564,13 @@ module MCPforSketchUp
         selection = E.active_model!.selection
         entities = selection.map do |entity|
           if entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
-            describe_placed(entity)
+            row = describe_placed(entity)
+            if entity.is_a?(Sketchup::Group)
+              stats = MCPforSketchUp::Helpers::Geometry.shell_metrics(entity)
+              row["closed"] = stats[:closed]
+              row["volume_mm3"] = stats[:volume_mm3]
+            end
+            row
           else
             { "id" => entity.entityID, "type" => entity.typename.downcase }
           end
@@ -766,6 +882,10 @@ module MCPforSketchUp
           unless arguments.is_a?(Hash)
             raise Core::StructuredError.new(-32602,
               "calls[#{index}].arguments must be an object")
+          end
+          if entry["tool"] == "mirror_entities" && arguments["mode"] == "move"
+            raise Core::StructuredError.new(-32602,
+              "calls[#{index}]: mirror_entities with mode=move cannot be run inside batch")
           end
           as_name = entry["as"]
           unless as_name.nil? || (as_name.is_a?(String) && !as_name.empty?)

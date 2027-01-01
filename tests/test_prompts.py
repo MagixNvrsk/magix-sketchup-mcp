@@ -61,6 +61,8 @@ async def test_prompt_required_sections():
         assert section in text, f"missing section header: {section!r}"
     for rule in ("R10a", "R10c", "R10d", "R10e"):
         assert rule in text, f"missing R10 process rule: {rule!r}"
+    assert "Object hierarchy" in text
+    assert 'get_guide("hierarchy")' in text
 
 
 async def test_prompt_description_present():

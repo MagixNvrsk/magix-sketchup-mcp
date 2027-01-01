@@ -52,6 +52,9 @@ require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/geometry"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/materials"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/operations"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/loft"
+require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/mirror"
+require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/shell"
+require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/sweep"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/files"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/model"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/joints"
@@ -241,6 +244,15 @@ class TestHandlerAtomicity < Minitest::Test
          { "points" => [[0, 0, 200], [100, 0, 200], [100, 100, 200], [0, 100, 200]] }
        ], "morphing" => "linear" },
      %i[active_entities add_group], "Loft Profiles"],
+    [H::Mirror, :mirror_entities,
+     { "entity_ids" => ["1"], "plane" => { "axis" => "x", "value" => 0 }, "mode" => "copy" },
+     %i[find_entity_by_id], "Mirror Entities"],
+    [H::Shell, :shell_entities, { "entity_id" => "1", "thickness_mm" => 10 },
+     %i[find_entity_by_id], "Shell"],
+    [H::Sweep, :sweep_profile,
+     { "path" => { "entity_id" => "1" },
+       "profile" => { "points" => [[0, 0], [10, 0], [10, 10], [0, 10]] } },
+     %i[find_entity_by_id], "Sweep Profile"],
     [H::Geometry, :transform_entities, { "ids" => ["1"], "move" => [1, 0, 0] },
      %i[find_entity_by_id], "Transform Entities"],
     [H::Geometry, :copy_entities, { "ids" => ["1"], "offset" => [1, 0, 0] },
