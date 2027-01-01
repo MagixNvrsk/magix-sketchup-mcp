@@ -513,37 +513,49 @@ module MCPforSketchUp
           else
             model.active_entities
           end
-        rows = []
+        # Filtering needs only the entity class and id, so collect lightweight
+        # [entity, type] pairs first. Expensive fields (world bbox, edge length,
+        # placement walk) are computed only for the rows of the returned page;
+        # total/offset/truncated/order and concise stripping stay unchanged.
+        matched = []
         container_entities.each do |entity|
           type = entity_type_of(entity)
           next if type.nil?
           next if types && !types.include?(type)
-          rows << if type == "group" || type == "component"
-                    describe_placed(entity)
-                  elsif type == "edge"
-                    {
-                      "id" => entity.entityID,
-                      "type" => type,
-                      "bbox_mm" => F.world_bbox_mm(entity),
-                      "length_mm" => U.inch_to_mm(entity.length)
-                    }
-                  elsif type == "face"
-                    { "id" => entity.entityID, "type" => type,
-                      "bbox_mm" => F.world_bbox_mm(entity) }
-                  else
-                    { "id" => entity.entityID, "type" => type }
-                  end
+          matched << [entity, type]
         end
-        page = rows.slice(offset, limit) || []
+        page_items = matched.slice(offset, limit) || []
+        page = page_items.map { |entity, type| list_entity_row(entity, type) }
         if response_format == "concise"
           page = page.map { |r| r.slice("id", "type", "name", "bbox_mm") }
         end
         {
           "entities"  => page,
-          "total"     => rows.length,
+          "total"     => matched.length,
           "offset"    => offset,
-          "truncated" => offset + page.length < rows.length
+          "truncated" => offset + page.length < matched.length
         }
+      end
+
+      # Full row for one entity on the returned page. Never called for entities
+      # outside the page: bbox/length/placement are the expensive part of
+      # list_entities on a container with thousands of edges and faces.
+      def self.list_entity_row(entity, type)
+        if type == "group" || type == "component"
+          describe_placed(entity)
+        elsif type == "edge"
+          {
+            "id" => entity.entityID,
+            "type" => type,
+            "bbox_mm" => F.world_bbox_mm(entity),
+            "length_mm" => U.inch_to_mm(entity.length)
+          }
+        elsif type == "face"
+          { "id" => entity.entityID, "type" => type,
+            "bbox_mm" => F.world_bbox_mm(entity) }
+        else
+          { "id" => entity.entityID, "type" => type }
+        end
       end
 
       # ===== set_selection ===================================================
