@@ -30,6 +30,9 @@ class TestPackageOutput < Minitest::Test
   # Порядок обязателен: сначала убрать артефакт ЭТОГО прогона, потом вернуть
   # чужие — иначе возвращённый одноимённый тут же попал бы под удаление.
   def teardown
+    # rubyzip keeps the archive handle open on Windows until GC; without this
+    # File.delete of the freshly built .rbz fails with EACCES.
+    GC.start
     Dir.chdir(PKG_DIR) do
       Dir.glob("mcp_for_sketchup_v*.rbz").each { |f| File.delete(f) }
       Dir.glob(File.join(@stash, "*.rbz")).each do |f|

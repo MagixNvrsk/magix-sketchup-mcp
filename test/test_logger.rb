@@ -141,46 +141,41 @@ class TestLogger < Minitest::Test
   end
 
   def test_log_to_file_disabled_does_not_create_file
-    require "tempfile"
-    path = Tempfile.new("mcp_test_log").path
-    File.delete(path) if File.exist?(path)
-    MCPforSketchUp::Core::Config.log_to_file = false
-    MCPforSketchUp::Core::Config.log_file_path = path
-    MCPforSketchUp::Core::Logger.log("INFO", "should not be in file")
-    refute File.exist?(path), "log file should not be created when log_to_file=false"
+    require "tmpdir"
+    Dir.mktmpdir("mcp_test_log") do |dir|
+      path = File.join(dir, "log.txt")
+      MCPforSketchUp::Core::Config.log_to_file = false
+      MCPforSketchUp::Core::Config.log_file_path = path
+      MCPforSketchUp::Core::Logger.log("INFO", "should not be in file")
+      refute File.exist?(path), "log file should not be created when log_to_file=false"
+    end
   end
 
   def test_log_to_file_enabled_writes_to_path
-    require "tempfile"
-    path = Tempfile.new("mcp_test_log").path
-    File.delete(path) if File.exist?(path)
-    MCPforSketchUp::Core::Config.log_to_file = true
-    MCPforSketchUp::Core::Config.log_file_path = path
-    begin
+    require "tmpdir"
+    Dir.mktmpdir("mcp_test_log") do |dir|
+      path = File.join(dir, "log.txt")
+      MCPforSketchUp::Core::Config.log_to_file = true
+      MCPforSketchUp::Core::Config.log_file_path = path
       MCPforSketchUp::Core::Logger.log("WARN", "hello from file mode")
       assert File.exist?(path), "log file should be created when log_to_file=true"
       contents = File.read(path)
       assert_match(/\[MCPforSU\] \[WARN\] hello from file mode/, contents)
-    ensure
-      File.delete(path) if File.exist?(path)
     end
   end
 
   def test_log_to_file_append_semantics
-    require "tempfile"
-    path = Tempfile.new("mcp_test_log").path
-    File.delete(path) if File.exist?(path)
-    MCPforSketchUp::Core::Config.log_to_file = true
-    MCPforSketchUp::Core::Config.log_file_path = path
-    begin
+    require "tmpdir"
+    Dir.mktmpdir("mcp_test_log") do |dir|
+      path = File.join(dir, "log.txt")
+      MCPforSketchUp::Core::Config.log_to_file = true
+      MCPforSketchUp::Core::Config.log_file_path = path
       MCPforSketchUp::Core::Logger.log("WARN", "first")
       MCPforSketchUp::Core::Logger.log("WARN", "second")
       lines = File.readlines(path).map(&:chomp)
       assert_equal 2, lines.length, "expected 2 lines, got #{lines.length}"
       assert_match(/first/,  lines[0])
       assert_match(/second/, lines[1])
-    ensure
-      File.delete(path) if File.exist?(path)
     end
   end
 
@@ -239,18 +234,15 @@ class TestLogger < Minitest::Test
     # F5: File.open must pin UTF-8 so non-ASCII log content (Cyrillic model
     # names, Unicode in exception messages) is written rather than dropped by
     # the rescue on a platform whose default external encoding is not UTF-8.
-    require "tempfile"
-    path = Tempfile.new("mcp_test_log").path
-    File.delete(path) if File.exist?(path)
-    MCPforSketchUp::Core::Config.log_to_file  = true
-    MCPforSketchUp::Core::Config.log_file_path = path
-    begin
+    require "tmpdir"
+    Dir.mktmpdir("mcp_test_log") do |dir|
+      path = File.join(dir, "log.txt")
+      MCPforSketchUp::Core::Config.log_to_file  = true
+      MCPforSketchUp::Core::Config.log_file_path = path
       MCPforSketchUp::Core::Logger.log("WARN", "юникод café 日本語")
       contents = File.read(path, encoding: "UTF-8")
       assert_equal Encoding::UTF_8, contents.encoding
       assert_includes contents, "юникод café 日本語"
-    ensure
-      File.delete(path) if File.exist?(path)
     end
   end
 

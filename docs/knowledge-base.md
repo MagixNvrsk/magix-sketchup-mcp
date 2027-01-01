@@ -78,7 +78,7 @@ python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,o
 python scripts/texture_library.py --write-catalog
 ```
 
-- Test baseline at 2027-01-01: Python `437 passed, 1 skipped`; Ruby `1081 runs, 5348 assertions, 3 failures, 5 errors, 1 skip` — only the known Windows baseline (4× `TestLogger` EACCES, `TestPackageOutput`, `TestSettingsValidator`, 2× `TestApplicationFileUri`); no new failures are acceptable.
+- Test baseline at 2027-01-01: Python `437 passed, 1 skipped`; Ruby `1081 runs, 5364 assertions, 0 failures, 0 errors, 1 skip` (the skip is the POSIX file-modes test on Windows); no new failures are acceptable.
 - Other example scripts in `examples/`: `smoke_multi_client.py` (multi-client load check).
 - Unattended live checks on a Windows VM are described in **Live checks on a Windows VM, unattended** below.
 - Full live checklist for all 107 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01; `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot` and the SketchUp-backed resources live smoke 2027-01-01; `activity_log` live smoke 2027-01-01).
@@ -1339,7 +1339,7 @@ $env:SKETCHUP_MCP_TOKEN = (Get-Content "$env:APPDATA\MCPforSketchUp\auth_token" 
 - **Saving:** `m.save("C:/skwork/.../file.skp")`; work `.skp`/PNG files live in an ASCII directory (`C:/skwork/...`), then copy to the repository.
 - **Do not save the user's model** without consent; test models are separate files.
 - **Version** is synchronized in `VERSION`, `pyproject.toml`, `src/sketchup_mcp/__init__.py`, loader/`package.rb`; `preflight.py` checks this.
-- **Ruby baseline on Windows:** `3 failures, 5 errors, 1 skip` as of 2026-12-31 (known baseline); new failures are not acceptable. If Cyrillic paths cause problems, use an ASCII copy `C:\skwork\sk_mcp2`.
+- **Ruby suite on Windows:** `1081 runs, 0 failures, 0 errors, 1 skip` (POSIX file-modes test skipped on Windows) as of 2027-01-01; new failures are not acceptable. If Cyrillic paths cause problems, use an ASCII copy `C:\skwork\sk_mcp2`.
 - **Token** must never be printed to chat/logs; take it from `%APPDATA%\MCPforSketchUp\auth_token` or `SKETCHUP_MCP_TOKEN`.
 
 ### Workflow
@@ -2074,7 +2074,7 @@ Common principle: first a minimal vertical slice and offline check, then one liv
    - For contract changes, verify `test/test_dispatch_strict_args.rb` and wire tests.
 5. **QA.**
    - `.venv\Scripts\python.exe scripts\preflight.py --tests`
-   - Ruby: `C:\Ruby34-x64\bin\ruby.exe test/run_all.rb` — Windows baseline `3 failures, 5 errors, 1 skip` as of 2026-12-31; no new failures.
+   - Ruby: `C:\Ruby34-x64\bin\ruby.exe test/run_all.rb` — Windows `1081 runs, 0 failures, 0 errors, 1 skip` (POSIX modes) as of 2027-01-01; no new failures.
    - If the Ruby plugin changed: `rake plugin:build plugin:install` and restart SketchUp.
 6. **Live smoke.** `scripts\dev_call.py --doctor`, then one call of the new/changed tool on a test model; check result and rollback/error.
 7. **Documentation.** On contract changes update `docs/knowledge-base.md` (and `docs/m7-full-checklist.md` when acceptance coverage changes); update `CHANGELOG.md` if needed.

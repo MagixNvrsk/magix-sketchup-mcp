@@ -250,7 +250,7 @@ python scripts/preflight.py --tests        # + pytest
 python scripts/preflight.py --live         # + живой probe SketchUp
 python scripts/preflight.py --geometry     # + geometry_check (FAIL возможен на дефектной модели)
 pytest tests/ -q                           # 437 passed, 1 skipped
-ruby test/run_all.rb                       # Ruby-тесты; на Windows известный baseline 3 failures, 5 errors, 1 skip
+ruby test/run_all.rb                       # Ruby-тесты; на Windows 1081 runs, 0 failures, 0 errors, 1 skip (POSIX modes)
 ```
 
 - После правки `docs/knowledge-base.md`: `python scripts/knowledge_sync.py --write`.

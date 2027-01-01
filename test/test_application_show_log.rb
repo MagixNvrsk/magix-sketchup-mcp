@@ -5,8 +5,10 @@ class TestApplicationFileUri < Minitest::Test
   A = MCPforSketchUp::Core::Application
 
   def test_path_with_spaces_is_percent_encoded
-    uri = A.send(:file_uri_for, "/tmp/hello world.log")
-    assert_equal "file:///tmp/hello%20world.log", uri
+    path = File.expand_path("/tmp/hello world.log")
+    uri = A.send(:file_uri_for, path)
+    expected = "file:///" + path.gsub("\\", "/").sub(%r{\A/+}, "").gsub(" ", "%20")
+    assert_equal expected, uri
   end
 
   def test_windows_drive_letter_path_gets_triple_slash
@@ -24,9 +26,9 @@ class TestApplicationFileUri < Minitest::Test
   end
 
   def test_non_ascii_path_is_percent_encoded
-    uri = A.send(:file_uri_for, "/tmp/журнал.log")
+    uri = A.send(:file_uri_for, File.expand_path("/tmp/журнал.log"))
     # Non-ASCII bytes percent-encoded; exact bytes depend on encoding.
     refute_includes uri, "журнал", "non-ASCII characters must be escaped"
-    assert_match(%r{\Afile:///tmp/(%[0-9A-F]{2})+\.log\z}i, uri)
+    assert_match(%r{\Afile:///.*/(?:%[0-9A-F]{2})+\.log\z}i, uri)
   end
 end

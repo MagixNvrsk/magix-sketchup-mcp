@@ -1,5 +1,6 @@
 # test/test_settings_validation.rb
 require "minitest/autorun"
+require "tmpdir"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/ui/settings_validator"
 
 class TestSettingsValidator < Minitest::Test
@@ -149,11 +150,12 @@ class TestSettingsValidator < Minitest::Test
   end
 
   def test_log_to_file_normalizes_boolean
+    log_path = File.join(Dir.tmpdir, "x.log")
     result = V.validate("host" => "127.0.0.1", "port" => "9876", "log_level" => "WARN",
-                        "log_to_file" => "true", "log_file_path" => "/tmp/x.log")
+                        "log_to_file" => "true", "log_file_path" => log_path)
     assert result[:ok]
-    assert_equal true,         result[:normalized][:log_to_file]
-    assert_equal "/tmp/x.log", result[:normalized][:log_file_path]
+    assert_equal true,     result[:normalized][:log_to_file]
+    assert_equal log_path, result[:normalized][:log_file_path]
   end
 
   def test_log_to_file_true_requires_non_empty_path

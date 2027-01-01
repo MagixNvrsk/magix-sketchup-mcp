@@ -45,6 +45,6 @@ Instructions for AI agents in `magix-sketchup-mcp` (repository `MagixNvrsk/magix
 - Knowledge check: `python scripts/kb.py check` · topics: `python scripts/kb.py topics`
 - Geometry validator: `python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings`
 - Preflight: `python scripts/preflight.py` (`--tests`, `--live`, `--full`)
-- Tests: `pytest tests/ -q`; Ruby: `ruby test/run_all.rb` (known Windows baseline: 3 failures, 5 errors, 1 skip).
+- Tests: `pytest tests/ -q`; Ruby: `ruby test/run_all.rb` (Windows: 0 failures/errors, 1 POSIX-modes skip).
 - After editing `docs/knowledge-base.md`: `python scripts/knowledge_sync.py --write`; check `--check` (also syncs `knowledge/textures.md`).
 - Full MCP live checklist: [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
