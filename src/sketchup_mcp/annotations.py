@@ -26,12 +26,22 @@ def _hints(read_only: bool, destructive: bool = False, idempotent: bool = False,
 
 _READ = _hints(True, idempotent=True)
 
+# Tools served by the Python MCP server itself: they never open a socket
+# and are not routed by the Ruby Dispatch table (get_guide reads the
+# generated knowledge snapshot). They stay read-only in the hints, but the
+# wire-level retry set excludes them because there is no wire command.
+LOCAL_TOOLS: frozenset[str] = frozenset({"get_guide"})
+
 # MCP tool name -> hints.
 TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "get_model_info": _READ,
+    # Lazy knowledge topic on demand (R3); local to the Python server.
+    "get_guide": _READ,
     "list_components": _READ,
     "get_component_info": _READ,
     "find_components": _READ,
+    # Compact selectable-field scene summary (R4): reads only, no undo step.
+    "summarize_scene": _READ,
     "list_layers": _READ,
     "get_selection": _READ,
     # Read-only for the model and the files: it writes neither. With
@@ -41,11 +51,22 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     # gives the same view, so the retry set may hold it, and Ruby's
     # READ_ONLY_TOOLS (dispatch.rb) lists it too.
     "get_viewport_screenshot": _READ,
+    # Visual check in one call (viewport / auto-framed angles / orthographic
+    # plan). Read-only for the model and the files: it writes no files, and
+    # the camera and RenderMode are always restored in ensure. Same retry
+    # rationale as get_viewport_screenshot; Ruby's READ_ONLY_TOOLS lists it.
+    "look": _READ,
     "get_version": _READ,
     "list_entities": _READ,
     "create_component": _hints(False),
     # Writes a new file on the SketchUp host each time.
     "export_scene": _hints(False),
+    # Read-only for the model (never saves or changes tags/selection/scenes;
+    # the PNG camera is restored in ensure) and retry-safe like
+    # get_viewport_screenshot. It writes only a new export file (json/png) in
+    # the host's temp export directory, the same way an export is derived
+    # from the unchanged model; Ruby's READ_ONLY_TOOLS lists it too.
+    "export_plan_projection": _READ,
     # Adding a layer that exists returns it.
     "create_layer": _hints(False, idempotent=True),
     "delete_component": _hints(False, destructive=True, idempotent=True),
@@ -154,6 +175,11 @@ WIRE_NAMES: dict[str, str] = {
 
 
 def read_only_wire_names() -> frozenset[str]:
-    """The wire names of the tools annotated read-only."""
+    """The wire names of the read-only tools that go to SketchUp.
+
+    ``LOCAL_TOOLS`` never open a socket, so they are not wire commands and
+    stay out of the connection's retry set.
+    """
     return frozenset(WIRE_NAMES.get(name, name)
-                     for name, hints in TOOL_ANNOTATIONS.items() if hints.readOnlyHint)
+                     for name, hints in TOOL_ANNOTATIONS.items()
+                     if hints.readOnlyHint and name not in LOCAL_TOOLS)

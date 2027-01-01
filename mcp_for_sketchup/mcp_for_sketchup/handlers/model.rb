@@ -216,6 +216,194 @@ module MCPforSketchUp
         paginate(results, limit, offset, response_format)
       end
 
+      # ===== summarize_scene ==================================================
+      #
+      # R4 (docs/blender-mcp-adoption-roadmap.md): compact one-row-per-object
+      # summary of the model root or of one container's direct contents, with a
+      # selectable field set, a substring query and a row limit so a 1493-group
+      # model does not flood the context. Cheap fields are computed while
+      # filtering; the expensive ones (bbox, children, materials, topology) only
+      # for the rows of the returned page. Every row carries its id, so
+      # drill-down uses get_component_info / list_entities / summarize_scene
+      # with root=id.
+
+      SUMMARY_DEFAULT_FIELDS = %w[name type tag hidden bbox].freeze
+      SUMMARY_FIELDS = %w[id name type tag hidden bbox location size children
+                          children_count materials topology shared depth definition].freeze
+      SUMMARY_CHILDREN_MAX = 100
+      SUMMARY_MATERIALS_MAX = 50
+
+      def self.summarize_scene(params)
+        fields = summary_fields(params)
+        query = V.optional_string(params, "query")
+        root_id = params.key?("root") && !params["root"].nil? ? V.require_id(params, "root") : nil
+        limit = V.optional_int_range(params, "limit", min: 1, max: LIMIT_MAX, default: DEFAULT_LIMIT)
+        offset = V.optional_int_nonneg(params, "offset", 0)
+
+        m = E.active_model!
+        if root_id
+          root = E.find_deep!(root_id)
+          E.require_group_or_component!(root, "root")
+          parent_matrix = F.placement(root).matrix
+          entities = E.entity_collection(root)
+          root_info = {
+            "id"   => root.entityID,
+            "name" => E.display_name(root),
+            "type" => root.is_a?(Sketchup::Group) ? "group" : "component"
+          }
+        else
+          parent_matrix = F::IDENTITY
+          entities = m.entities
+          root_info = { "id" => nil, "name" => m.title.to_s, "type" => "model" }
+        end
+
+        containers = []
+        entities.each do |entity|
+          next unless entity.is_a?(Sketchup::Group) || entity.is_a?(Sketchup::ComponentInstance)
+          containers << entity
+        end
+        needle = query&.downcase
+        if needle && !needle.empty?
+          containers = containers.select do |entity|
+            entity.name.to_s.downcase.include?(needle) ||
+              (entity.is_a?(Sketchup::ComponentInstance) &&
+                entity.definition.name.to_s.downcase.include?(needle))
+          end
+        end
+
+        page = containers.slice(offset, limit) || []
+        rows = page.map { |entity| summary_row(entity, parent_matrix, fields) }
+        {
+          "root"      => root_info,
+          "fields"    => (["id"] + fields).uniq,
+          "rows"      => rows,
+          "total"     => containers.length,
+          "offset"    => offset,
+          "returned"  => rows.length,
+          "truncated" => offset + rows.length < containers.length
+        }
+      end
+
+      def self.summary_fields(params)
+        raw = params["fields"]
+        return SUMMARY_DEFAULT_FIELDS.dup if raw.nil?
+        unless raw.is_a?(Array) && !raw.empty?
+          raise Core::StructuredError.new(-32602, "field fields must be a non-empty array")
+        end
+        raw.each do |field|
+          unless field.is_a?(String) && SUMMARY_FIELDS.include?(field)
+            raise Core::StructuredError.new(-32602,
+              "field fields contains unknown field #{field.inspect}; " \
+              "allowed: #{SUMMARY_FIELDS.join(', ')}")
+          end
+        end
+        raw.uniq
+      end
+
+      def self.summary_row(entity, parent_matrix, fields)
+        row = { "id" => entity.entityID }
+        fields.each do |field|
+          next if field == "id"
+          row[field] = summary_field(entity, field, parent_matrix)
+        end
+        row
+      end
+
+      def self.summary_field(entity, field, parent_matrix)
+        case field
+        when "name"   then entity.name
+        when "type"   then entity.is_a?(Sketchup::Group) ? "group" : "component"
+        when "tag"    then entity.layer.name
+        when "hidden" then entity.hidden? || !entity.layer.visible?
+        when "shared" then F.shared?(entity.definition)
+        when "depth"  then F.placement(entity).depth
+        when "definition"
+          entity.is_a?(Sketchup::ComponentInstance) ? entity.definition.name : nil
+        when "bbox"
+          F.entity_bbox_mm(entity, parent_matrix)
+        when "location"
+          box = F.entity_bbox_mm(entity, parent_matrix)
+          box && box["min"]
+        when "size"
+          box = F.entity_bbox_mm(entity, parent_matrix)
+          box && (0..2).map { |i| box["max"][i] - box["min"][i] }
+        when "children_count"
+          E.entity_collection(entity).length
+        when "children"
+          summary_children(entity)
+        when "materials"
+          summary_materials(entity)
+        when "topology"
+          summary_topology(entity)
+        else
+          nil
+        end
+      end
+
+      # Direct child containers as [{id, name, type}], capped.
+      def self.summary_children(entity)
+        out = []
+        E.entity_collection(entity).each do |child|
+          next unless child.is_a?(Sketchup::Group) || child.is_a?(Sketchup::ComponentInstance)
+          out << {
+            "id"   => child.entityID,
+            "name" => child.name,
+            "type" => child.is_a?(Sketchup::Group) ? "group" : "component"
+          }
+          break if out.length >= SUMMARY_CHILDREN_MAX
+        end
+        out
+      end
+
+      # Distinct material names used anywhere in the container's subtree
+      # (definition walk, cycle-guarded); sorted, capped.
+      def self.summary_materials(entity)
+        names = {}
+        visited = {}
+        stack = [entity]
+        until stack.empty?
+          current = stack.pop
+          if current.respond_to?(:material)
+            mat = current.material
+            names[mat.name] = true if mat && !mat.name.to_s.empty?
+          end
+          if current.is_a?(Sketchup::Face) && current.respond_to?(:back_material)
+            back = current.back_material
+            names[back.name] = true if back && !back.name.to_s.empty?
+          end
+          next unless current.is_a?(Sketchup::Group) || current.is_a?(Sketchup::ComponentInstance)
+          definition = current.definition
+          key = definition.object_id
+          next if visited[key]
+          visited[key] = true
+          stack.concat(E.entity_collection(current).to_a)
+        end
+        names.keys.sort.first(SUMMARY_MATERIALS_MAX)
+      end
+
+      # Face and edge counts across the container's subtree (cycle-guarded).
+      def self.summary_topology(entity)
+        faces = 0
+        edges = 0
+        visited = {}
+        stack = [entity]
+        until stack.empty?
+          current = stack.pop
+          if current.is_a?(Sketchup::Face)
+            faces += 1
+          elsif current.is_a?(Sketchup::Edge)
+            edges += 1
+          end
+          next unless current.is_a?(Sketchup::Group) || current.is_a?(Sketchup::ComponentInstance)
+          definition = current.definition
+          key = definition.object_id
+          next if visited[key]
+          visited[key] = true
+          stack.concat(E.entity_collection(current).to_a)
+        end
+        { "faces" => faces, "edges" => edges }
+      end
+
       # ===== list_layers =====================================================
 
       def self.list_layers(_params)

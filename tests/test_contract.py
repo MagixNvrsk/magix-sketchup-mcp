@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from sketchup_mcp import connection
-from sketchup_mcp.annotations import WIRE_NAMES
+from sketchup_mcp.annotations import LOCAL_TOOLS, WIRE_NAMES
 from sketchup_mcp.app import mcp
 
 # Reads the plugin's source: not in the sdist (conftest skips it there).
@@ -67,11 +67,14 @@ def test_ruby_only_wire_names_are_pinned():
 
 async def test_each_mcp_tool_sends_exactly_one_wire_name():
     sent = _sent_wire_names()
-    tools = await mcp.list_tools()   # 20 today
-    assert len(sent) == len(set(sent)) == len(tools), (
-        f"{len(tools)} MCP tools, {len(sent)} wire names sent "
+    tools = await mcp.list_tools()
+    names = {t.name for t in tools}
+    assert LOCAL_TOOLS <= names, f"LOCAL_TOOLS not in the tool list: {sorted(LOCAL_TOOLS - names)}"
+    assert len(sent) == len(set(sent)) == len(tools) - len(LOCAL_TOOLS), (
+        f"{len(tools)} MCP tools ({len(LOCAL_TOOLS)} local), {len(sent)} wire names sent "
         f"({len(set(sent))} distinct): {sorted(sent)}"
     )
+    assert not (set(sent) & LOCAL_TOOLS)
 
 
 def test_retry_safe_tools_are_read_only_in_ruby():
@@ -109,6 +112,9 @@ _RUBY_ONLY_ARGS = {
     "chamfer_edges": {"edge_indices"},
     "fillet_edges": {"edge_indices"},
     "export": {"width", "height"},
+    # Sent by the eval_ruby wrapper when SKETCHUP_MCP_SAFE_MODE=1 (R5); not
+    # an MCP parameter, so it is pinned here on purpose.
+    "eval_ruby": {"safe_mode"},
 }
 
 
@@ -118,6 +124,8 @@ async def test_ruby_allows_every_argument_a_tool_sends():
     # call that sets it.
     allowed = _ruby_allowed_args()
     for tool in await mcp.list_tools():
+        if tool.name in LOCAL_TOOLS:
+            continue  # served by the Python server: no Ruby route or argument table
         wire = WIRE_NAMES.get(tool.name, tool.name)
         renames = _ARG_RENAMES.get(tool.name, {})
         sent = {renames.get(name, name) for name in tool.inputSchema.get("properties", {})}

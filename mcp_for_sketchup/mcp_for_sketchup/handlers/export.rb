@@ -10,6 +10,9 @@ module MCPforSketchUp
       E = MCPforSketchUp::Helpers::Entities
 
       FORMATS = %w[skp obj dae stl png jpg jpeg dwg dxf pdf].freeze
+      # Formats read_export_file may return: export formats plus exported JSON
+      # (plan projection). export() still accepts only FORMATS.
+      READ_FORMATS = (FORMATS + %w[json]).freeze
       SCOPES = %w[all selection].freeze
       SELECTION_FORMATS = %w[obj dae stl dwg dxf pdf].freeze
       READ_MAX_DEFAULT = 5 * 1024 * 1024
@@ -161,10 +164,10 @@ module MCPforSketchUp
           raise Core::StructuredError.new(-32602, "export file not found: #{path}")
         end
         format = File.extname(path).downcase.sub(".", "")
-        unless FORMATS.include?(format)
+        unless READ_FORMATS.include?(format)
           raise Core::StructuredError.new(-32602,
             "unsupported export file format: #{format.empty? ? '(none)' : format} " \
-            "(allowed: #{FORMATS.join(', ')})")
+            "(allowed: #{READ_FORMATS.join(', ')})")
         end
         size = File.size(path)
         if size > max_bytes

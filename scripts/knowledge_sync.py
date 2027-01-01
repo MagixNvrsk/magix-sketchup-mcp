@@ -33,12 +33,16 @@ ROOT = Path(__file__).resolve().parents[1]
 KB_PATH = ROOT / "docs" / "knowledge-base.md"
 CHECKLIST_PATH = ROOT / "docs" / "m7-full-checklist.md"
 GENERATED_PATH = ROOT / "src" / "sketchup_mcp" / "strategy_prompt.py"
+GUIDES_PATH = ROOT / "src" / "sketchup_mcp" / "guides_data.py"
 TEXTURES_PATH = ROOT / "knowledge" / "textures.md"
 TOOL_REF_BEGIN = "<!-- BEGIN TOOL REFERENCE -->"
 TOOL_REF_END = "<!-- END TOOL REFERENCE -->"
 BEGIN = "<!-- BEGIN PROMPT:sketchup_modeling_strategy -->"
 END = "<!-- END PROMPT:sketchup_modeling_strategy -->"
 HEADER = "# Generated from docs/knowledge-base.md by scripts/knowledge_sync.py. DO NOT EDIT.\n\n"
+GUIDES_HEADER = "# Generated from knowledge/*.md by scripts/knowledge_sync.py. DO NOT EDIT.\n\n"
+KB_META_RE = re.compile(r"<!--\s*kb-meta\s*(\{.*?\})\s*-->", re.S)
+LOAD_WHEN_RE = re.compile(r"^##\s+Load this topic when\s*$(.*?)(?=^##\s|\Z)", re.M | re.S)
 
 
 def normalise_newlines(text: str) -> str:
@@ -84,6 +88,59 @@ def extract_prompt_text(kb_text: str) -> str:
 
 def expected_module(prompt: str) -> str:
     return HEADER + "STRATEGY_TEXT = " + json.dumps(prompt, ensure_ascii=False) + "\n"
+
+
+def _guide_summary(text: str, meta: dict) -> str:
+    """One-paragraph summary of a knowledge topic for the get_guide index."""
+    match = LOAD_WHEN_RE.search(text)
+    if match:
+        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", match.group(1)) if p.strip()]
+        if paragraphs:
+            return " ".join(paragraphs[0].split())
+    triggers = ", ".join(str(t) for t in meta.get("triggers", [])[:6])
+    title = str(meta.get("title", "")).strip()
+    return f"{title} (triggers: {triggers})" if triggers else title
+
+
+def load_guides() -> dict[str, dict[str, object]]:
+    """All knowledge topics as {topic: {title, summary, triggers, checked, body}}.
+
+    The single source is knowledge/*.md (INDEX.md is the routing table, not a
+    topic); the MCP server ships this generated copy so get_guide and the
+    sketchup://guide/{topic} resource work from an installed wheel.
+    """
+    guides: dict[str, dict[str, object]] = {}
+    for path in sorted((ROOT / "knowledge").glob("*.md")):
+        if path.name == "INDEX.md":
+            continue
+        text = normalise_newlines(path.read_text(encoding="utf-8"))
+        match = KB_META_RE.search(text)
+        if not match:
+            raise ValueError(f"{path.name}: missing kb-meta block")
+        meta = json.loads(match.group(1))
+        if not isinstance(meta, dict):
+            raise ValueError(f"{path.name}: kb-meta must be a JSON object")
+        guides[path.stem] = {
+            "title": str(meta.get("title", path.stem)),
+            "summary": _guide_summary(text, meta),
+            "triggers": [str(t) for t in meta.get("triggers", [])],
+            "checked": bool(meta.get("checked", False)),
+            "body": text,
+        }
+    return guides
+
+
+def expected_guides_module() -> str:
+    guides = load_guides()
+    lines = [GUIDES_HEADER.rstrip("\n"), "", "GUIDES: dict[str, dict[str, object]] = {"]
+    for topic in sorted(guides):
+        entry = guides[topic]
+        lines.append(f"    {topic!r}: {{")
+        for key in ("title", "summary", "triggers", "checked", "body"):
+            lines.append(f"        {key!r}: {entry[key]!r},")
+        lines.append("    },")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
 
 
 def _annotation_info(ann: object) -> tuple[str, str]:
@@ -317,10 +374,23 @@ def check_knowledge() -> tuple[bool, str]:
     except Exception as exc:  # noqa: BLE001
         errors.append(f"texture catalog check failed: {exc}")
 
+    # Lazy guides for get_guide / sketchup://guide/{topic} are generated from knowledge/*.md.
+    guides_count = 0
+    try:
+        expected_guides = expected_guides_module()
+        guides_count = len(load_guides())
+        if not GUIDES_PATH.is_file():
+            errors.append(f"missing {GUIDES_PATH.relative_to(ROOT)} (run --write)")
+        elif normalise_newlines(GUIDES_PATH.read_text(encoding="utf-8")) != expected_guides:
+            errors.append("src/sketchup_mcp/guides_data.py is out of sync with knowledge/*.md (run --write)")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"guides check failed: {exc}")
+
     if errors:
         return False, "; ".join(errors)
     return True, (f"prompt synced ({len(prompt)} chars); tool reference synced ({len(annotations)} tools); "
-                  f"texture catalog synced; VERSION={version}; language=English; links ok")
+                  f"texture catalog synced; guides synced ({guides_count} topics); "
+                  f"VERSION={version}; language=English; links ok")
 
 
 def main() -> int:
@@ -336,8 +406,11 @@ def main() -> int:
             sys.path.insert(0, scripts_dir)
         from texture_library import write_catalog  # noqa: PLC0415
         textures_path = write_catalog(TEXTURES_PATH)
+        guides_text = expected_guides_module()
+        GUIDES_PATH.write_text(guides_text, encoding="utf-8")
         print(f"wrote tool reference ({len(ref.splitlines())} lines), {GENERATED_PATH.relative_to(ROOT)} "
-              f"({len(prompt)} chars) and {textures_path.relative_to(ROOT)}")
+              f"({len(prompt)} chars), {textures_path.relative_to(ROOT)} and "
+              f"{GUIDES_PATH.relative_to(ROOT)} ({len(load_guides())} topics)")
         return 0
     ok, detail = check_knowledge()
     print(("[OK] " if ok else "[FAIL] ") + "knowledge: " + detail)

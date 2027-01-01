@@ -103,11 +103,13 @@ module MCPforSketchUp
       # must stay a subset of this list (tests/test_contract.py reads both).
       READ_ONLY_TOOLS = %w[
         get_model_info list_components get_component_info find_components
+        summarize_scene
         list_layers list_entities list_materials get_selection
         get_face_texture get_rendering_options list_styles
-        get_viewport_screenshot get_version
+        get_viewport_screenshot look get_version
         measure_distance measure_area measure_angle
         get_camera list_scenes list_section_planes
+        export_plan_projection
         read_export_file
         get_attribute list_attributes get_statistics
         list_layer_folders list_hatch_patterns get_hatch_pattern
@@ -126,20 +128,24 @@ module MCPforSketchUp
         "set_material"            => %w[id material],
         "export"                  => %w[format width height scope],
         "export_scene"            => %w[format width height scope],
+        "export_plan_projection"  => %w[format detail z_range_mm tag_filter include_hidden
+                                         max_entities width height],
         "boolean_operation"       => %w[target_id tool_id operation delete_originals],
         "chamfer_edges"           => %w[entity_id distance edge_indices],
         "fillet_edges"            => %w[entity_id radius segments edge_indices],
         "create_mortise_tenon"    => %w[mortise_id tenon_id width height depth offset_x offset_y offset_z],
-        "eval_ruby"               => %w[code],
+        "eval_ruby"               => %w[code safe_mode],
         "get_model_info"          => %w[],
         "list_components"         => %w[recursive max_depth limit offset response_format],
         "get_component_info"      => %w[id],
         "find_components"         => %w[name layer type max_depth limit offset response_format],
+        "summarize_scene"         => %w[fields query root limit offset],
         "list_layers"             => %w[],
         "create_layer"            => %w[name],
         "undo"                    => %w[],
         "get_selection"           => %w[],
         "get_viewport_screenshot" => %w[max_size view_preset zoom_extents style restore_view],
+        "look"                    => %w[mode views target_ids distance shading max_size],
         "get_version"             => %w[],
         "list_entities"           => %w[entity_id types limit offset response_format],
         "set_selection"           => %w[ids mode],
@@ -241,6 +247,7 @@ module MCPforSketchUp
         when "transform_component"   then Handlers::Geometry.transform_component(params)
         when "set_material"          then Handlers::Materials.set_material(params)
         when "export", "export_scene" then Handlers::Export.export(params)
+        when "export_plan_projection" then Handlers::Plan.export_plan_projection(params)
         when "boolean_operation"     then Handlers::Operations.boolean_operation(params)
         when "chamfer_edges"         then Handlers::Operations.chamfer_edges(params)
         when "fillet_edges"          then Handlers::Operations.fillet_edges(params)
@@ -250,11 +257,13 @@ module MCPforSketchUp
         when "list_components"       then Handlers::Model.list_components(params)
         when "get_component_info"    then Handlers::Model.get_component_info(params)
         when "find_components"       then Handlers::Model.find_components(params)
+        when "summarize_scene"       then Handlers::Model.summarize_scene(params)
         when "list_layers"           then Handlers::Model.list_layers(params)
         when "create_layer"          then Handlers::Model.create_layer(params)
         when "undo"                  then Handlers::Model.undo(params)
         when "get_selection"         then Handlers::Model.get_selection(params)
         when "get_viewport_screenshot" then Handlers::View.viewport_screenshot(params)
+        when "look"                    then Handlers::Look.look(params)
         when "get_version"             then Handlers::System.get_version(params)
         when "list_entities"           then Handlers::Model.list_entities(params)
         when "set_selection"           then Handlers::Model.set_selection(params)

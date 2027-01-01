@@ -10,6 +10,8 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.utilities.func_metadata import ArgModelBase
+from pydantic import ConfigDict
 
 from sketchup_mcp import __version__, config
 from sketchup_mcp.config import setup_logging
@@ -77,6 +79,12 @@ inside a component or group placed more than once are refused; new objects go
 into a group open for editing. A refused call says what to change. The
 sketchup_modeling_strategy prompt has the full guide."""
 
+# M-29 on the Python boundary: a misspelt or stale argument must fail loudly
+# instead of being dropped by Pydantic's default extra="ignore" (the Ruby
+# Dispatch::ALLOWED_ARGS table refuses the same names on the wire for direct
+# TCP clients).
+ArgModelBase.model_config = ConfigDict(arbitrary_types_allowed=True, extra="forbid")
+
 mcp = FastMCP(
     "MCP Server for SketchUp",
     instructions=INSTRUCTIONS,
@@ -93,3 +101,8 @@ mcp._mcp_server.version = __version__
 # list — registration happens at import time.
 import sketchup_mcp.tools  # noqa: E402, F401
 import sketchup_mcp.prompts  # noqa: E402, F401
+import sketchup_mcp.guides  # noqa: E402, F401 — registers sketchup://guide/{topic}
+from sketchup_mcp import context_log as _context_log  # noqa: E402
+
+# R6: measure tools/list sizes when SKETCHUP_MCP_CONTEXT_LOG=1 (no-op otherwise).
+_context_log.install_tools_list_hook(mcp)

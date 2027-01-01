@@ -203,6 +203,22 @@ class TestDispatchPostHandshake < Minitest::Test
     end
   end
 
+  # R2 (blender-mcp-adoption-roadmap): the error text carries the first
+  # backtrace frames, so the model sees which line of its eval'd code failed.
+  def test_eval_ruby_error_message_includes_backtrace_frames
+    with_eval_enabled do
+      req = make_request(
+        method: "tools/call",
+        params: { "name" => "eval_ruby", "arguments" => { "code" => "raise 'boom'" } },
+        id: 106,
+      )
+      resp = MCPforSketchUp::Handlers::Dispatch.handle(req)
+      message = resp["error"]["message"]
+      assert_match(/RuntimeError: boom\n/, message)
+      assert_match(/\(eval at /, message, "expected an eval backtrace frame")
+    end
+  end
+
   def test_eval_ruby_stack_overflow_returns_structured_error
     with_eval_enabled do
       req = make_request(

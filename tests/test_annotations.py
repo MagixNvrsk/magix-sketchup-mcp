@@ -20,16 +20,20 @@ from sketchup_mcp.app import mcp
 # shell).
 EXPECTED = {
     "get_model_info": (True, False, True, False),
+    "get_guide": (True, False, True, False),
     "list_components": (True, False, True, False),
     "get_component_info": (True, False, True, False),
     "find_components": (True, False, True, False),
+    "summarize_scene": (True, False, True, False),
     "list_layers": (True, False, True, False),
     "get_selection": (True, False, True, False),
     "get_viewport_screenshot": (True, False, True, False),
+    "look": (True, False, True, False),
     "get_version": (True, False, True, False),
     "list_entities": (True, False, True, False),
     "create_component": (False, False, False, False),
     "export_scene": (False, False, False, False),
+    "export_plan_projection": (True, False, True, False),
     "create_layer": (False, False, True, False),
     "delete_component": (False, True, True, False),
     "set_material": (False, True, True, False),
@@ -137,13 +141,23 @@ def test_the_annotations_are_the_decided_ones():
 def test_retry_safe_tools_are_the_read_only_ones():
     assert connection._RETRY_SAFE_TOOLS == read_only_wire_names() == {
         "get_model_info", "list_components", "get_component_info", "find_components",
+        "summarize_scene",
         "list_layers", "list_entities", "list_materials", "get_selection",
         "get_face_texture", "get_rendering_options", "list_styles",
-        "get_viewport_screenshot", "get_version",
+        "get_viewport_screenshot", "look", "get_version",
         "measure_distance", "measure_area", "measure_angle",
-        "get_camera", "list_scenes", "list_section_planes", "read_export_file",
+        "get_camera", "list_scenes", "list_section_planes", "export_plan_projection",
+        "read_export_file",
         "get_attribute", "list_attributes", "get_statistics",
         "list_layer_folders", "list_hatch_patterns", "get_hatch_pattern"}
+
+
+def test_local_tools_are_read_only_but_not_wire_commands():
+    from sketchup_mcp.annotations import LOCAL_TOOLS
+    assert LOCAL_TOOLS == {"get_guide"}
+    for name in LOCAL_TOOLS:
+        assert TOOL_ANNOTATIONS[name].readOnlyHint is True
+        assert name not in read_only_wire_names()
 
 
 def test_wire_names_cover_the_renamed_tools_only():

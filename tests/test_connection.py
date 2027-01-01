@@ -190,7 +190,9 @@ async def test_timeout_on_mutating_tool_warns_it_may_commit(make_connection):
         await conn.send_command("chamfer_edges", {})
     assert ei.value.code == -32000
     assert ei.value.message == (
-        "timeout after 0.05s — SketchUp may still finish and commit 'chamfer_edges'; "
+        "timeout after 0.05s — SketchUp did not answer; it may be busy "
+        "(an open dialog or a long operation); raise SKETCHUP_MCP_TIMEOUT for long calls"
+        " — SketchUp may still finish and commit 'chamfer_edges'; "
         "check the model (get_component_info / list_components) before retrying"
     )
     assert conn._writer is None
@@ -213,14 +215,18 @@ async def test_timeout_on_mutating_tool_writes_exactly_one_frame(make_connection
     assert ei.value.code == -32000
 
 
-async def test_timeout_on_read_only_tool_keeps_bare_message(make_connection):
+async def test_timeout_on_read_only_tool_has_busy_hint_without_commit_warning(make_connection):
     """Read-only tool (∈ _RETRY_SAFE_TOOLS): повтор безопасен, предупреждать
-    не о чем — сообщение остаётся прежним, без хвоста про commit."""
+    про commit не нужно, но сообщение говорит, что SketchUp мог быть занят
+    (открытый диалог/долгая операция) и как поднять таймаут."""
     conn = make_connection(timeout=0.05)  # the reader never answers
     with pytest.raises(SketchUpError) as ei:
         await conn.send_command("get_model_info", {})
     assert ei.value.code == -32000
-    assert ei.value.message == "timeout after 0.05s"
+    assert ei.value.message == (
+        "timeout after 0.05s — SketchUp did not answer; it may be busy "
+        "(an open dialog or a long operation); raise SKETCHUP_MCP_TIMEOUT for long calls"
+    )
     assert conn._writer is None
 
 

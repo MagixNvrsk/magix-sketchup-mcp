@@ -17,6 +17,7 @@ module MCPforSketchUp
   LOAD_ORDER = %w[
     core/config
     core/errors
+    core/safe_mode
     core/compat
     core/auth
     core/net
@@ -35,11 +36,13 @@ module MCPforSketchUp
     handlers/joints
     handlers/materials
     handlers/export
+    handlers/plan
     handlers/files
     handlers/model
     handlers/eval
     handlers/system
     handlers/view
+    handlers/look
     handlers/scene
     handlers/m6
     core/server

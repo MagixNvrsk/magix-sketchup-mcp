@@ -10,6 +10,7 @@ silently masquerading as INFO.
 import logging
 import math
 import os
+import tempfile
 
 logger = logging.getLogger("sketchup_mcp.config")
 
@@ -38,6 +39,11 @@ def _env_timeout(name: str, default: str) -> float:
     return timeout
 
 
+def _env_flag(name: str, default: str = "0") -> bool:
+    raw = os.getenv(name, default).strip().lower()
+    return raw in {"1", "true", "yes", "on"}
+
+
 def _env_log_level(name: str, default: str) -> str:
     raw = os.getenv(name, default).upper()
     if raw not in _VALID_LOG_LEVELS:
@@ -60,6 +66,19 @@ LOG_LEVEL: str = _env_log_level("SKETCHUP_MCP_LOG_LEVEL", "INFO")
 # connecting (auth.check_token), so a bad one gets the instruction from every
 # tool instead of stopping the server here.
 TOKEN: str | None = os.getenv("SKETCHUP_MCP_TOKEN", "").strip() or None
+# R5: opt-in static check of eval_ruby code on the plugin side. Default off;
+# SKETCHUP_MCP_SAFE_MODE=1 makes the eval_ruby wrapper send safe_mode=true.
+# A guard for the MCP path against prompt-injected code, not a sandbox.
+SAFE_MODE: bool = _env_flag("SKETCHUP_MCP_SAFE_MODE", "0")
+# R6: opt-in local context log (SKETCHUP_MCP_CONTEXT_LOG=1) — JSONL with event
+# names and sizes only (no arguments, result text or image bytes). Default
+# path: <tempdir>/sketchup_mcp_context.jsonl; override with
+# SKETCHUP_MCP_CONTEXT_LOG_FILE.
+CONTEXT_LOG: bool = _env_flag("SKETCHUP_MCP_CONTEXT_LOG", "0")
+CONTEXT_LOG_FILE: str = (
+    os.getenv("SKETCHUP_MCP_CONTEXT_LOG_FILE", "").strip()
+    or os.path.join(tempfile.gettempdir(), "sketchup_mcp_context.jsonl")
+)
 
 MAX_MESSAGE_SIZE: int = 64 * 1024 * 1024  # 64 MiB; запас для PNG/DAE/SKP-экспортов
 

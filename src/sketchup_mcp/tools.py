@@ -15,7 +15,7 @@ from mcp.server.fastmcp import Context, Image
 from mcp.types import CallToolResult, TextContent
 from pydantic import AfterValidator, Field
 
-from sketchup_mcp import compat, config
+from sketchup_mcp import compat, config, context_log, guides
 from sketchup_mcp.annotations import TOOL_ANNOTATIONS
 from sketchup_mcp.app import mcp
 from sketchup_mcp.connection import get_connection
@@ -109,7 +109,13 @@ async def _raw_call(ctx: Context, tool_name: str, /, **kwargs) -> dict:
     # ConnectionError при недоступном SketchUp поднимает send_command
     # (ленивый connect под conn._lock, T-08), не get_connection — callers
     # ловят её как раньше.
-    return await sketchup.send_command(tool_name, kwargs)  # raises SketchUpError
+    try:
+        result = await sketchup.send_command(tool_name, kwargs)  # raises SketchUpError
+    except SketchUpError as e:
+        context_log.record_tool_error(tool_name, getattr(e, "code", None))
+        raise
+    context_log.record_tool_result(tool_name, result)
+    return result
 
 
 def _extract_text(result: object) -> str:
@@ -376,6 +382,109 @@ async def export_scene(
     return await _call(ctx, "export", **args)
 
 
+@_tool
+async def export_plan_projection(
+    ctx: Context,
+    format: Annotated[
+        Literal["json", "png", "both"],
+        Field(description="json = canonical plan geometry (default), "
+                          "png = orthographic top view (parallel projection), "
+                          "both = one JSON file and one PNG per call"),
+    ] = "json",
+    detail: Annotated[
+        Literal["containers", "geometry"],
+        Field(description="containers = container tree with bounds only; "
+                          "geometry (default) adds faces and edges"),
+    ] = "geometry",
+    z_range_mm: Annotated[
+        Optional[list[float]],
+        Field(min_length=2, max_length=2,
+              description="Optional [min, max] world-Z filter in mm: keeps elements "
+                          "whose world Z interval intersects it inclusively; "
+                          "geometry is listed whole and never clipped"),
+    ] = None,
+    tag_filter: Annotated[
+        Optional[list[str]],
+        Field(min_length=1,
+              description="Optional tag and/or tag folder names; a tag folder "
+                          "includes all descendant tags; never includes hidden "
+                          "tags or hidden entities"),
+    ] = None,
+    include_hidden: Annotated[
+        bool,
+        Field(description="If true, include hidden entities and tags with explicit "
+                          "visibility flags and hidden_reasons"),
+    ] = False,
+    max_entities: Annotated[
+        Optional[int],
+        Field(ge=1, le=1_000_000,
+              description="Optional cap on exported container records; when hit the "
+                          "JSON is marked truncated=true with containers_omitted and a warning"),
+    ] = None,
+    width: Annotated[
+        int,
+        Field(ge=16, le=16384,
+              description="PNG width in pixels for format png/both (default 1600)"),
+    ] = 1600,
+    height: Annotated[
+        int,
+        Field(ge=16, le=16384,
+              description="PNG height in pixels for format png/both (default 1200)"),
+    ] = 1200,
+) -> str | CallToolResult:
+    """Export a reproducible orthographic plan projection (top view) of the active model.
+
+    Read-only for the model: it never saves, never changes the open editing
+    context, selection, tags, scenes, style or camera (temporary camera state
+    is restored in ensure), and never uses eval_ruby. The walk starts at the
+    root model.entities, so an open group does not change the export. All
+    JSON coordinates are world millimetres: view along -Z (normal [0,0,-1]),
+    world X right, world Y up, Z dropped; Y is not mirrored and nothing is
+    fitted to another coordinate system. Face loops are normalised in
+    projected XY: outer contours counter-clockwise (positive signed area),
+    holes clockwise; world loops keep the same vertex order. Effective
+    visibility combines entity.hidden?, the tag's own visible? flag, every
+    ancestor tag folder visible? and every ancestor container; locked visible
+    objects are included with locked=true. Shared component definitions are
+    emitted once per instance with their own path, ids and world matrix;
+    world_bbox_mm and projected_bbox_mm come from transformed vertices, not
+    from a transformed AABB. detail=containers returns container records
+    with bounds (no polygons); detail=geometry adds faces (outer/holes in
+    world and projected XY plus world normal) and edges; faces or edges
+    collapsed in projection are omitted and counted in stats.degenerate_*.
+    z_range_mm keeps elements whose world Z interval intersects [min, max]
+    inclusively and lists them whole - it is an attribute filter, not a
+    section cut. tag_filter accepts tag names and/or tag folder names (a
+    folder selects all descendant tags), only narrows the selection and
+    never revives hidden tags or hidden entities. include_hidden=true adds
+    hidden entities/tags with hidden, visible, hidden_reasons and per-tag
+    own_visible/effective_visible flags. max_entities caps container records;
+    a truncated JSON carries truncated=true, stats.containers_omitted and a
+    warning so it never looks complete. The JSON does not perform hidden-line
+    removal. format=png renders a parallel top-view PNG (perspective=false)
+    framed on the effectively visible geometry with a 4% margin; tag_filter,
+    z_range_mm and include_hidden affect the JSON only and add warnings
+    (PNG shows the effectively visible model since tags/visibility are never
+    changed); an active section plane adds a warning, a 2D/match-photo
+    camera is refused (-32602).
+
+    Returns: JSON summary {ok, format, schema: "sketchup-plan-projection/1",
+    units: "mm", projection, filters, files: [{path, format, bytes, sha256,
+    ...}], stats, truncated, warnings, containers_preview} - files are
+    written to the SketchUp host temp export directory (sketchup_exports);
+    read a JSON file with read_export_file.
+    """
+    args: dict = {"format": format, "detail": detail, "include_hidden": include_hidden,
+                  "width": width, "height": height}
+    if z_range_mm is not None:
+        args["z_range_mm"] = z_range_mm
+    if tag_filter is not None:
+        args["tag_filter"] = tag_filter
+    if max_entities is not None:
+        args["max_entities"] = max_entities
+    return await _call(ctx, "export_plan_projection", **args)
+
+
 # Pydantic always sends the sized defaults (50/25/10 mm) on the wire, so they
 # override Ruby's V.optional_positive defaults — keep the two sides in sync
 # (see mcp_for_sketchup/mcp_for_sketchup/handlers/joints.rb).
@@ -467,14 +576,25 @@ async def eval_ruby(
     model.commit_operation to make them one undo step. Its def and constant
     definitions become global in SketchUp's Ruby session and stay there.
 
+    With SKETCHUP_MCP_SAFE_MODE=1 the plugin statically checks the code
+    first (Ripper AST when available, else a token deny-list): eval,
+    instance_eval/class_eval/module_eval, system/exec/spawn, backticks and
+    %x, IO.popen, require/load, file writes/deletes, Socket/Net::HTTP,
+    exit/exit!/abort/at_exit and ObjectSpace are refused with -32602 and a
+    message saying what to rewrite. Safe mode guards the MCP eval_ruby path
+    against prompt-injected code; it is not a sandbox. Default: off.
+
     Returns the .to_s of the LAST evaluated expression; stdout (puts) is NOT
     captured. End scripts with an explicit expression — e.g. a final
     `result.to_json` — to get structured data back. Other errors come back
     as error results with the text "[code] message", carrying the Ruby
     exception class and message.
     """
+    args: dict = {"code": code}
+    if config.SAFE_MODE:
+        args["safe_mode"] = True
     try:
-        result = await _raw_call(ctx, "eval_ruby", code=code)
+        result = await _raw_call(ctx, "eval_ruby", **args)
     except ConnectionError as e:
         return _not_running(e)
     except SketchUpError as e:
@@ -731,6 +851,135 @@ def _screenshot_content(raw: object) -> list:
 
 
 @_tool
+async def look(
+    ctx: Context,
+    mode: Annotated[
+        Literal["viewport", "angles", "plan"],
+        Field(description="What to show: viewport = the current viewport (default); "
+                          "angles = auto-framed views around the target/visible geometry "
+                          "(see views); plan = orthographic top view framed on the target"),
+    ] = "viewport",
+    views: Annotated[
+        Optional[list[str | list[float]]],
+        Field(description="For mode=angles: up to 6 views, each a name (front, back, "
+                          "left, right, top, bottom, three_quarter, iso) or an [x, y, z] "
+                          "direction from the target towards the eye; default "
+                          "front, right, top, three_quarter"),
+    ] = None,
+    target_ids: Annotated[
+        Optional[list[EntityId]],
+        Field(description="Entity IDs to frame (mode=angles or plan); default: all "
+                          "visibly shown geometry"),
+    ] = None,
+    distance: Annotated[
+        Optional[float],
+        Field(gt=0, description="Mode=angles: eye distance from the target centre in mm; "
+                                "default: far enough to fit the target"),
+    ] = None,
+    shading: Annotated[
+        Literal["default", "rendered", "shaded", "hidden_line", "wireframe", "xray"],
+        Field(description="Temporary rendering style for the shots: 'default' leaves "
+                          "rendering options alone; rendered = textured shaded, then "
+                          "shaded, hidden_line, wireframe, xray"),
+    ] = "default",
+    max_size: Annotated[
+        int,
+        Field(ge=200, le=2000,
+              description="Largest side of each returned PNG in pixels (200..2000); "
+                          "smaller keeps long sessions cheap"),
+    ] = 768,
+) -> list | CallToolResult:
+    """See the model as images in one call: the current viewport, auto-framed angles around the target, or an orthographic top plan.
+
+    One call answers "what does this look like?" with up to six PNG images:
+    - viewport: the current viewport as the user sees it (camera not changed);
+    - angles: the target (target_ids) or all visibly shown geometry from
+      several sides, each auto-framed (default front, right, top,
+      three_quarter); views accepts preset names or [x, y, z] directions from
+      the target towards the eye; distance overrides the eye distance in mm;
+    - plan: an orthographic top view (parallel projection, up [0,1,0]) framed
+      on the target/visible geometry with a 4% margin (min 10 mm).
+    shading temporarily sets RenderMode (rendered = textured shaded, shaded,
+    hidden_line, wireframe, xray); every changed setting (camera, RenderMode)
+    is restored in ensure, so the viewport is unchanged after the call.
+    The model is never modified (modified? unchanged; no save, no tag or
+    selection changes). max_size caps each PNG's largest side (200..2000,
+    default 768) -- images stay in the conversation, so smaller is cheaper.
+    A 2D / match-photo camera is refused for mode=angles/plan (-32602).
+
+    Returns: PNG images (one per view) and a JSON text block
+    {mode, shading_used, bounds_mm, views: [{view, width, height}]}.
+    """
+    args: dict = {"mode": mode, "shading": shading, "max_size": max_size}
+    if views is not None:
+        args["views"] = views
+    if target_ids is not None:
+        args["target_ids"] = target_ids
+    if distance is not None:
+        args["distance"] = distance
+    try:
+        raw = await _raw_call(ctx, "look", **args)
+        return _look_content(raw)
+    except ConnectionError as e:
+        return _not_running(e)
+    except SketchUpError as e:
+        return _tool_error(e, "look")
+
+
+def _look_content(raw: object) -> list:
+    """The PNG images and metadata text block of a look response; raises
+    SketchUpError(-32603) for a response it cannot decode."""
+    text: Optional[str] = None
+    if isinstance(raw, dict):
+        content = raw.get("content")
+        if (
+            isinstance(content, list)
+            and content
+            and isinstance(content[0], dict)
+        ):
+            text = content[0].get("text")
+    if not isinstance(text, str):
+        raise SketchUpError(-32603, f"unexpected look response shape: {raw!r}")
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise SketchUpError(-32603, f"look response not JSON: {e}") from e
+    if not isinstance(payload, dict):
+        raise SketchUpError(
+            -32603, f"look payload is not a JSON object: {type(payload).__name__}")
+    views = payload.get("views")
+    if not isinstance(views, list) or not views:
+        raise SketchUpError(-32603, "look response missing views")
+    blocks: list = []
+    meta_views: list[dict] = []
+    for i, item in enumerate(views):
+        if not isinstance(item, dict):
+            raise SketchUpError(-32603, f"look views[{i}] is not a JSON object")
+        b64 = item.get("png_base64")
+        if not isinstance(b64, str):
+            raise SketchUpError(-32603, f"look views[{i}] missing png_base64")
+        try:
+            png_bytes = base64.b64decode(b64, validate=True)
+        except (ValueError, base64.binascii.Error) as e:
+            raise SketchUpError(
+                -32603, f"look views[{i}] png_base64 decode failed: {e}") from e
+        blocks.append(Image(data=png_bytes, format="png"))
+        meta_views.append({
+            "view": item.get("view"),
+            "width": item.get("width"),
+            "height": item.get("height"),
+        })
+    meta = {
+        "mode": payload.get("mode"),
+        "shading_used": payload.get("shading_used"),
+        "views": meta_views,
+        "bounds_mm": payload.get("bounds_mm"),
+    }
+    blocks.append(json.dumps(meta))
+    return blocks
+
+
+@_tool
 async def get_model_info(ctx: Context) -> str | CallToolResult:
     """Get current SketchUp model info: file path, title, units, bounding box, entity count, layer list, open edit path.
 
@@ -747,6 +996,47 @@ async def get_model_info(ctx: Context) -> str | CallToolResult:
     entity_count, layers[], editing[]}.
     """
     return await _call(ctx, "get_model_info")
+
+
+@_tool
+async def get_guide(
+    ctx: Context,
+    topic: Annotated[
+        Optional[str],
+        Field(description="Knowledge topic id (e.g. roof, walls, openings, textures); "
+                          "omit for the index of all topics"),
+    ] = None,
+) -> str | CallToolResult:
+    """Load one lazy knowledge-base topic on demand, or list all topics.
+
+    Without topic: the index of the 10 knowledge topics — {count, topics:
+    [{topic, title, summary, checked, triggers}]}. With topic: the
+    Markdown text of knowledge/<topic>.md (accepts "roof" or "roof.md",
+    case-insensitive). Load a topic only when the task matches its
+    triggers; use its checked=true rules as acceptance thresholds. An
+    unknown topic returns an error result listing the available topics.
+    This tool runs inside the MCP server and needs no SketchUp connection.
+
+    Returns: JSON {count, topics[]} without a topic; the topic's Markdown
+    text with a topic.
+    """
+    if topic is None:
+        payload = {"count": len(guides.topic_ids()), "topics": guides.guide_index()}
+        text = json.dumps(payload, ensure_ascii=False)
+        context_log.record_tool_result("get_guide", text)
+        return text
+    key = guides.normalize_topic(topic)
+    if key is None:
+        error = _error(
+            f"[-32602] unknown guide topic {topic!r}; available: "
+            f"{', '.join(guides.topic_ids())}"
+        )
+        context_log.record_tool_result("get_guide", error)
+        return error
+    text = guides.guide_text(key)
+    assert text is not None
+    context_log.record_tool_result("get_guide", text)
+    return text
 
 
 @_tool
@@ -869,6 +1159,65 @@ async def find_components(
     if type is not None:
         args["type"] = type
     return await _call(ctx, "find_components", **args)
+
+
+@_tool
+async def summarize_scene(
+    ctx: Context,
+    fields: Annotated[
+        Optional[list[str]],
+        Field(description="Row fields besides id: name, type, tag, hidden, bbox, "
+                          "location, size, children, children_count, materials, "
+                          "topology, shared, depth, definition; default "
+                          "name, type, tag, hidden, bbox"),
+    ] = None,
+    query: Annotated[
+        Optional[str],
+        Field(description="Case-insensitive substring match on the entity name or "
+                          "a component definition name"),
+    ] = None,
+    root: Annotated[
+        Optional[EntityId],
+        Field(description="Container (group or component) id whose direct child "
+                          "objects to summarize; default: the model's top-level objects"),
+    ] = None,
+    limit: Annotated[
+        int,
+        Field(ge=1, le=500, description="Maximum rows in the response"),
+    ] = 50,
+    offset: Annotated[
+        int,
+        Field(ge=0, description="Rows to skip (pagination)"),
+    ] = 0,
+) -> str | CallToolResult:
+    """Compact one-row-per-object summary of scene objects (groups/components).
+
+    Summarizes the direct child groups and component instances of the model
+    root (default) or of one container (root=id) — one row per object, not
+    the whole hierarchy. id is always present in a row (drill down with
+    get_component_info, list_entities or summarize_scene(root=id)); fields
+    selects the other columns. Default fields are minimal: name, type, tag,
+    hidden, bbox. location = world bbox min [x,y,z] mm; size = world
+    extents [dx,dy,dz] mm (bbox, location and size are world coordinates);
+    children = direct child containers [{id,name,type}] (first 100);
+    children_count = direct child entity count; materials = distinct
+    material names in the subtree (first 50 sorted); topology = {faces,
+    edges} in the subtree; hidden is true when the entity or its tag is
+    hidden. query matches the name or definition name, case-insensitive.
+    limit/offset paginate, and truncated=true says more rows match — so a
+    1493-group model stays compact.
+
+    Returns: JSON {root: {id|null, name, type}, fields[], rows[], total,
+    offset, returned, truncated}.
+    """
+    args: dict = {"limit": limit, "offset": offset}
+    if fields is not None:
+        args["fields"] = fields
+    if query is not None:
+        args["query"] = query
+    if root is not None:
+        args["root"] = str(root)
+    return await _call(ctx, "summarize_scene", **args)
 
 
 @_tool
@@ -2190,7 +2539,9 @@ async def read_export_file(
     """Read an exported file from the SketchUp host as base64 (read-only).
 
     Only files with an export extension (skp, obj, dae, stl, png, jpg, jpeg,
-    dwg, dxf, pdf) and up to max_bytes are readable. For split-host setups.
+    dwg, dxf, pdf, json - json is written by export_plan_projection) and up
+    to max_bytes are readable; the extension is checked from the path and the
+    size limit applies to every format. For split-host setups.
 
     Returns: JSON {path, format, size, encoding: "base64", base64}.
     """

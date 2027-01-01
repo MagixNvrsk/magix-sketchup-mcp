@@ -27,6 +27,11 @@ module MCPforSketchUp
           )
         end
         code = V.require_string(params, "code")
+        # R5: optional static check before anything is evaluated. The Python
+        # wrapper sends safe_mode=true when SKETCHUP_MCP_SAFE_MODE=1; a direct
+        # TCP client may send it too. The check raises -32602 with the reason.
+        safe_mode = V.optional_bool(params, "safe_mode", false)
+        MCPforSketchUp::Core::SafeMode.check!(code) if safe_mode
         binding_obj = TOPLEVEL_BINDING.dup
         result =
           begin
@@ -47,9 +52,13 @@ module MCPforSketchUp
             # в eval-коде не должен убивать SketchUp. Имя класса + сообщение —
             # достаточная диагностика, чтобы LLM сам починил код со следующей
             # попытки. Deep-research T-01.
-            raise MCPforSketchUp::Core::StructuredError.new(
-              -32603, "#{e.class}: #{e.message}"
-            )
+            # R2 (blender-mcp-adoption-roadmap): carry the first backtrace
+            # frames next to the class and message, so the model can see
+            # which line of its own script failed and fix it in one retry.
+            frames = Array(e.backtrace).first(15)
+            detail = frames.empty? ? "#{e.class}: #{e.message}" :
+              "#{e.class}: #{e.message}\n#{frames.join("\n")}"
+            raise MCPforSketchUp::Core::StructuredError.new(-32603, detail)
           end
         # Return raw string so dispatch.wrap_content puts it directly into
         # text-field without nesting (Python `_call` extracts text and Claude

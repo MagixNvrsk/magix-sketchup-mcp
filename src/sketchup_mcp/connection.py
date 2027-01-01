@@ -370,7 +370,14 @@ class SketchUpConnection:
             # write — `disconnect()` форсирует свежий TCP-сокет. НЕ retry:
             # peer мог успеть commit мутацию, второй вызов задвоил бы её.
             await self.disconnect()
-            message = f"timeout after {self.timeout}s"
+            # R2 (blender-mcp-adoption-roadmap): a bare "timeout after Ns" left
+            # the model guessing. Say SketchUp may be busy (modal dialog or a
+            # long operation) and how to allow longer calls.
+            message = (
+                f"timeout after {self.timeout}s — SketchUp did not answer; "
+                f"it may be busy (an open dialog or a long operation); "
+                f"raise SKETCHUP_MCP_TIMEOUT for long calls"
+            )
             if name not in _RETRY_SAFE_TOOLS:
                 # M-07: SketchUp не знает про наш таймаут и дорабатывает запрос
                 # до конца — мутация может закоммититься уже после ошибки, а

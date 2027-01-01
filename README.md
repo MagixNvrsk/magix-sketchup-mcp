@@ -8,7 +8,7 @@
 
 Мост состоит из двух частей:
 
-- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `sketchup-mcp2`) — предоставляет ИИ-клиенту 98 типизированных инструментов по протоколу MCP.
+- **Python MCP-сервер** (`src/sketchup_mcp`, пакет `sketchup-mcp2`) — предоставляет ИИ-клиенту 102 типизированных инструмента по протоколу MCP.
 - **Расширение SketchUp (Ruby)** в `mcp_for_sketchup/` — запускает TCP-сервер внутри SketchUp и применяет вызовы к живой модели.
 
 ## Витрина: беседка с мангальной печью — финальный тест по фото (31.12.2026)
@@ -113,17 +113,23 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Измерения и проверки:** расстояние, площадь грани, угол; геометрический валидатор postconditions.
 - **Материалы и текстуры:** `set_texture`, параметры рендера, стили, прозрачность, единая процедурная библиотека.
 - **Камера и сцены:** камеры, сцены, секущие плоскости, тени, `get_viewport_screenshot`.
-- **Экспорт и импорт:** `export_scene` (skp/obj/dae/stl/png/jpg), `read_export_file`, импорт, открытие и сохранение.
+- **Обзор модели одним вызовом (`look`):** `viewport` (текущий вид), `angles` (до 6 авто-кадрированных ракурсов по `target_ids` или всей видимой геометрии) или `plan` (ортографический вид сверху); PNG-изображения, временный `shading`/RenderMode, камера восстанавливается, модель не изменяется.
+- **Знания по запросу (`get_guide`, ресурс `sketchup://guide/{topic}`):** индекс 10 тем `knowledge/` и markdown-текст темы по требованию; генерируется из `knowledge/*.md` через `knowledge_sync.py --write`, работает без подключения к SketchUp.
+- **Компактная сводка сцены (`summarize_scene`):** одна строка на объект с выбором `fields`, фильтром `query`, `root=id` для спуска в контейнер, `limit`/`offset` и `truncated`; тяжёлые поля (`bbox`, `children`, `materials`, `topology`) считаются только для возвращаемой страницы.
+- **Опциональный safe-mode для `eval_ruby`:** `SKETCHUP_MCP_SAFE_MODE=1` — статическая проверка кода (Ripper AST, иначе deny-list по токенам): запрещены eval/system/обратные кавычки/require/запись файлов/сеть/exit/ObjectSpace; это защита MCP-пути от prompt injection, не песочница (по умолчанию выкл.).
+- **Context log:** `SKETCHUP_MCP_CONTEXT_LOG=1` — локальный JSONL только с именами и размерами `tools/list` и вызовов (без аргументов и содержимого).
+- **Экспорт и импорт:** `export_scene` (skp/obj/dae/stl/png/jpg), `read_export_file` (включая `.json`), импорт, открытие и сохранение.
+- **Ортогональный план (`export_plan_projection`):** read-only JSON-геометрия плана сверху (мировые мм, эффективная видимость тегов и папок тегов, полные цепочки трансформаций, отверстия граней, контуры CCW/CW, фильтры `z_range_mm` / `tag_filter` / `include_hidden` / `max_entities`) и/или параллельный PNG вида сверху без `eval_ruby` и без изменения модели.
 - **Теги и метаданные:** слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (SketchUp 2027).
 - **Твердотельные операции:** булевы операции, фаски/скругления, «шип-паз», сглаживание криволинейных групп.
 - **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, `rake plugin:build/install`, единый `VERSION` и база знаний с синхронизацией.
-- **Всего 98 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
+- **Всего 102 MCP-инструмента** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
 
 ## Быстрый старт
 
 ### 1. Установить расширение SketchUp
 
-1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.11.0.rbz`.
+1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.14.0.rbz`.
 2. **Window → Extension Manager → Install Extension**, выберите `.rbz`, перезапустите SketchUp.
 3. **Extensions → MCP Server → Start Server** (`127.0.0.1:9876`).
 4. **Extensions → MCP Server → Settings...** → **Copy** рядом с **MCP token**.
@@ -186,10 +192,11 @@ rake plugin:install   # сборка + установка в Plugins SketchUp, �
 | **Материалы** | `set_material`, `set_texture`, параметры рендера, стили |
 | **Твердотельные операции** | `boolean_operation` (union / difference / intersection), `chamfer_edge`, `fillet_edge`, `create_mortise_tenon` |
 | **Измерения** | расстояние, площадь грани, угол |
-| **Камера и вид** | камеры, сцены, секущие плоскости, тени, `get_viewport_screenshot` |
+| **Камера и вид** | камеры, сцены, секущие плоскости, тени, `get_viewport_screenshot`, `look` (viewport / angles / plan одним вызовом) |
 | **Экспорт / импорт** | `export_scene` (skp / obj / dae / stl / png / jpg), `read_export_file`, импорт, открытие и сохранение |
 | **Теги и модель** | слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки |
-| **Инспекция** | `get_model_info`, `list_components`, `get_component_info`, `find_components`, `find_deep`, `list_entities`, `get_selection`, `get_version` |
+| **Инспекция** | `get_model_info`, `list_components`, `get_component_info`, `find_components`, `summarize_scene`, `find_deep`, `list_entities`, `get_selection`, `get_version` |
+| **Знания** | `get_guide` (индекс 10 тем / текст темы), MCP-ресурс `sketchup://guide/{topic}` |
 | **Транзакции** | `batch`, `undo`, `redo` |
 | **Escape hatch** | `eval_ruby` — только когда типизированных инструментов недостаточно; в валидаторе не используется |
 
@@ -209,6 +216,9 @@ rake plugin:install   # сборка + установка в Plugins SketchUp, �
 | `SKETCHUP_MCP_PORT` | `9876` | TCP-порт |
 | `SKETCHUP_MCP_TIMEOUT` | `60` | Таймаут вызова, с; держите больше 30 с (chamfer/fillet откатывается через 30 с) |
 | `SKETCHUP_MCP_LOG_LEVEL` | `INFO` | `DEBUG` / `INFO` / `WARN` / `ERROR` |
+| `SKETCHUP_MCP_SAFE_MODE` | `0` | `1` — статическая проверка кода `eval_ruby` на стороне плагина (не песочница) |
+| `SKETCHUP_MCP_CONTEXT_LOG` | `0` | `1` — локальный JSONL с размерами `tools/list` и вызовов, без аргументов и содержимого |
+| `SKETCHUP_MCP_CONTEXT_LOG_FILE` | `<tempdir>/sketchup_mcp_context.jsonl` | Путь файла context log |
 
 **Расширение SketchUp** — **Extensions → MCP Server → Settings...**: Host/Port, MCP token (Copy/Regenerate), Log level (по умолчанию `WARN`), Enable Ruby evaluation (по умолчанию вкл.), Log to file (выкл.).
 
@@ -217,6 +227,7 @@ rake plugin:install   # сборка + установка в Plugins SketchUp, �
 - Доступ решает токен: 32 случайных байта в `MCPforSketchUp\auth_token` в `%APPDATA%` (macOS: `~/Library/Application Support/MCPforSketchUp/auth_token`); проверка через HMAC с nonce, токен не передаётся открытым текстом.
 - Трафик не шифруется; между машинами используйте SSH-туннель, не открывайте порт в LAN.
 - `eval_ruby` даёт полный доступ к файловой системе/сети/shell; включайте осознанно. При утечке токена нажмите **Regenerate**.
+- `SKETCHUP_MCP_SAFE_MODE=1` включает статическую проверку кода `eval_ruby` (Ripper AST или deny-list по токенам): она сдерживает prompt-injected код в MCP-пути, но **не является песочницей** — динамический вызов и непредусмотренные конструкции проверку обходят.
 - После обновления проверьте **Enable Ruby evaluation** в Settings.
 - Уязвимости — см. [SECURITY.md](SECURITY.md).
 
@@ -233,7 +244,7 @@ python scripts/preflight.py                # 5 проверок: версии, k
 python scripts/preflight.py --tests        # + pytest
 python scripts/preflight.py --live         # + живой probe SketchUp
 python scripts/preflight.py --geometry     # + geometry_check (FAIL возможен на дефектной модели)
-pytest tests/ -q                           # 354 passed, 1 skipped
+pytest tests/ -q                           # 405 passed, 1 skipped
 ruby test/run_all.rb                       # Ruby-тесты; на Windows известный baseline 3 failures, 5 errors, 1 skip
 ```
 
