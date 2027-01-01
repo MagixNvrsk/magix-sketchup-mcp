@@ -20,14 +20,81 @@ import argparse
 import asyncio
 import base64
 import json
+import math
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+from sketchup_mcp import config  # noqa: E402
 from sketchup_mcp.annotations import TOOL_ANNOTATIONS, WIRE_NAMES  # noqa: E402
 from sketchup_mcp.connection import close_connection, get_connection  # noqa: E402
 from sketchup_mcp.errors import SketchUpError  # noqa: E402
+
+
+def _configure_utf8() -> None:
+    """Windows consoles often default to cp1251/cp866; keep Cyrillic output intact."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            pass
+
+
+def _local_token_path() -> Path:
+    if os.name == "nt":
+        base = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming"))
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path.home() / ".config"
+    return base / "MCPforSketchUp" / "auth_token"
+
+
+def _read_token_file(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError as exc:
+        raise SystemExit(f"cannot read token file {path}: {exc}") from None
+
+
+def _positive_float(value: str) -> float:
+    try:
+        number = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"must be a number of seconds, got {value!r}") from None
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError(f"must be a finite number > 0, got {value!r}")
+    return number
+
+
+def _apply_options(ns: argparse.Namespace) -> None:
+    """Apply CLI overrides after config import; never print the token."""
+    if getattr(ns, "timeout", None) is not None:
+        config.TIMEOUT = ns.timeout
+    token = None
+    if getattr(ns, "token_file", None):
+        token = _read_token_file(Path(ns.token_file).expanduser())
+    elif getattr(ns, "use_local_token", False):
+        path = _local_token_path()
+        token = _read_token_file(path)
+    if token is not None:
+        if not token:
+            raise SystemExit("token file is empty")
+        config.TOKEN = token
+
+
+def _token_status() -> str:
+    if config.TOKEN:
+        return "set"
+    local = _local_token_path()
+    if local.exists():
+        return f"not set in env (local token file exists: {local}; use --use-local-token)"
+    return "missing (set SKETCHUP_MCP_TOKEN or pass --use-local-token)"
 
 
 def _resolve_tool(name: str) -> str:
@@ -56,6 +123,9 @@ def _doctor() -> int:
     from sketchup_mcp import compat
 
     print(f"client: magix-sketchup-mcp v{client_version} (needs plugin v{compat.MIN_RUBY} or newer)")
+    print(f"target: {config.HOST}:{config.PORT} (timeout {config.TIMEOUT:g}s)")
+    print(f"token: {_token_status()}")
+    print("tool names: run --list (server key is sketchup; tool names have no sketchup_ prefix)")
     plugins = compat.installed_plugin_dir()
     if plugins is None:
         print("installed plugin: not found (set SKETCHUP_PLUGINS_DIR to point at Plugins)")
@@ -145,6 +215,7 @@ async def _run_batch_file(path: str, raw: bool) -> int:
 
 
 def main() -> int:
+    _configure_utf8()
     parser = argparse.ArgumentParser(
         description="Directly call magix-sketchup-mcp tools, without an MCP client.")
     parser.add_argument("tool", nargs="?",
@@ -164,7 +235,14 @@ def main() -> int:
                         help="Write screenshot PNG (png_base64) or text response to FILE")
     parser.add_argument("--batch-file", metavar="JSONL",
                         help="Run one JSON call per line over a single connection")
+    parser.add_argument("--timeout", type=_positive_float, metavar="SECONDS",
+                        help="Override SKETCHUP_MCP_TIMEOUT for this invocation")
+    parser.add_argument("--token-file", metavar="FILE",
+                        help="Read MCP token from FILE (never printed; prefer --use-local-token)")
+    parser.add_argument("--use-local-token", action="store_true",
+                        help="Read the local plugin token from MCPforSketchUp/auth_token")
     ns = parser.parse_args()
+    _apply_options(ns)
     if ns.doctor:
         return _doctor()
     if ns.list:
