@@ -1272,7 +1272,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.16.0**. Fork `MagixNvrsk/sketchup-mcp2` (PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
+Version **0.16.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 
@@ -2011,7 +2011,7 @@ The client has no token, a malformed one, or one the plugin does not know — it
 One side is older than the other accepts. The message names the outdated side and the minimum version it needs:
 
 - **Client too old** — upgrade the Python package: run `uvx magix-sketchup-mcp@latest` once (or `uv pip install -U magix-sketchup-mcp` for a pip install), then restart your MCP client. A plain `uvx magix-sketchup-mcp` keeps running its cached version. (The 0.16.0 plugin's own hint still names the old upstream `sketchup-mcp2` package.)
-- **Plugin too old** — install the latest `.rbz` from [GitHub Releases](https://github.com/MagixNvrsk/sketchup-mcp2/releases).
+- **Plugin too old** — install the latest `.rbz` from [GitHub Releases](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases).
 
 A client or plugin that predates socket authentication counts as too old as well: the message says it "pre-dates socket authentication".
 
@@ -2038,9 +2038,9 @@ Keep the **virtualenv on a local disk**. With `uv`, point it there via `UV_PROJE
 ```json
 "sketchup": {
   "command": "uv",
-  "args": ["run", "--directory", "/path/to/sketchup-mcp2", "python", "-m", "sketchup_mcp"],
+  "args": ["run", "--directory", "/path/to/magix-sketchup-mcp", "python", "-m", "sketchup_mcp"],
   "env": {
-    "UV_PROJECT_ENVIRONMENT": "/home/you/.venvs/sketchup-mcp2",
+    "UV_PROJECT_ENVIRONMENT": "/home/you/.venvs/magix-sketchup-mcp",
     "SKETCHUP_MCP_HOST": "127.0.0.1"
   }
 }

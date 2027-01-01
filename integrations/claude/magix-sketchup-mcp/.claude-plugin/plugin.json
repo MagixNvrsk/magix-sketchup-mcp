@@ -5,11 +5,11 @@
   "description": "MCP server (magix-sketchup-mcp) and SketchUp extension for automating a running SketchUp model: geometry, materials, tags, scenes, exports, knowledge and validation.",
   "author": {
     "name": "MagixNvrsk",
-    "url": "https://github.com/MagixNvrsk/sketchup-mcp2"
+    "url": "https://github.com/MagixNvrsk/magix-sketchup-mcp"
   },
-  "homepage": "https://github.com/MagixNvrsk/sketchup-mcp2",
-  "repository": "https://github.com/MagixNvrsk/sketchup-mcp2",
+  "homepage": "https://github.com/MagixNvrsk/magix-sketchup-mcp",
+  "repository": "https://github.com/MagixNvrsk/magix-sketchup-mcp",
   "license": "MIT",
   "keywords": ["sketchup", "3d", "modeling", "mcp"],
-  "documentationUrl": "https://github.com/MagixNvrsk/sketchup-mcp2#readme"
+  "documentationUrl": "https://github.com/MagixNvrsk/magix-sketchup-mcp#readme"
 }

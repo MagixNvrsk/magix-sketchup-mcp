@@ -142,8 +142,8 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 ### 2. Установить Python-MCP-сервер
 
 ```bash
-git clone https://github.com/MagixNvrsk/sketchup-mcp2.git
-cd sketchup-mcp2
+git clone https://github.com/MagixNvrsk/magix-sketchup-mcp.git
+cd magix-sketchup-mcp
 python -m venv .venv
 # Windows:
 .venv\Scripts\python -m pip install -e .
@@ -157,7 +157,7 @@ python -m venv .venv
 {
   "mcpServers": {
     "sketchup": {
-      "command": "C:\\path\\to\\sketchup-mcp2\\.venv\\Scripts\\magix-sketchup-mcp.exe",
+      "command": "C:\\path\\to\\magix-sketchup-mcp\\.venv\\Scripts\\magix-sketchup-mcp.exe",
       "env": { "SKETCHUP_MCP_TOKEN": "<токен из Settings>" }
     }
   }
@@ -171,7 +171,7 @@ python -m venv .venv
   "mcpServers": {
     "sketchup": {
       "command": "uv",
-      "args": ["run", "--directory", "C:/path/to/sketchup-mcp2", "magix-sketchup-mcp"],
+      "args": ["run", "--directory", "C:/path/to/magix-sketchup-mcp", "magix-sketchup-mcp"],
       "env": { "SKETCHUP_MCP_TOKEN": "<токен из Settings>" }
     }
   }

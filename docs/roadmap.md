@@ -1,6 +1,6 @@
 # Roadmap развития форка magix-sketchup-mcp
 
-Рабочий план расширения MCP-сервера SketchUp (форк `MagixNvrsk/sketchup-mcp2`).
+Рабочий план расширения MCP-сервера SketchUp (репозиторий `MagixNvrsk/magix-sketchup-mcp`, форк `zinin/sketchup-mcp2`).
 Все размеры на границе MCP — миллиметры, углы — градусы, координаты — мировые.
 Каждый мутирующий инструмент: одна операция = один undo-шаг (`Helpers::Operation.run`),
 атомарный откат при ошибке, отказ на shared-определениях (`Frames.require_unshared!`).

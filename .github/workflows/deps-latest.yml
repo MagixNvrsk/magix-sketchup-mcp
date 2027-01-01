@@ -1,7 +1,7 @@
 name: deps-latest
 
 # Weekly runs against the two ends of what the dependency metadata allows.
-# python-latest: the newest versions a fresh `uvx sketchup-mcp2` resolves;
+# python-latest: the newest versions a fresh `uvx magix-sketchup-mcp` resolves;
 # uv.lock pins only what CI installs, not what users get. python-floor: the
 # oldest, the runtime dependencies at the floors pyproject.toml declares, which
 # neither the lock nor the matrix in test.yml ever installs.

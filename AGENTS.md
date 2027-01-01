@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for AI agents in `magix-sketchup-mcp` (repository `sketchup-mcp2`). This file is the small always-loaded core (<= 80 lines).
+Instructions for AI agents in `magix-sketchup-mcp` (repository `MagixNvrsk/magix-sketchup-mcp`). This file is the small always-loaded core (<= 80 lines).
 
 ## Start here — lazy knowledge loading
 

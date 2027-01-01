@@ -3,7 +3,7 @@
   "description": "magix-sketchup-mcp: MCP server and SketchUp extension for automating a running SketchUp model.",
   "owner": {
     "name": "MagixNvrsk",
-    "url": "https://github.com/MagixNvrsk/sketchup-mcp2"
+    "url": "https://github.com/MagixNvrsk/magix-sketchup-mcp"
   },
   "plugins": [
     {

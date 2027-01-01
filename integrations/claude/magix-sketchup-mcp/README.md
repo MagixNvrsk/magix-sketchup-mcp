@@ -11,7 +11,7 @@ MCP-сервер `magix-sketchup-mcp` и расширение SketchUp: 107 ти
 2. Скопируйте MCP-токен: **Extensions → MCP Server → Settings... → Copy** и задайте его
    в переменной окружения `SKETCHUP_MCP_TOKEN`.
 3. Подключите плагин из маркетплейса репозитория:
-   `/plugin marketplace add MagixNvrsk/sketchup-mcp2`, затем установите плагин `magix-sketchup-mcp`.
+   `/plugin marketplace add MagixNvrsk/magix-sketchup-mcp`, затем установите плагин `magix-sketchup-mcp`.
 
 Сервер запускается через `uvx --from magix-sketchup-mcp==0.16.0 magix-sketchup-mcp` (точный пин
 версии; версия манифеста совпадает с версией пакета).

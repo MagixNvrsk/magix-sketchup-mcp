@@ -5,8 +5,8 @@
   "author": {
     "name": "MagixNvrsk"
   },
-  "homepage": "https://github.com/MagixNvrsk/sketchup-mcp2",
-  "repository": "https://github.com/MagixNvrsk/sketchup-mcp2",
+  "homepage": "https://github.com/MagixNvrsk/magix-sketchup-mcp",
+  "repository": "https://github.com/MagixNvrsk/magix-sketchup-mcp",
   "license": "MIT",
   "keywords": [
     "sketchup",
@@ -25,6 +25,6 @@
       "Read",
       "Write"
     ],
-    "websiteURL": "https://github.com/MagixNvrsk/sketchup-mcp2"
+    "websiteURL": "https://github.com/MagixNvrsk/magix-sketchup-mcp"
   }
 }
