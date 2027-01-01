@@ -290,16 +290,18 @@ class TestConfig < Minitest::Test
   def test_update_with_only_3_args_does_not_touch_new_fields
     # Iter-1 CONCERN-10: legacy callers that pass only the original 3
     # keyword args must NOT silently start emitting writes for the new
-    # eval_enabled / log_to_file / log_file_path keys — keyword-default
+    # eval_enabled / auto_start / log_to_file / log_file_path keys — keyword-default
     # `nil` plus `unless …nil?` guards must keep them untouched.
     ConfigReset.reset_all!
     writer = StubWriter.new
     C.update!(host: "1.1.1.1", port: 1111, log_level: "INFO", writer: writer)
     assert_nil C.eval_enabled
+    assert_nil C.auto_start
     assert_nil C.log_to_file
     assert_nil C.log_file_path
     keys = writer.writes.map { |_section, k, _value| k }
     refute_includes keys, "eval_enabled"
+    refute_includes keys, "auto_start"
     refute_includes keys, "log_to_file"
     refute_includes keys, "log_file_path"
   end
@@ -387,5 +389,66 @@ class TestConfig < Minitest::Test
       refute C.eval_enabled?,
         "eval gate must stay closed for non-boolean pref #{bad.inspect}"
     end
+  end
+
+  # --- auto_start (optional, off by default) ---
+
+  def test_defaults_include_auto_start_false
+    assert_equal false, C::DEFAULTS[:auto_start]
+  end
+
+  def test_load_from_defaults_reads_auto_start
+    C.load_from_defaults!(StubReader.new("auto_start" => true))
+    assert_equal true, C.auto_start
+    assert C.auto_start?
+  end
+
+  def test_load_from_defaults_coerces_non_boolean_auto_start_to_false
+    ["true", "1", 1].each do |bad|
+      ConfigReset.reset_all!
+      C.load_from_defaults!(StubReader.new("auto_start" => bad, "log_level" => "ERROR"))
+      assert_equal false, C.auto_start
+      refute C.auto_start?
+    end
+  end
+
+  def test_auto_start_predicate_unset_uses_default_false
+    ConfigReset.reset_all!
+    refute C.auto_start?
+  end
+
+  def test_auto_start_env_overrides_pref_and_is_one_launch_switch
+    old = ENV["SKETCHUP_MCP_AUTOSTART"]
+    begin
+      C.auto_start = false
+      ENV["SKETCHUP_MCP_AUTOSTART"] = "1"
+      assert C.auto_start?
+      ENV["SKETCHUP_MCP_AUTOSTART"] = "true"
+      assert C.auto_start?
+      C.auto_start = true
+      ENV["SKETCHUP_MCP_AUTOSTART"] = "0"
+      refute C.auto_start?
+      ENV["SKETCHUP_MCP_AUTOSTART"] = "false"
+      refute C.auto_start?
+    ensure
+      old.nil? ? ENV.delete("SKETCHUP_MCP_AUTOSTART") : ENV["SKETCHUP_MCP_AUTOSTART"] = old
+    end
+  end
+
+  def test_update_persists_and_rolls_back_auto_start
+    writer = StubWriter.new
+    C.update!(host: "127.0.0.1", port: 9876, log_level: "WARN",
+              auto_start: true, writer: writer)
+    assert_equal true, C.auto_start
+    assert_equal ["auto_start", true], writer.writes.find { |_s, k, _v| k == "auto_start" }[1..2]
+
+    C.auto_start = true
+    failing = FailingWriter.new(fail_on_key: "log_to_file")
+    assert_raises(RuntimeError) do
+      C.update!(host: "127.0.0.1", port: 9876, log_level: "WARN",
+                auto_start: false, log_to_file: true, log_file_path: "/tmp/a.log",
+                writer: failing)
+    end
+    assert_equal true, C.auto_start, "auto_start must roll back when persistence fails"
   end
 end

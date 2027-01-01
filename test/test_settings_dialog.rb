@@ -132,6 +132,20 @@ class TestSettingsDialogLoadStatePayload < Minitest::Test
     assert_equal "/tmp/mcp.log", payload[:log_file_path]
   end
 
+  def test_payload_and_html_include_auto_start
+    MCPforSketchUp::Core::Config.auto_start = true
+    payload = S.load_state_payload
+    assert_equal true, payload[:auto_start]
+    MCPforSketchUp::Core::Config.auto_start = false
+    assert_equal false, S.load_state_payload[:auto_start]
+
+    html = File.read(S::HTML_PATH, encoding: "UTF-8")
+    assert_includes html, 'id="auto_start"'
+    assert_includes html, 'id="auto_start-error"'
+    assert_includes html, "state.auto_start"
+    assert_includes html, "auto_start:     document.getElementById('auto_start').checked ? 'true' : 'false'"
+  end
+
   # Spec §7.1, §7.3: the dialog shows the token, and warns about a host that is
   # not loopback from the first paint (Core::Net, the server's check).
   def test_payload_carries_the_token_and_the_loopback_flag
@@ -552,7 +566,7 @@ class TestSettingsHtmlLayout < Minitest::Test
   end
 
   def test_errors_and_notes_take_no_space_until_shown
-    %w[host port log_level log_file_path eval_enabled].each do |key|
+    %w[host port log_level log_file_path eval_enabled auto_start].each do |key|
       assert_includes html, %(<div class="error" id="#{key}-error"></div>)
     end
     assert_includes html, %(<div class="note" id="token-status"></div>)

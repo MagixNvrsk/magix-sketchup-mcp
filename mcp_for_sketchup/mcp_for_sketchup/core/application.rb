@@ -70,6 +70,18 @@ module MCPforSketchUp
         start
       end
 
+      # Optional auto-start on SketchUp launch (Config pref / Settings checkbox,
+      # or SKETCHUP_MCP_AUTOSTART=1 for one run). Off by default; scheduled via
+      # UI.start_timer so plugin loading and the welcome screen stay responsive.
+      def self.schedule_auto_start(ui: ::UI, delay: 1.0)
+        return false unless Config.auto_start?
+        ui.start_timer(delay, false) { start }
+        true
+      rescue StandardError => e
+        Logger.log_error("application.auto_start", e)
+        false
+      end
+
       # Settings → Regenerate (spec §7.1): close every connected client, so a
       # session opened with the old token ends. Nothing to do when stopped.
       def self.disconnect_clients(reason)

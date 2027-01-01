@@ -149,6 +149,20 @@ class TestSettingsValidator < Minitest::Test
     assert_equal false, result[:normalized][:eval_enabled]
   end
 
+  def test_auto_start_normalizes_boolean_and_defaults_false
+    on = V.validate("host" => "127.0.0.1", "port" => "9876", "log_level" => "WARN",
+                    "auto_start" => "true")
+    assert on[:ok]
+    assert_equal true, on[:normalized][:auto_start]
+    off = V.validate("host" => "127.0.0.1", "port" => "9876", "log_level" => "WARN",
+                     "auto_start" => "false")
+    assert off[:ok]
+    assert_equal false, off[:normalized][:auto_start]
+    missing = V.validate("host" => "127.0.0.1", "port" => "9876", "log_level" => "WARN")
+    assert missing[:ok]
+    assert_equal false, missing[:normalized][:auto_start]
+  end
+
   def test_log_to_file_normalizes_boolean
     log_path = File.join(Dir.tmpdir, "x.log")
     result = V.validate("host" => "127.0.0.1", "port" => "9876", "log_level" => "WARN",

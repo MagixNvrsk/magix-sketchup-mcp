@@ -90,4 +90,33 @@ class TestApplication < Minitest::Test
     refute_includes uri, "#",          "no raw `#` may remain in the file URI"
     assert uri.start_with?("file:///"), "a POSIX absolute path yields file:///…"
   end
+
+  class FakeTimerUi
+    attr_reader :calls
+
+    def initialize
+      @calls = []
+    end
+
+    def start_timer(delay, repeat, &block)
+      @calls << [delay, repeat, block]
+    end
+  end
+
+  def test_schedule_auto_start_does_nothing_by_default
+    ui = FakeTimerUi.new
+    refute A.schedule_auto_start(ui: ui)
+    assert_empty ui.calls
+    refute A.running?
+  end
+
+  def test_schedule_auto_start_schedules_and_starts_when_enabled
+    MCPforSketchUp::Core::Config.auto_start = true
+    ui = FakeTimerUi.new
+    assert A.schedule_auto_start(ui: ui, delay: 0.25)
+    assert_equal 1, ui.calls.length
+    assert_equal [0.25, false], ui.calls.first.first(2)
+    ui.calls.first.last.call
+    assert A.running?
+  end
 end

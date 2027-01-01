@@ -48,6 +48,7 @@ module MCPforSketchUp
         end
 
         eval_enabled = truthy?(payload["eval_enabled"])
+        auto_start   = truthy?(payload["auto_start"])
         log_to_file  = truthy?(payload["log_to_file"])
         log_path     = payload["log_file_path"].to_s
 
@@ -85,6 +86,7 @@ module MCPforSketchUp
               port:           port_int,
               log_level:      level,
               eval_enabled:   eval_enabled,
+              auto_start:     auto_start,
               log_to_file:    log_to_file,
               log_file_path:  log_path,
             },

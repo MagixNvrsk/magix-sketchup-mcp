@@ -13,6 +13,7 @@ module MCPforSketchUp
         port:           9876,
         log_level:      "WARN",
         eval_enabled:   true,
+        auto_start:     false,
         log_to_file:    false,
         log_file_path:  File.join(Dir.tmpdir, "mcp_for_sketchup.log").freeze,
       }.freeze
@@ -41,7 +42,7 @@ module MCPforSketchUp
 
       class << self
         attr_accessor :host, :port, :log_level,
-                      :eval_enabled, :log_to_file, :log_file_path, :token
+                      :eval_enabled, :auto_start, :log_to_file, :log_file_path, :token
       end
 
       # Read persisted prefs into runtime state. Untrusted input — fall back
@@ -54,6 +55,7 @@ module MCPforSketchUp
         raw_port  = reader.read_default(SECTION, "port",      DEFAULTS[:port])
         raw_level = reader.read_default(SECTION, "log_level", DEFAULTS[:log_level]).to_s.upcase
         raw_eval  = reader.read_default(SECTION, "eval_enabled",  DEFAULTS[:eval_enabled])
+        raw_auto  = reader.read_default(SECTION, "auto_start",    DEFAULTS[:auto_start])
         raw_l2f   = reader.read_default(SECTION, "log_to_file",   DEFAULTS[:log_to_file])
         raw_lpath = reader.read_default(SECTION, "log_file_path", DEFAULTS[:log_file_path]).to_s
 
@@ -68,6 +70,7 @@ module MCPforSketchUp
         # coerce_bool_pref never `!!`-coerces a non-boolean truthy such as the
         # string "false" (iter-2 CONCERN-3 + codex 6th-review).
         self.eval_enabled  = coerce_bool_pref(:eval_enabled, raw_eval, default: false)
+        self.auto_start    = coerce_bool_pref(:auto_start, raw_auto, default: DEFAULTS[:auto_start])
         self.log_to_file   = coerce_bool_pref(:log_to_file, raw_l2f, default: DEFAULTS[:log_to_file])
         self.log_file_path = raw_lpath.empty? ? DEFAULTS[:log_file_path] : raw_lpath
       end
@@ -235,7 +238,7 @@ module MCPforSketchUp
       # full); the rollback + raise paths are covered by FailingWriter tests in
       # test_config.rb.
       def self.update!(host:, port:, log_level:,
-                       eval_enabled: nil, log_to_file: nil, log_file_path: nil,
+                       eval_enabled: nil, auto_start: nil, log_to_file: nil, log_file_path: nil,
                        writer: Sketchup)
         port_int = port.to_i
         # Snapshot runtime so a mid-loop persistence failure rolls back cleanly
@@ -243,8 +246,8 @@ module MCPforSketchUp
         # fail CLOSED: never left open in-session when the save reported an error.
         snapshot = {
           host: @host, port: @port, log_level: @log_level,
-          eval_enabled: @eval_enabled, log_to_file: @log_to_file,
-          log_file_path: @log_file_path,
+          eval_enabled: @eval_enabled, auto_start: @auto_start,
+          log_to_file: @log_to_file, log_file_path: @log_file_path,
         }
         begin
           self.host           = host
@@ -255,6 +258,7 @@ module MCPforSketchUp
           # to true and PERSIST the open gate). Defense in depth mirroring the
           # fail-closed read paths; log_to_file is not a gate so `!!` is fine.
           self.eval_enabled   = (eval_enabled == true) unless eval_enabled.nil?
+          self.auto_start     = !!auto_start     unless auto_start.nil?
           self.log_to_file    = !!log_to_file    unless log_to_file.nil?
           self.log_file_path  = log_file_path    unless log_file_path.nil?
           closing = !eval_enabled.nil? && self.eval_enabled == false
@@ -268,6 +272,7 @@ module MCPforSketchUp
             ["port",          port_int],
             ["log_level",     log_level],
           ]
+          writes << ["auto_start",    self.auto_start]     unless auto_start.nil?
           writes << ["log_to_file",   self.log_to_file]    unless log_to_file.nil?
           writes << ["log_file_path", self.log_file_path]  unless log_file_path.nil?
           # eval_enabled is persisted LAST so a mid-loop write_default failure
@@ -288,6 +293,7 @@ module MCPforSketchUp
           self.log_level     = snapshot[:log_level]
           # A gate this call closed stays closed (M-31).
           self.eval_enabled  = closing ? false : snapshot[:eval_enabled]
+          self.auto_start    = snapshot[:auto_start]
           self.log_to_file   = snapshot[:log_to_file]
           self.log_file_path = snapshot[:log_file_path]
           raise
@@ -319,6 +325,19 @@ module MCPforSketchUp
       def self.eval_enabled?
         return @eval_enabled unless @eval_enabled.nil?
         DEFAULTS[:eval_enabled]
+      end
+
+      # Optional auto-start of the TCP server on SketchUp launch. Off by default;
+      # the persisted pref (Settings checkbox) can be overridden for one launch
+      # with SKETCHUP_MCP_AUTOSTART=1/true or 0/false, e.g. by a launcher script.
+      AUTO_START_ENV = "SKETCHUP_MCP_AUTOSTART".freeze
+
+      def self.auto_start?
+        raw = ENV[AUTO_START_ENV].to_s.strip.downcase
+        return true if %w[1 true yes on].include?(raw)
+        return false if %w[0 false no off].include?(raw)
+        return @auto_start unless @auto_start.nil?
+        DEFAULTS[:auto_start]
       end
 
       def self.level_value

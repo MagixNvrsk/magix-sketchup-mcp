@@ -10,6 +10,7 @@ module ConfigReset
     # NB: nil resets the eval gate to its effective default, which is now OPEN
     # (`eval_enabled?` → true) — gate-sensitive tests must set state explicitly.
     c.eval_enabled   = nil
+    c.auto_start     = nil
     c.log_to_file    = nil
     c.log_file_path  = nil
     c.token          = nil

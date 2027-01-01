@@ -88,4 +88,8 @@ module MCPforSketchUp
     install_menu
     file_loaded(__FILE__)
   end
+
+  # Optional auto-start (Settings → Start MCP server automatically, or
+  # SKETCHUP_MCP_AUTOSTART=1); default is manual Start Server in the menu.
+  MCPforSketchUp::Core::Application.schedule_auto_start
 end

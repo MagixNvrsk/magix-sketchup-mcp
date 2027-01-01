@@ -94,6 +94,7 @@ module MCPforSketchUp
           # Use eval_enabled? (not the raw accessor) so an unread pref resolves
           # to the shipped default instead of leaking nil — iter-1 CRITICAL-2.
           eval_enabled:   MCPforSketchUp::Core::Config.eval_enabled?,
+          auto_start:     MCPforSketchUp::Core::Config.auto_start?,
           running:        MCPforSketchUp::Core::Application.running?,
           current:        MCPforSketchUp::Core::Application.running_config,
           # M-06: shown read-only, for Copy; the user never types it.
@@ -191,6 +192,7 @@ module MCPforSketchUp
           port:           normalized[:port],
           log_level:      normalized[:log_level],
           eval_enabled:   effective_eval,
+          auto_start:     normalized[:auto_start],
           log_to_file:    normalized[:log_to_file],
           log_file_path:  normalized[:log_file_path],
         )

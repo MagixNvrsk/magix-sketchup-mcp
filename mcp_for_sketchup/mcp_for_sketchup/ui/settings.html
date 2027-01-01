@@ -105,6 +105,16 @@
     <div class="more warning" id="eval-warning" hidden>
       Lets any MCP client that has the token run arbitrary Ruby with full file and shell access. ON by default; uncheck it unless you trust every client you give the token to.
     </div>
+
+    <div class="row check">
+      <input type="checkbox" id="auto_start">
+      <label for="auto_start">Start MCP server automatically when SketchUp opens</label>
+      <button type="button" class="help" data-toggle="auto-start-help" title="Show more" aria-expanded="false">?</button>
+    </div>
+    <div class="error" id="auto_start-error"></div>
+    <div class="more" id="auto-start-help" hidden>
+      Off by default. When enabled, SketchUp opens the local TCP server shortly after launch (Extensions → MCP Server → Stop Server still works). The launch-time environment variable SKETCHUP_MCP_AUTOSTART=1 or 0 overrides this setting for one run.
+    </div>
   </main>
 
   <footer>
@@ -116,7 +126,7 @@
     var savedState = null;
 
     function clearErrors() {
-      ['host', 'port', 'log_level', 'log_file_path', 'eval_enabled'].forEach(function (k) {
+      ['host', 'port', 'log_level', 'log_file_path', 'eval_enabled', 'auto_start'].forEach(function (k) {
         var el = document.getElementById(k + '-error');
         if (el) el.textContent = '';
       });
@@ -136,7 +146,8 @@
           || document.getElementById('log_level').value      !== savedState.log_level
           || document.getElementById('log_to_file').checked  !== savedState.log_to_file
           || document.getElementById('log_file_path').value  !== savedState.log_file_path
-          || document.getElementById('eval_enabled').checked !== savedState.eval_enabled;
+          || document.getElementById('eval_enabled').checked !== savedState.eval_enabled
+          || document.getElementById('auto_start').checked    !== savedState.auto_start;
     }
 
     function refreshSaveButton() {
@@ -219,6 +230,7 @@
       document.getElementById('log_to_file').checked  = !!state.log_to_file;
       document.getElementById('log_file_path').value  = state.log_file_path || '';
       document.getElementById('eval_enabled').checked = !!state.eval_enabled;
+      document.getElementById('auto_start').checked   = !!state.auto_start;
       document.getElementById('token').value          = state.token || '';
       hostCheck = { host: state.host, loopback: !!state.host_loopback };
 
@@ -229,6 +241,7 @@
         log_to_file:    !!state.log_to_file,
         log_file_path:  state.log_file_path || '',
         eval_enabled:   !!state.eval_enabled,
+        auto_start:     !!state.auto_start,
       };
       refreshSaveButton();
       syncLogFileRow();
@@ -271,6 +284,7 @@
         log_to_file:    document.getElementById('log_to_file').checked ? 'true' : 'false',
         log_file_path:  document.getElementById('log_file_path').value,
         eval_enabled:   document.getElementById('eval_enabled').checked ? 'true' : 'false',
+        auto_start:     document.getElementById('auto_start').checked ? 'true' : 'false',
       };
       sketchup.save(JSON.stringify(payload));
     });
@@ -320,7 +334,7 @@
     ['host', 'port', 'log_file_path'].forEach(function (id) {
       document.getElementById(id).addEventListener('input', refreshSaveButton);
     });
-    ['log_to_file', 'eval_enabled'].forEach(function (id) {
+    ['log_to_file', 'eval_enabled', 'auto_start'].forEach(function (id) {
       document.getElementById(id).addEventListener('change', refreshSaveButton);
     });
     document.getElementById('log_level').addEventListener('change', refreshSaveButton);
