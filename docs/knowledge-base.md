@@ -1,7 +1,7 @@
 # magix-sketchup-mcp Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.16.0** (verified 2027-01-01).
+Current for version **0.16.1** (verified 2027-01-01).
 
 ## How to use this base
 
@@ -1272,7 +1272,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.16.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
+Version **0.16.1**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 
@@ -2010,7 +2010,7 @@ The client has no token, a malformed one, or one the plugin does not know — it
 
 One side is older than the other accepts. The message names the outdated side and the minimum version it needs:
 
-- **Client too old** — upgrade the Python package: run `uvx magix-sketchup-mcp@latest` once (or `uv pip install -U magix-sketchup-mcp` for a pip install), then restart your MCP client. A plain `uvx magix-sketchup-mcp` keeps running its cached version. (The 0.16.0 plugin's own hint still names the old upstream `sketchup-mcp2` package.)
+- **Client too old** — upgrade the Python package: run `uvx magix-sketchup-mcp@latest` once (or `uv pip install -U magix-sketchup-mcp` for a pip install), then restart your MCP client. A plain `uvx magix-sketchup-mcp` keeps running its cached version.
 - **Plugin too old** — install the latest `.rbz` from [GitHub Releases](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases).
 
 A client or plugin that predates socket authentication counts as too old as well: the message says it "pre-dates socket authentication".

@@ -5,9 +5,9 @@ module MCPforSketchUp
       # SERVER_VERSION mirrors the wire-field `server_version` and avoids
       # shadowing Ruby's global `::RUBY_VERSION` (the interpreter version).
       # This is the SketchUp PLUGIN version, bumped at release time.
-      SERVER_VERSION = "0.16.0"
+      SERVER_VERSION = "0.16.1"
 
-      # Oldest sketchup-mcp2 client this plugin works with — mirror of
+      # Oldest magix-sketchup-mcp client this plugin works with — mirror of
       # compat.py::MIN_RUBY. There is no upper bound: the newer side of a pair
       # knows what changed, so the newer side rejects the older one. Moves only
       # when this plugin needs a newer client (a contract break raises both
@@ -23,8 +23,8 @@ module MCPforSketchUp
       # `uvx` — the setup README documents — keeps running its cached version
       # until asked for `@latest`; the pip command covers pip installs.
       UPGRADE_CLIENT_HINT =
-        "Upgrade the client: run `uvx sketchup-mcp2@latest` once " \
-        "(or `uv pip install --upgrade sketchup-mcp2` for a pip install), " \
+        "Upgrade the client: run `uvx magix-sketchup-mcp@latest` once " \
+        "(or `uv pip install --upgrade magix-sketchup-mcp` for a pip install), " \
         "then restart the MCP client."
 
       PART_RE = /\A[0-9]+\z/.freeze
@@ -70,7 +70,7 @@ module MCPforSketchUp
       # Names the floor — mirror of compat.py::_msg_ruby_too_old. With no upper
       # bound, any client at or above MIN_PYTHON works.
       def self.msg_python_too_old(cv)
-        "sketchup-mcp2 v#{cv} is too old for SketchUp plugin v#{SERVER_VERSION} " \
+        "magix-sketchup-mcp v#{cv} is too old for SketchUp plugin v#{SERVER_VERSION} " \
         "(needs client v#{MIN_PYTHON} or newer). Handshake rejected. " \
         "#{UPGRADE_CLIENT_HINT} " \
         "Call `get_version` to inspect handshake state."
@@ -79,14 +79,14 @@ module MCPforSketchUp
       # M-06 (spec §7.2): a hello without client_nonce comes from a client that
       # predates socket authentication; like an old version, it must upgrade.
       def self.msg_python_unauthenticated(cv)
-        "sketchup-mcp2 v#{cv} pre-dates socket authentication, which SketchUp plugin " \
+        "magix-sketchup-mcp v#{cv} pre-dates socket authentication, which SketchUp plugin " \
         "v#{SERVER_VERSION} requires. Handshake rejected. " \
         "#{UPGRADE_CLIENT_HINT} " \
         "Call `get_version` to inspect handshake state."
       end
 
       def self.msg_python_missing
-        "sketchup-mcp2 client pre-dates version-compat checking. " \
+        "magix-sketchup-mcp client pre-dates version-compat checking. " \
         "Handshake rejected. " \
         "#{UPGRADE_CLIENT_HINT} " \
         "Call `get_version` to inspect handshake state."

@@ -134,7 +134,7 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 
 ### 1. Установить расширение SketchUp
 
-1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.16.0.rbz`.
+1. Скачайте `.rbz` из **Releases** или возьмите `mcp_for_sketchup/mcp_for_sketchup_v0.16.1.rbz`.
 2. **Window → Extension Manager → Install Extension**, выберите `.rbz`, перезапустите SketchUp.
 3. **Extensions → MCP Server → Start Server** (`127.0.0.1:9876`).
 4. **Extensions → MCP Server → Settings...** → **Copy** рядом с **MCP token**.

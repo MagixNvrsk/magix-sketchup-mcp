@@ -2,6 +2,11 @@
 
 Both parts of the project share one version line: the MCP server (`magix-sketchup-mcp` on PyPI) and the SketchUp plugin (`mcp_for_sketchup_vX.Y.Z-signed.rbz` on the [GitHub Releases](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases) page). A release that ships one side leaves the other's version as it was; [`docs/release.md`](docs/release.md) describes how releases are made.
 
+## 0.16.1 — 2027-01-01
+
+- **Plugin compatibility messages use the fork name:** `core/compat.rb` now names `magix-sketchup-mcp` in the too-old, unauthenticated and missing-version handshake errors and suggests `uvx magix-sketchup-mcp@latest` / `uv pip install --upgrade magix-sketchup-mcp`; `test/test_compat.rb` pins the new hint. No contract change: floors stay `MIN_RUBY` 0.7.0 and `MIN_PYTHON` 0.8.0. Ships both sides: Python 0.16.1 (PyPI + release wheel/sdist) and a rebuilt, newly signed plugin `.rbz` 0.16.1; Claude/Codex manifests pin `magix-sketchup-mcp==0.16.1`.
+- **CI fixes (tests/generator only, no runtime changes):** `scripts/knowledge_sync.py` formats annotations itself so the generated KB tool reference is identical on Python 3.10–3.14; `tests/test_plugin_manifests.py` falls back to `tomli` on Python 3.10; the wire contract test skips local-only tools and builds valid minimal arguments for every required field; the Ruby backtrace assertion accepts both Ruby 3.2 and 3.4 eval frame formats.
+
 ## 0.16.0 — 2027-01-01
 
 - **Repository moved:** the fork now lives at `https://github.com/MagixNvrsk/magix-sketchup-mcp`; package metadata (Homepage, Issues), plugin manifests, README, release docs and knowledge-base links point to the new repository (upstream links keep `zinin/sketchup-mcp2`).

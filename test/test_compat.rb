@@ -69,9 +69,10 @@ class TestCompat < Minitest::Test
       end
       assert_equal(-32001, err.code)
       assert_includes err.message, "0.0.3"
+      assert_includes err.message, "magix-sketchup-mcp v0.0.3"
       assert_includes err.message, "too old"
       assert_includes err.message, "needs client v0.1.0 or newer"
-      assert_includes err.message, "uvx sketchup-mcp2@latest"
+      assert_includes err.message, "uvx magix-sketchup-mcp@latest"
       assert_includes err.message, "get_version"
     end
   end
@@ -81,9 +82,9 @@ class TestCompat < Minitest::Test
       MCPforSketchUp::Core::Compat.check_python_version(nil)
     end
     assert_equal(-32001, err.code)
-    assert_includes err.message, "pre-dates"
+    assert_includes err.message, "magix-sketchup-mcp client pre-dates"
     # Review focus 5: both client-facing messages share one upgrade hint.
-    assert_includes err.message, "uvx sketchup-mcp2@latest",
+    assert_includes err.message, "uvx magix-sketchup-mcp@latest",
       "must carry the same upgrade hint as the too-old message"
   end
 
