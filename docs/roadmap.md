@@ -310,6 +310,55 @@
      дети на `Layer0`; проверить `geometry_check --profile structure`, `summarize_scene` и
      `look`; закрывать SketchUp штатно, не `Stop-Process -Force`. Это отдельная задача после
      внедрения правил и валидатора.
+5. **`measure_volume` с проверкой замкнутости и объём в `get_component_info` — запланировано (2027-01-01).**
+   Проблема: `loft_profiles` возвращает `volume_mm3`, но для произвольных групп/компонентов
+   объём и замкнутость получить нечем; валидатору solid-политики (closed solid, 0 мм³
+   перекрытий) нужна проверяемая величина для любого объекта. План:
+   - **Тул `measure_volume` (read-only, `handlers/geometry.rb`):** вход — один
+     group/component instance; в MCP-обёртке использовать `id` по конвенции существующих
+     `measure_area`/`measure_angle` (wire `id`, проверить маппинг с `entity_id` в задаче до
+     реализации; массовый список id не принимать — `batch` сам повторит вызовы).
+     Возврат: `{id, type: "group"|"component", volume_mm3|null, closed: bool, faces, edges}`.
+   - **Замкнутость:** проверять только **собственную** геометрию контейнера
+     (`entities.grep(Sketchup::Edge)`): каждое ребро должно иметь ровно 2 смежные грани
+     (`edge.faces.length == 2`); рёбра с 0/1/>2 гранями, loose-рёбра и рёбра без граней дают
+     `closed: false`. Без tolerance-мержа копланарных граней (считаем как есть). Вложенные
+     группы/компоненты не обходить: родитель-сборка с дочерними объектами — не solid,
+     `closed: false`/`volume_mm3: null` (объём детей измеряется отдельно). Учесть
+     ограничение: несколько непересекающихся замкнутых оболочек в одной группе также
+     проходят проверку «2 грани на ребро»; если политике нужен строго один solid, добавить
+     отдельную проверку связности/`manifold?`, не смешивая с базовым `closed`.
+   - **Объём:** `Sketchup::Group#volume` / `ComponentInstance#volume` (живьём в SketchUp
+     2027 проверить через `ruby_api_lookup`/`describe_sketchup_type`; `Group#volume` на
+     незамкнутой оболочке возвращает `-1`, это не объём); брать `abs`, переводить in³ → мм³
+     (`25.4³`); при `closed == false` — строго `volume_mm3: null`. Если `closed == true`, но
+     API вернул `<= 0`/sentinel — не отдавать отрицательный объём: fallback на signed volume
+     по граням или `volume_mm3: null` с диагностикой; отдельно проверить масштабированный
+     экземпляр компонента (учитывает ли `ComponentInstance#volume` трансформацию/scale).
+   - **`get_component_info`:** добавить только `volume_mm3` и `closed` (аддитивно, без
+     изменения существующих полей). **Не добавлять расчёт в общий `describe_component`/
+     `describe_placed`**, потому что им пользуются `list_components`, `list_entities` и
+     `get_selection` — объём на каждом ряду сломает ленивый `list_entities` и раздует
+     ответы; вычислять поля только в `get_component_info` (после `describe_placed`).
+   - **Wire/контракты:** `measure_volume` добавить в `READ_ONLY_TOOLS` и `ALLOWED_ARGS`/
+     `call_handler` (`dispatch.rb`), в `annotations.py` — `_READ`, в `tools.py` — описание
+     и `id`; обновить `tests/test_contract.py` (read-only ↔ Ruby), `tests/test_annotations.py`,
+     `tests/test_tool_descriptions.py`, счётчики инструментов (108 → 109), README/KB и
+     `docs/m7-full-checklist.md`; `knowledge_sync.py --write` обновит справочник.
+   - **Тесты:** Ruby unit — куб 100 мм → `1_000_000 мм³` ±0.1%, `closed: true`;
+     **исправить формулировку теста «куб со сквозным вырезом»:** корректный
+     `boolean_operation(difference)` даёт замкнутый solid с тоннелем и должен быть
+     `closed: true`, `volume = box − cutter`; для `closed: false` использовать открытую
+     оболочку (снятая грань/ребро с одной гранью); reversed normals — тот же положительный
+     объём; согласованность с `loft_profiles` (объём `measure_volume` == `volume_mm3` loft в
+     пределах 0.1%); `get_component_info` сохраняет старые поля и добавляет новые только
+     для group/component; live-smoke на реальной модели (куб, boolean-тоннель, открытая
+     оболочка, reversed, loft); Python-контракты read-only/справочника.
+   - **Дисциплина:** отдельный коммит `feat(mcp): measure_volume and volume in
+     get_component_info`; VERSION bump (следующая версия после 0.18.0 — 0.19.0);
+     `knowledge_sync.py --write`; QA — `pytest tests/ -q` и `ruby test/run_all.rb` в
+     ASCII-копии; не делать массовый расчёт по списку id и не менять существующие контракты
+     (новые поля `get_component_info` — только аддитивно).
 
 ## Не планируется (вне Ruby API)
 
