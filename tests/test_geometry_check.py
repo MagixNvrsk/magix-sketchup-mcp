@@ -122,6 +122,22 @@ def test_walls_posts_footing_top_and_plumb():
     assert results3["walls.posts_plumb"]["status"] == "FAIL"
 
 
+def test_loft_profile_and_closed_volume_checks():
+    gc = _load_geometry_check()
+    assert gc.PROFILES["loft"]["phases"] == ["loft"]
+    skipped = gc.evaluate_loft([], 0.0)
+    assert skipped["status"] == "SKIP"
+    good = gc.evaluate_loft(
+        [{"name": "Loft_20270101", "closed": True, "volume_mm3": 1234.5,
+          "self_intersection_risk": True}], 0.0)
+    assert good["status"] == "PASS", good
+    assert good["data"]["self_intersection_risk_groups"] == 1
+    bad = gc.evaluate_loft(
+        [{"name": "Loft_bad", "closed": False, "volume_mm3": 0.0}], 0.0)
+    assert bad["status"] == "FAIL"
+    assert bad["data"]["failures"]
+
+
 def test_openings_demo_skip_and_normative_checks():
     gc = _load_geometry_check()
     demo = gc.evaluate_openings([], 10.0, demo=True)

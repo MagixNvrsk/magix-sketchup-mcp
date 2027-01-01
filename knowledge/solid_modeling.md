@@ -2,13 +2,14 @@
 {
   "id": "solid_modeling",
   "title": "Solid modeling policy, CSG and non-overlapping construction",
-  "triggers": ["solid", "boolean", "csg", "monolith", "overlap", "intersection", "mortar", "joint", "arch", "voussoir", "сплошной", "монолит", "пересечение", "булева", "шов", "раствор", "арка", "клин"],
+  "triggers": ["solid", "boolean", "csg", "monolith", "overlap", "intersection", "mortar", "joint", "arch", "voussoir", "loft", "profiles", "superellipse", "twist", "transition", "сплошной", "монолит", "пересечение", "булева", "шов", "раствор", "арка", "клин", "лофт", "закрутка", "суперэллипс", "переход"],
   "applies_to": ["demo", "normative"],
   "checked": true,
   "rules": {
     "overlap_tolerance_mm": 0.01,
     "overlap_volume_mm3_max": 0.0,
-    "default_arch_joint_mm": 8.0
+    "default_arch_joint_mm": 8.0,
+    "loft_volume_mm3_min": 0.0
   },
   "sources": [
     {"ref": "internal: solid modeling policy for this repository (monolithic components, CSG, disjoint joints); helpers in scripts/solid_model.py", "checked": true}
@@ -27,6 +28,7 @@ Complex assemblies are built from multiple solids: foundations, walls, masonry, 
 - **No overlapping volumes.** Two solid components must not occupy the same volume. Overlap tolerance is `0.01 mm`; allowed overlap volume is `0 mm³`. Where parts must become one mass, use `boolean_operation(operation="union")`; for holes/notches use `difference`; for trimming use `intersection`.
 - **Joints are gaps or disjoint fillers.** Mortar joints must fill only the space between bricks/blocks. Never place a solid mortar core through the brick volume. For rectilinear masonry either generate joint strips exactly between bricks or compute `wall_envelope − bricks`; verify brick ∩ mortar = ∅.
 - **Closed solids for CSG.** Boolean operands must be watertight manifold solids with positive volume. Temporary cutters stay on a temporary layer/group, are used only for the operation and are deleted afterwards; never leave overlapping helper volumes in the model.
+- **Lofted transitions (`loft_profiles`).** With both caps enabled, a loft must be one closed positive-volume solid (`closed: true`, `volume_mm3 > 0`; `loft_volume_mm3_min` is 0 mm³). The result follows the same non-overlap rule as any solid: overlap volume with other solids is limited by `overlap_volume_mm3_max` (0 mm³, tolerance `overlap_tolerance_mm`). The requested twist is part of the contract — report `twist_deg_applied` and `twist_axis`; `self_intersection_risk` (|twist_deg| > 90 with segments < 48) is a warning only and self-intersection is not detected automatically: inspect the twisted geometry or split it into multi-stage lofts. `geometry_check --profile loft` checks closed positive volume only.
 - **Roof covering from surfaces, not fudged strips.** Generate hip-roof faces from exact planar polygons (`roof_plan_faces` in `scripts/solid_model.py`), clip courses/battens to those polygons, and derive ridge/hip caps from the roof surface with a defined cap lap. Do not use scale fudge factors such as `1.03`/`0.98` to hide gaps or overlaps; do not leave gaps at hips, ridges or eaves.
 - **Brick arches use wedge voussoirs.** Build each arch stone as an annular-sector prism between intrados and extrados radii, separated by radial joints. Default radial joint width is `8 mm` measured on the mid-radius (`default_arch_joint_mm`), with an odd number of voussoirs and a central keystone. Rotated rectangular boxes are not acceptable voussoirs.
 - **Monolithic foundation.** A perimeter plinth and footings merge into one closed solid (ring extrusion union footings); no overlapping corner boxes.
@@ -48,3 +50,4 @@ Complex assemblies are built from multiple solids: foundations, walls, masonry, 
 - Roof faces partition the plan area without gaps; caps overlap covering by design and contact it without floating.
 - Arch voussoirs: odd count, central keystone, constant angular joint gap, inner/outer arcs correct, no overlapping stones.
 - Foundation ring is one closed solid; footings unioned, not overlapped.
+- Loft result: `closed == true` and `volume_mm3 > 0`; self-intersection is not checked automatically (see `self_intersection_risk`).

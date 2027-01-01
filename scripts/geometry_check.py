@@ -8,6 +8,7 @@ No eval_ruby. Thresholds come only from checked topics in ``knowledge/`` via
 Profiles:
   winter-pavilion  demo; roof bearing/ridge/hips, walls/footings/plates, openings skipped
   gazebo           demo; column support on floor, beam seat, column plumbness
+  loft             demo; Loft_* groups closed and positive volume (self-intersection not checked)
   normative        same geometry contract with openings enabled when window groups exist
 
 Usage:
@@ -69,6 +70,10 @@ PROFILES = {
         "post_tag": "post",
         "topbeam_tag": "beam",
         "wallplate_tag": "",
+    },
+    "loft": {
+        "demo": True,
+        "phases": ["loft"],
     },
     "normative": {
         "demo": False,
@@ -396,6 +401,41 @@ def evaluate_openings(components: list[dict], tolerance_mm: float, demo: bool) -
             "data": {"frames": len(frames), "failures": bad, "tolerance_mm": tolerance_mm}}
 
 
+def evaluate_loft(rows: list[dict], min_volume_mm3: float) -> dict:
+    """Closed-solid check for loft_profiles results (self-intersection is not checked)."""
+    lofts = [r for r in rows if str(r.get("name", "")).startswith("Loft_")]
+    if not lofts:
+        return {"name": "loft.closed", "status": "SKIP",
+                "detail": "no Loft_ groups in active model",
+                "data": {"lofts": 0, "min_volume_mm3": min_volume_mm3}}
+    bad: list[str] = []
+    volumes: list[float] = []
+    risk_count = 0
+    for row in lofts:
+        name = row.get("name") or row.get("id")
+        closed = row.get("closed")
+        volume = row.get("volume_mm3")
+        if closed is not True:
+            bad.append(f"{name}: closed={closed!r}")
+        if (isinstance(volume, bool) or not isinstance(volume, (int, float))
+                or not math.isfinite(volume) or volume <= min_volume_mm3):
+            bad.append(f"{name}: volume_mm3={volume!r} <= {min_volume_mm3:g}")
+        else:
+            volumes.append(float(volume))
+        if row.get("self_intersection_risk") is True:
+            risk_count += 1
+    return {
+        "name": "loft.closed",
+        "status": "FAIL" if bad else "PASS",
+        "detail": f"{len(lofts)} Loft_ group(s): closed with volume > {min_volume_mm3:g} mm³"
+                  + (f"; first: {bad[0]}" if bad else "")
+                  + "; self-intersection is not checked automatically",
+        "data": {"lofts": len(lofts), "min_volume_mm3": min_volume_mm3,
+                 "volumes_mm3": volumes, "self_intersection_risk_groups": risk_count,
+                 "failures": bad},
+    }
+
+
 # ---------------------------------------------------------------------------
 # Live MCP data access (typed tools only)
 # ---------------------------------------------------------------------------
@@ -426,6 +466,31 @@ async def find_layer(conn, layer: str, page_size: int = 500) -> list[dict]:
     return rows
 
 
+async def find_components_by_name(conn, name: str, page_size: int = 500) -> list[dict]:
+    rows: list[dict] = []
+    offset = 0
+    while True:
+        res = await call_tool(conn, "find_components", {
+            "name": name, "limit": page_size, "offset": offset, "response_format": "detailed"})
+        batch = res.get("components", []) if isinstance(res, dict) else []
+        rows.extend(batch)
+        total = res.get("total", len(rows)) if isinstance(res, dict) else len(rows)
+        offset += len(batch)
+        if not batch or offset >= total or not res.get("truncated"):
+            break
+    return rows
+
+
+async def loft_attributes(conn, entity_id) -> dict:
+    values: dict = {}
+    for key in ("volume_mm3", "closed", "self_intersection_risk"):
+        res = await call_tool(conn, "get_attribute", {
+            "entity_id": str(entity_id), "dictionary": "MCPforSketchUp_Loft", "key": key})
+        found = isinstance(res, dict) and res.get("found") is True
+        values[key] = res.get("value") if found else None
+    return values
+
+
 async def edges_of(conn, entity_id) -> list[dict]:
     rows: list[dict] = []
     offset = 0
@@ -454,6 +519,7 @@ async def run_live(conn, profile_name: str, phases: list[str]) -> list[dict]:
     roof_rules = load_rules("roof")
     wall_rules = load_rules("walls")
     opening_rules = load_rules("openings")
+    loft_rules = load_rules("solid_modeling")
     results: list[dict] = []
 
     if "roof" in phases and "roof" in profile["phases"]:
@@ -495,6 +561,16 @@ async def run_live(conn, profile_name: str, phases: list[str]) -> list[dict]:
             comps = res.get("components", []) if isinstance(res, dict) else []
             results.append(evaluate_openings(comps, opening_rules["opening_fit_tolerance_mm"], demo=False))
 
+    if "loft" in phases and "loft" in profile["phases"]:
+        comps = await find_components_by_name(conn, "Loft_")
+        rows = []
+        for comp in comps:
+            if not str(comp.get("name", "")).startswith("Loft_"):
+                continue
+            attrs = await loft_attributes(conn, comp.get("id"))
+            rows.append({"id": comp.get("id"), "name": comp.get("name"), **attrs})
+        results.append(evaluate_loft(rows, float(loft_rules.get("loft_volume_mm3_min", 0.0))))
+
     return results
 
 
@@ -526,7 +602,7 @@ async def main_async(args) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Geometry postcondition validator (typed MCP tools only)")
     parser.add_argument("--profile", choices=sorted(PROFILES), required=True)
-    parser.add_argument("--phases", default=None, help="comma-separated: roof,walls,openings")
+    parser.add_argument("--phases", default=None, help="comma-separated: roof,walls,openings,loft")
     parser.add_argument("--json-out", default=None)
     args = parser.parse_args()
     try:
