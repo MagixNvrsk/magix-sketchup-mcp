@@ -1,4 +1,6 @@
 # mcp_for_sketchup/mcp_for_sketchup/handlers/sweep.rb
+require "json" unless defined?(JSON)
+
 module MCPforSketchUp
   module Handlers
     module Sweep
@@ -29,6 +31,7 @@ module MCPforSketchUp
 
       def self.sweep_profile_impl(params)
         closed_path = V.optional_bool(params, "closed_path", false)
+        scale_info = parse_scale(params, closed_path)
         corner = V.optional_enum(params, "corner", %w[miter smooth], "miter")
         radius = V.optional_number(params, "corner_radius_mm", nil)
         if corner == "smooth" && !(radius.is_a?(Numeric) && radius.finite? && radius > 0)
@@ -49,19 +52,23 @@ module MCPforSketchUp
         pts = pts[0...-1] if closed_path && pts.length > 2 && dist(pts.first, pts.last) < 1e-6
         if closed_path
           raise SE.new(-32602, "closed_path needs at least 3 points") if pts.length < 3
-          tangents = pts.each_with_index.map do |_, i|
-            norm(sub(pts[(i + 1) % pts.length], pts[(i - 1 + pts.length) % pts.length]))
-          end
         else
           raise SE.new(-32602, "path must have at least 2 points") if pts.length < 2
-          tangents = pts.each_with_index.map do |_, i|
+        end
+        path_pts, station_ts = insert_scale_stations(pts, closed_path, scale_info[:nodes])
+        if closed_path
+          tangents = path_pts.each_with_index.map do |_, i|
+            norm(sub(path_pts[(i + 1) % path_pts.length], path_pts[(i - 1 + path_pts.length) % path_pts.length]))
+          end
+        else
+          tangents = path_pts.each_with_index.map do |_, i|
             if i.zero?
-              norm(sub(pts[1], pts[0]))
-            elsif i == pts.length - 1
-              norm(sub(pts[-1], pts[-2]))
+              norm(sub(path_pts[1], path_pts[0]))
+            elsif i == path_pts.length - 1
+              norm(sub(path_pts[-1], path_pts[-2]))
             else
-              n1 = norm(sub(pts[i], pts[i - 1]))
-              n2 = norm(sub(pts[i + 1], pts[i]))
+              n1 = norm(sub(path_pts[i], path_pts[i - 1]))
+              n2 = norm(sub(path_pts[i + 1], path_pts[i]))
               norm(add(n1, n2))
             end
           end
@@ -89,15 +96,18 @@ module MCPforSketchUp
             frames << [norm(rot), cross(b, norm(rot))]
           end
         end
-        sections = pts.each_with_index.map do |p, i|
+        sections = path_pts.each_with_index.map do |p, i|
           n, bn = frames[i]
+          scale_i = scale_at_nodes(scale_info[:nodes], station_ts[i])
           profile.map do |q|
-            ((q[2] || 0.0) == 0.0 ? add(p, add(mul(n, q[0]), mul(bn, q[1]))) :
-              add(p, add(mul(n, q[0]), add(mul(bn, q[1]), mul(tangents[i], q[2]))))).map { |v| v.to_f }
+            qx = q[0] * scale_i
+            qy = q[1] * scale_i
+            ((q[2] || 0.0) == 0.0 ? add(p, add(mul(n, qx), mul(bn, qy))) :
+              add(p, add(mul(n, qx), add(mul(bn, qy), mul(tangents[i], q[2]))))).map { |v| v.to_f }
           end
         end
         # Corner-radius heuristic warning: local half-width vs turn radius.
-        warnings = []
+        warnings = scale_info[:warnings].dup
         if radius
           half = profile.map { |q| Math.hypot(q[0], q[1]) }.max
           if radius < 1.5 * half
@@ -148,6 +158,7 @@ module MCPforSketchUp
             group.set_attribute("MCPforSketchUp_Sweep", "path_length_mm", path_len)
             group.set_attribute("MCPforSketchUp_Sweep", "sections", sections.length)
             group.set_attribute("MCPforSketchUp_Sweep", "self_intersection_risk", !warnings.empty?)
+            group.set_attribute("MCPforSketchUp_Sweep", "scale_json", JSON.generate(scale_info[:echo]))
           end
           result = {
             "id" => group.entityID, "type" => "group",
@@ -155,12 +166,157 @@ module MCPforSketchUp
             "faces" => group.entities.grep(Sketchup::Face).length,
             "edges" => group.entities.grep(Sketchup::Edge).length,
             "path_length_mm" => path_len.round(3), "sections" => sections.length,
+            "scale" => scale_info[:echo],
             "closed" => metrics[:closed] ? true : false,
             "self_intersection_risk" => !warnings.empty?,
             "warnings" => warnings
           }
         end
         result
+      end
+
+      # ===== variable scale =================================================
+
+      def self.parse_scale(params, closed_path)
+        warnings = []
+        unless params.key?("scale")
+          return { nodes: [[0.0, 1.0], [1.0, 1.0]], echo: 1.0, warnings: [] }
+        end
+        raw = params["scale"]
+        if raw.nil?
+          raise SE.new(-32602, "field scale must be a number or an array of nodes")
+        end
+        if raw.is_a?(Numeric)
+          unless raw.finite? && raw >= 0.01 && raw <= 10.0
+            raise SE.new(-32602, "field scale must be in 0.01..10, got #{raw.inspect}")
+          end
+          value = raw.to_f
+          if closed_path && (value - 1.0).abs > 1.0e-9
+            raise SE.new(-32602,
+              "closed_path requires scale=1.0 (a non-unit scalar tears the seam); use an array with equal first/last scale")
+          end
+          nodes = [[0.0, 1.0], [1.0, value]]
+          append_scale_warnings(nodes, warnings)
+          return { nodes: nodes, echo: value, warnings: warnings }
+        end
+        unless raw.is_a?(Array)
+          raise SE.new(-32602, "field scale must be a number or an array of {t, scale} nodes")
+        end
+        if raw.length < 2 || raw.length > 16
+          raise SE.new(-32602, "field scale array must contain 2..16 nodes, got #{raw.length}")
+        end
+        nodes = []
+        raw.each_with_index do |node, i|
+          unless node.is_a?(Hash)
+            raise SE.new(-32602, "scale[#{i}] must be an object {t, scale}")
+          end
+          extra = node.keys.map(&:to_s) - %w[t scale]
+          unless extra.empty?
+            raise SE.new(-32602, "scale[#{i}] has unknown keys: #{extra.join(', ')}")
+          end
+          t = node["t"]
+          sv = node["scale"]
+          unless t.is_a?(Numeric) && t.finite? && sv.is_a?(Numeric) && sv.finite?
+            raise SE.new(-32602, "scale[#{i}].t and scale[#{i}].scale must be finite numbers")
+          end
+          t = t.to_f
+          sv = sv.to_f
+          unless t >= 0.0 && t <= 1.0
+            raise SE.new(-32602, "scale[#{i}].t must be in [0,1], got #{t}")
+          end
+          unless sv >= 0.01 && sv <= 10.0
+            raise SE.new(-32602, "scale[#{i}].scale must be in 0.01..10, got #{sv}")
+          end
+          if i.zero?
+            unless t.abs <= 1.0e-9
+              raise SE.new(-32602, "first scale node must have t=0, got #{t}")
+            end
+          elsif t <= nodes.last[0] + 1.0e-12
+            raise SE.new(-32602, "scale nodes t must be strictly increasing at node #{i}")
+          end
+          nodes << [t, sv]
+        end
+        unless (nodes.last[0] - 1.0).abs <= 1.0e-9
+          raise SE.new(-32602, "last scale node must have t=1, got #{nodes.last[0]}")
+        end
+        nodes.first[0] = 0.0
+        nodes.last[0] = 1.0
+        if closed_path && (nodes.first[1] - nodes.last[1]).abs > 1.0e-9
+          raise SE.new(-32602,
+            "closed_path requires equal first and last scale for the seam, got #{nodes.first[1]} and #{nodes.last[1]}")
+        end
+        append_scale_warnings(nodes, warnings)
+        echo = nodes.map { |t, sv| { "t" => t, "scale" => sv } }
+        { nodes: nodes, echo: echo, warnings: warnings }
+      end
+
+      def self.append_scale_warnings(nodes, warnings)
+        (0...(nodes.length - 1)).each do |i|
+          t1, s1 = nodes[i]
+          t2, s2 = nodes[i + 1]
+          ratio = [s1, s2].max / [s1, s2].min
+          next unless ratio > 2.0 + 1.0e-12
+          warnings << "scale changes by more than 2x between t=#{t1.round(3)} and t=#{t2.round(3)} " \
+                      "(#{s1.round(3)} -> #{s2.round(3)}); risk of self-intersection"
+        end
+      end
+
+      def self.scale_at_nodes(nodes, t)
+        t = [[t.to_f, 0.0].max, 1.0].min
+        return nodes.first[1] if t <= nodes.first[0]
+        return nodes.last[1] if t >= nodes.last[0]
+        (0...(nodes.length - 1)).each do |i|
+          t0, s0 = nodes[i]
+          t1, s1 = nodes[i + 1]
+          next unless t >= t0 && t <= t1
+          span = t1 - t0
+          return s0 if span <= 1.0e-12
+          u = (t - t0) / span
+          return s0 + (s1 - s0) * u
+        end
+        nodes.last[1]
+      end
+
+      def self.insert_scale_stations(pts, closed_path, nodes)
+        n = pts.length
+        seg_count = closed_path ? n : n - 1
+        cum = [0.0]
+        seg_count.times do |i|
+          cum << cum.last + dist(pts[i], pts[(i + 1) % n])
+        end
+        total = cum.last
+        raise SE.new(-32602, "path has zero length") if total <= 1.0e-9
+        station_ts = if closed_path
+                        (0...n).map { |i| cum[i] / total }
+                      else
+                        (0...n).map { |i| cum[i] / total }
+                      end
+        nodes.each do |t, _sv|
+          next if t <= 1.0e-9 || t >= 1.0 - 1.0e-9
+          next if station_ts.any? { |v| (v - t).abs <= 1.0e-9 }
+          station_ts << t
+        end
+        station_ts.sort!
+        station_ts.uniq! { |v| v.round(12) }
+        path_pts = station_ts.map do |t|
+          target = t * total
+          if closed_path && t >= 1.0 - 1.0e-9
+            pts.first.dup
+          else
+            seg = (0...seg_count).find { |i| target <= cum[i + 1] + 1.0e-9 }
+            seg ||= seg_count - 1
+            seg_len = cum[seg + 1] - cum[seg]
+            if seg_len <= 1.0e-12
+              pts[seg].dup
+            else
+              u = [[(target - cum[seg]) / seg_len, 0.0].max, 1.0].min
+              a = pts[seg]
+              b = pts[(seg + 1) % n]
+              add(a, mul(sub(b, a), u))
+            end
+          end
+        end
+        [path_pts, station_ts]
       end
 
       def self.to_pt(p)

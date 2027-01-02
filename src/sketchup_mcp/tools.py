@@ -3287,12 +3287,16 @@ async def sweep_profile(
     corner_radius_mm: Annotated[Optional[float], Field(description="Bend radius for smooth corners (> 0)")] = None,
     segments: Annotated[int, Field(ge=4, le=256, description="Interval budget along the path")] = 32,
     profile_segments: Annotated[Optional[int], Field(ge=3, le=256, description="Segments for a circle profile")] = None,
+    scale: Annotated[Optional[float | list[dict[str, float]]], Field(description="Section scale: scalar end scale 1.0->value, or 2..16 nodes {t,scale} with t=0 and t=1, scales 0.01..10; linear/piecewise-linear along path length")] = None,
     name: Annotated[Optional[str], Field(description="Optional group name")] = None,
 ) -> str | CallToolResult:
     """Sweep a closed profile along a path with parallel-transport frames.
 
+    scale optionally varies the section in its local plane along normalized
+    path length: a scalar gives 1.0->value, an array of {t, scale} nodes gives
+    piecewise-linear interpolation (first t=0, last t=1, scales 0.01..10).
     Returns JSON {id, type, volume_mm3, bbox_mm, faces, edges,
-    path_length_mm, sections, closed, self_intersection_risk, warnings}.
+    path_length_mm, sections, scale, closed, self_intersection_risk, warnings}.
     """
     args = dict(
         path=path,
@@ -3305,6 +3309,8 @@ async def sweep_profile(
         args["corner_radius_mm"] = corner_radius_mm
     if profile_segments is not None:
         args["profile_segments"] = profile_segments
+    if scale is not None:
+        args["scale"] = scale
     if name is not None:
         args["name"] = name
     return await _call(ctx, "sweep_profile", **args)

@@ -1,7 +1,7 @@
 # magix-sketchup-mcp Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.22.0** (verified 2027-01-02).
+Current for version **0.23.0** (verified 2027-01-02).
 
 ## How to use this base
 
@@ -1185,9 +1185,9 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 ### `sweep_profile`
 
 - **Purpose:** Sweep a closed profile along a path with parallel-transport frames.
-- **Arguments:** `path` (dict[str, Any]), required — Path object: {points:[[x,y,z],...]} (>=2) or {entity_id: id}; `profile` (dict[str, Any]), required — Profile object: {type:'circle', radius_mm} | {type:'rect', width_mm, height_mm, angle_deg?} | {points:[[u,v],...]}; `closed_path` (bool), default `False` — Connect the last path point back to the first; `corner` (Literal['miter', 'smooth']), default `'miter'` — Corner treatment: miter (default) or smooth; `corner_radius_mm` (float | None), default `None` — Bend radius for smooth corners (> 0); `segments` (int), default `32` — Interval budget along the path; `profile_segments` (int | None), default `None` — Segments for a circle profile; `name` (str | None), default `None` — Optional group name
+- **Arguments:** `path` (dict[str, Any]), required — Path object: {points:[[x,y,z],...]} (>=2) or {entity_id: id}; `profile` (dict[str, Any]), required — Profile object: {type:'circle', radius_mm} | {type:'rect', width_mm, height_mm, angle_deg?} | {points:[[u,v],...]}; `closed_path` (bool), default `False` — Connect the last path point back to the first; `corner` (Literal['miter', 'smooth']), default `'miter'` — Corner treatment: miter (default) or smooth; `corner_radius_mm` (float | None), default `None` — Bend radius for smooth corners (> 0); `segments` (int), default `32` — Interval budget along the path; `profile_segments` (int | None), default `None` — Segments for a circle profile; `scale` (float | list[dict[str, float]] | None), default `None` — Section scale: scalar end scale 1.0->value, or 2..16 nodes {t,scale} with t=0 and t=1, scales 0.01..10; linear/piecewise-linear along path length; `name` (str | None), default `None` — Optional group name
 - **Returns:** See handler response and tests.
-- **Notes / limits:** Returns JSON {id, type, volume_mm3, bbox_mm, faces, edges, path_length_mm, sections, closed, self_intersection_risk, warnings}.
+- **Notes / limits:** scale optionally varies the section in its local plane along normalized path length: a scalar gives 1.0->value, an array of {t, scale} nodes gives piecewise-linear interpolation (first t=0, last t=1, scales 0.01..10). Returns JSON {id, type, volume_mm3, bbox_mm, faces, edges, path_length_mm, sections, scale, closed, self_intersection_risk, warnings}.
 - **Example payload (shape; replace placeholders with real values):** `{"path": "Value", "profile": "<value>"}`
 - **Live check:** PASS (smoke 0.19.0) (2027-01-01)
 
@@ -1332,7 +1332,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.22.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
+Version **0.23.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 
