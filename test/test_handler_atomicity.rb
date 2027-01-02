@@ -56,6 +56,7 @@ require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/mirror"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/shell"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/sweep"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/lathe"
+require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/build_scene"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/files"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/model"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/joints"
@@ -256,6 +257,10 @@ class TestHandlerAtomicity < Minitest::Test
      %i[find_entity_by_id], "Sweep Profile"],
     [H::Lathe, :lathe_profile, { "profile" => { "points" => [[10, 0], [10, 10]] } },
      %i[active_entities add_group], "Lathe Profile"],
+    [H::Build_scene, :build_scene,
+     { "spec" => { "spec_version" => 1, "scene" => { "name" => "T", "units" => "mm" },
+                   "nodes" => [{ "id" => "root", "type" => "group", "tag" => "T" }] } },
+     %i[active_entities add_group], "Build Scene"],
     [H::Geometry, :transform_entities, { "ids" => ["1"], "move" => [1, 0, 0] },
      %i[find_entity_by_id], "Transform Entities"],
     [H::Geometry, :copy_entities, { "ids" => ["1"], "offset" => [1, 0, 0] },

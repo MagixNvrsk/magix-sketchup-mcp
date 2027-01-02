@@ -3278,6 +3278,35 @@ async def lathe_profile(
 
 
 @_tool
+async def build_scene(
+    ctx: Context,
+    spec: Annotated[Optional[dict[str, Any]], Field(description="Inline scene-spec-v1 JSON object (hierarchy/archetypes/materials/transforms)")] = None,
+    spec_path: Annotated[Optional[str], Field(description="Path to a scene-spec-v1 JSON file inside the allowed workspace root")] = None,
+    mode: Annotated[Literal["append", "replace"], Field(description="append (default) creates a new root; replace removes only a previously compiled root with the same root_name")] = "append",
+    root_name: Annotated[Optional[str], Field(description="Root group name; defaults to scene.name")] = None,
+) -> str | CallToolResult:
+    """Compile a declarative scene spec (spec_version 1) into SketchUp groups.
+
+    Provide exactly one of spec (inline object) or spec_path (file inside the
+    workspace root). Validation happens before any mutation; errors are
+    -32602. Uses deterministic archetypes (box, cylinder, ellipsoid, panel,
+    board_deck, stone_blocks, glazing, tree, bush, rock, pot_plant, slab),
+    group/array containers, materials and local transforms (position mm,
+    rotation degrees XYZ, scale). Returns JSON {root_id, root_name,
+    counts_by_type, groups, components, faces, edges, materials, parse_ms,
+    validate_ms, build_ms, warnings, stats}.
+    """
+    args: dict[str, Any] = {"mode": mode}
+    if spec is not None:
+        args["spec"] = spec
+    if spec_path is not None:
+        args["spec_path"] = spec_path
+    if root_name is not None:
+        args["root_name"] = root_name
+    return await _call(ctx, "build_scene", **args)
+
+
+@_tool
 async def sweep_profile(
     ctx: Context,
     path: Annotated[dict[str, Any], Field(description="Path object: {points:[[x,y,z],...]} (>=2) or {entity_id: id}")],

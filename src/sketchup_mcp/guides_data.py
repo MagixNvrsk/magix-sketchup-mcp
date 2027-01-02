@@ -1,6 +1,13 @@
 # Generated from knowledge/*.md by scripts/knowledge_sync.py. DO NOT EDIT.
 
 GUIDES: dict[str, dict[str, object]] = {
+    'archetypes': {
+        'title': 'Scene compiler archetypes (build_scene)',
+        'summary': 'Scene compiler archetypes (build_scene) (triggers: build_scene, scene spec, archetype, archetypes, сцена, архетип)',
+        'triggers': ['build_scene', 'scene spec', 'archetype', 'archetypes', 'сцена', 'архетип', 'спецификация сцены'],
+        'checked': True,
+        'body': '<!-- kb-meta\n{\n  "id": "archetypes",\n  "title": "Scene compiler archetypes (build_scene)",\n  "triggers": ["build_scene", "scene spec", "archetype", "archetypes", "сцена", "архетип", "спецификация сцены"],\n  "applies_to": ["demo", "normative"],\n  "checked": true,\n  "rules": {\n    "scene_max_depth": 8,\n    "scene_max_expanded_nodes": 5000,\n    "scene_array_count_max": 256\n  },\n  "sources": [{"ref": "docs/scene-spec-v1.md and scripts/scene_check.py", "checked": true}]\n}\n-->\n# Scene compiler archetypes (`build_scene`)\n\n`build_scene` accepts a declarative scene spec (see `docs/scene-spec-v1.md`).\nArchetypes are universal geometry building blocks, not domain recipes:\n\n| Archetype | Main params (mm) | Geometry |\n|---|---|---|\n| `box`, `rect_box` | `width_mm`, `depth_mm`, `height_mm` (or `dimensions:[w,d,h]`) | closed box from local origin |\n| `cylinder` | `radius_mm`, `height_mm`, `segments` (default 24) | closed extruded regular n-gon |\n| `ellipsoid` | `radius_x_mm`/`radius_mm`, `radius_y_mm`, `radius_z_mm`, `segments` | triangulated closed ellipsoid |\n| `panel` | `width_mm`, `height_mm`, `thickness_mm` | thin closed box |\n| `board_deck` | `width_mm`, `depth_mm`, `board_width_mm`, `gap_mm`, `thickness_mm` | parallel disjoint boards |\n| `stone_blocks` | `rows`, `cols`, `block_w_mm`, `block_d_mm`, `block_h_mm`, `gap_mm` | disjoint block grid |\n| `glazing` | `width_mm`, `height_mm`, `thickness_mm` | thin closed panel (transparent material via spec) |\n| `tree`, `bush` | `height_mm`, `radius_mm`, `seed` | trunk + deterministic foliage/ellipsoid |\n| `rock`, `pot_plant`, `slab` | `size_mm` / `radius_mm`, `height_mm`, `thickness_mm` | simple closed primitive |\n\nDomain objects (kitchen, sofa) are not archetypes: keep them as `examples/`\nrecipes. Errors in unknown archetype names or params are fatal `-32602`\nbefore any model mutation. The compiler reuses the same Ruby helpers and\n`Operation.run` semantics as typed tools.\n',
+    },
     'floors': {
         'title': 'Floors, ceilings and joists',
         'summary': 'Floors on joists or slabs, floor pies, insulation and joist spacing are designed. Draft topic; no verified machine rules.',

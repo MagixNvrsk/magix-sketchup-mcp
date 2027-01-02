@@ -2,7 +2,7 @@
   "mcpServers": {
     "magix-sketchup-mcp": {
       "command": "uvx",
-      "args": ["--from", "magix-sketchup-mcp==0.23.0", "magix-sketchup-mcp"],
+      "args": ["--from", "magix-sketchup-mcp==0.24.0", "magix-sketchup-mcp"],
       "env_vars": [
         "PATH",
         "HOME",

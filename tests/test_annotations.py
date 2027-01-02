@@ -51,6 +51,7 @@ EXPECTED = {
     "shell_entities": (False, True, False, False),
     "sweep_profile": (False, False, False, False),
     "lathe_profile": (False, False, False, False),
+    "build_scene": (False, True, False, False),
     "measure_volume": (True, False, True, False),
     "mirror_entities": (False, True, False, False),
     "undo": (False, True, False, False),

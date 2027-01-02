@@ -141,6 +141,7 @@ module MCPforSketchUp
             "shell_entities"          => %w[entity_id thickness_mm wall_mm caps ends bottom_mm algorithm levels open_z],
             "sweep_profile"           => %w[path profile closed_path corner corner_radius_mm segments profile_segments scale name],
             "lathe_profile"           => %w[profile axis arc_deg segments prof_segments close_to_axis twist_deg twist_distribution name],
+            "build_scene"             => %w[spec spec_path mode root_name],
         "eval_ruby"               => %w[code safe_mode],
         "get_model_info"          => %w[],
         "ruby_api_lookup"         => %w[query limit],
@@ -278,6 +279,7 @@ module MCPforSketchUp
         when "shell_entities"          then Handlers::Shell.shell_entities(params)
             when "sweep_profile"           then Handlers::Sweep.sweep_profile(params)
             when "lathe_profile"           then Handlers::Lathe.lathe_profile(params)
+            when "build_scene"             then Handlers::Build_scene.build_scene(params)
         when "eval_ruby"             then Handlers::Eval.eval_ruby(params)
         when "get_model_info"        then Handlers::Model.get_model_info(params)
         when "ruby_api_lookup"       then Handlers::Introspection.ruby_api_lookup(params)

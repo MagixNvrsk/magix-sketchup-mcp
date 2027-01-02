@@ -18,6 +18,7 @@
 | texture, material, procedural texture, repeat_mm / текстура, материал, процедурная текстура | [textures.md](textures.md) | Choosing or generating procedural textures and repeat sizes |
 | assembly, group, component, furniture, chair, table, stove, cabinet, hierarchy / мебель, стул, стол, печь, шкаф, иерархия, вложенность | [hierarchy.md](hierarchy.md) | Building multi-part assemblies and furniture with one parent object and nested details |
 | ruby, api, eval_ruby, version, start_operation, commit_operation, localization / скрипт, версия, локализация | [ruby_api.md](ruby_api.md) | Writing or debugging Ruby for eval_ruby and handling SketchUp API differences between versions |
+| scene, build_scene, spec, archetype, archetypes, сцена, архетип | [archetypes.md](archetypes.md) | Writing a declarative build_scene specification and choosing archetypes |
 
 ## Rules for using topics
 

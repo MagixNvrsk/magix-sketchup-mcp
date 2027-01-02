@@ -1,7 +1,7 @@
 # magix-sketchup-mcp Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.23.0** (verified 2027-01-02).
+Current for version **0.24.0** (verified 2027-01-02).
 
 ## How to use this base
 
@@ -308,6 +308,15 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Notes / limits:** difference = target minus tool. Operating on an instance of a shared definition consumes only that instance — the result is a new group, sibling instances are untouched. Unreliable on non-manifold geometry. The result is a new group with a new id. With delete_originals=true it takes the target's name, tag and material; otherwise the target stays and the result keeps SketchUp's name (Union, Difference or Intersection). An operand inside a component or group that is placed more than once is refused with -32602.
 - **Example payload (shape; replace placeholders with real values):** `{"target_id": "<id>", "tool_id": "<id>"}`
 - **Live check:** PASS (2026-12-31)
+
+### `build_scene`
+
+- **Purpose:** Compile a declarative scene spec (spec_version 1) into SketchUp groups.
+- **Arguments:** `spec` (dict[str, Any] | None), default `None` — Inline scene-spec-v1 JSON object (hierarchy/archetypes/materials/transforms); `spec_path` (str | None), default `None` — Path to a scene-spec-v1 JSON file inside the allowed workspace root; `mode` (Literal['append', 'replace']), default `'append'` — append (default) creates a new root; replace removes only a previously compiled root with the same root_name; `root_name` (str | None), default `None` — Root group name; defaults to scene.name
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Provide exactly one of spec (inline object) or spec_path (file inside the workspace root). Validation happens before any mutation; errors are -32602. Uses deterministic archetypes (box, cylinder, ellipsoid, panel, board_deck, stone_blocks, glazing, tree, bush, rock, pot_plant, slab), group/array containers, materials and local transforms (position mm, rotation degrees XYZ, scale). Returns JSON {root_id, root_name, counts_by_type, groups, components, faces, edges, materials, parse_ms, validate_ms, build_ms, warnings, stats}.
+- **Example payload (shape; replace placeholders with real values):** `{}`
+- **Live check:** not recorded in docs/m7-full-checklist.md
 
 ### `chamfer_edge`
 
@@ -1332,7 +1341,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.23.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
+Version **0.24.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 
