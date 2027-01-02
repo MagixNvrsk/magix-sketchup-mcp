@@ -7,7 +7,7 @@ Instructions for AI agents in `magix-sketchup-mcp` (repository `MagixNvrsk/magix
 - Read this core before any task. Do not read all reference files by default.
 - `docs/knowledge-base.md` is a technical lookup (MCP/architecture/tool details); open relevant sections only when needed, not before every task.
 - For a constructive or domain task open [`knowledge/INDEX.md`](knowledge/INDEX.md), pick only the triggered topic(s) (usually 1–2) and load them with `python scripts/kb.py get <topic>`.
-- Constructive blocks: roof / walls / openings / foundation / site / floors / heating / loads / textures / hierarchy / ruby_api / archetypes / solid_modeling — see [`knowledge/INDEX.md`](knowledge/INDEX.md). Ordinary geometry, selection, color, transforms, export or camera tasks need **no** reference topic.
+- Constructive blocks: roof / walls / openings / foundation / site / floors / heating / loads / textures / hierarchy / ruby_api / archetypes / solid_modeling / transactions / versions / look — see [`knowledge/INDEX.md`](knowledge/INDEX.md). Ordinary geometry, selection, color, transforms, export or camera tasks need **no** reference topic.
 - Report consulted topics in the result: e.g. `KB: roof, walls`.
 - Numeric acceptance thresholds come only from topics with `checked: true` (`python scripts/kb.py rules <topic>`). Topics/values marked unchecked are notes, never pass/fail rules.
 
@@ -15,7 +15,8 @@ Instructions for AI agents in `magix-sketchup-mcp` (repository `MagixNvrsk/magix
 
 - **Solid modeling:** monolithic closed solids by functional role by default; individual bricks only when explicitly requested. No overlapping solid volumes — union for monoliths, difference for cutouts/notches, intersection for trimming; joints are disjoint fillers/gaps. Load `knowledge/solid_modeling.md` for multi-solid assemblies.
 - **Hierarchy:** one logical object (stove, chair, table, cabinet, sofa) is one parent group/component with nested details; name/tag on parent, children on Layer0; repeated objects are components, unique ones groups. Call `get_guide("hierarchy")` before assemblies/furniture.
-- **Declarative scenes:** `build_scene` accepts scene-spec-v1 (validate offline with `scripts/scene_check.py`; see `docs/scene-spec-v1.md` and `knowledge/archetypes.md`); archetypes stay universal, domain recipes live in `examples/`. After a scene build run one `look(mode="scene_views")` and `geometry_check --profile scene`; save cameras explicitly with `create_scene`/`update_scene`.
+- **Declarative scenes:** `build_scene` accepts scene-spec-v1 (validate offline with `scripts/scene_check.py`; see `docs/scene-spec-v1.md` and `knowledge/archetypes.md`); v2 writes node attributes and `node_map`, edits use `mode="increment"` by `node_id` after `scene_check.py --predict --previous old.json`. Archetypes stay universal, domain recipes live in `examples/`. After a scene build run one `look(mode="scene_views")` and `geometry_check --profile scene`; save cameras explicitly with `create_scene`/`update_scene`.
+- **Containers and versions:** empty groups vanish on transaction commit; typed container tools add an idempotent marker edge (`marker: false` opts out, `marker_edge` returned) — see `knowledge/transactions.md`. Hatching and tag folders require SketchUp 2027+; check `capabilities` from `get_model_info`/`dev_call --doctor` and expect `-32602` with a hint on 2026 — see `knowledge/versions.md`.
 - MCP arguments/results are **mm** and **degrees**; coordinates/`bbox_mm` are world coordinates. SketchUp Ruby uses inches.
 - Typed MCP tools first; `eval_ruby` only for lifecycle/camera/diagnostics and when typed tools cannot express the operation.
 - One mutating call = one undo step via `Helpers::Operation.run`; verify `bbox_mm`/result after mutation.
@@ -47,8 +48,9 @@ Instructions for AI agents in `magix-sketchup-mcp` (repository `MagixNvrsk/magix
 
 ## Commands
 
+- Bootstrap (Windows): `powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1` (`-Check` for diagnostics); client config: `python scripts/client_config.py --client multitool` / `--check --config <path>` (`docs/clients.md`).
 - Knowledge check: `python scripts/kb.py check` · topics: `python scripts/kb.py topics`
-- Geometry validator: `python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings`
+- Geometry validator: `python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings`; scene attributes: `--profile scene`
 - Preflight: `python scripts/preflight.py` (`--tests`, `--live`, `--full`)
 - Tests: `pytest tests/ -q`; Ruby: `ruby test/run_all.rb` (Windows: 0 failures/errors, 1 POSIX-modes skip).
 - After editing `docs/knowledge-base.md`: `python scripts/knowledge_sync.py --write`; check `--check` (also syncs `knowledge/textures.md`).

@@ -4,7 +4,7 @@
 
 > Подключите ИИ-клиент с поддержкой [Model Context Protocol](https://modelcontextprotocol.io/) к SketchUp для управления 3D-моделированием.
 
-Этот репозиторий — **форк** проекта [**zinin/sketchup-mcp2**](https://github.com/zinin/sketchup-mcp2) (который вырос из [**mhyrr/sketchup-mcp**](https://github.com/mhyrr/sketchup-mcp)). Здесь расширены инструменты MCP, добавлены батч-транзакции, камера и сцены, экспорт/импорт, теги, штриховки, **ленивая база знаний**, **геометрический валидатор** и **единая библиотека процедурных текстур**.
+Этот репозиторий — **форк** проекта [**zinin/sketchup-mcp2**](https://github.com/zinin/sketchup-mcp2) (который вырос из [**mhyrr/sketchup-mcp**](https://github.com/mhyrr/sketchup-mcp)). Здесь расширены инструменты MCP, добавлены батч-транзакции, камера и сцены, экспорт/импорт, теги, штриховки, **ленивая база знаний**, **геометрический валидатор**, **единая библиотека процедурных текстур**, DX-bootstrap и клиентский конфигуратор, маркерная геометрия контейнеров, capabilities-гейтинг по версиям SketchUp и инкрементальный `build_scene` v2.
 
 Мост состоит из двух частей:
 
@@ -130,12 +130,24 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Ортогональный план (`export_plan_projection`):** read-only JSON-геометрия плана сверху (мировые мм, эффективная видимость тегов и папок тегов, полные цепочки трансформаций, отверстия граней, контуры CCW/CW, фильтры `z_range_mm` / `tag_filter` / `include_hidden` / `max_entities`) и/или параллельный PNG вида сверху без `eval_ruby` и без изменения модели.
 - **Теги и метаданные:** слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (SketchUp 2027).
 - **Твердотельные операции:** булевы операции, фаски/скругления, «шип-паз», сглаживание криволинейных групп; `shell_entities` v2 (сечения, кольцевые/открытые крышки, `ends=rings|open`), `lathe_profile` (тело вращения), `sweep_profile` с переменным `scale` вдоль пути.
-- **Декларативная сборка сцен (`build_scene`):** спецификация `scene-spec-v1` (`docs/scene-spec-v1.md`), универсальные архетипы, группы/массивы, материалы, детерминированная сборка и валидатор `scripts/scene_check.py`; лимиты глубины и узлов проверяются до мутаций модели.
-- **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/quickstart.ps1`, `scripts/install_plugin.ps1`, `scripts/build_plugin.py`, `scripts/diagnose-sketchup.ps1`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/scene_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, CI-релиз `.github/workflows/release.yml`, `rake plugin:build/install` (legacy), единый `VERSION` и база знаний с синхронизацией.
+- **Декларативная сборка сцен (`build_scene` v2):** спецификация `scene-spec-v1` (`docs/scene-spec-v1.md`), универсальные архетипы, группы/массивы, материалы и детерминированная сборка; атрибуты узлов `spec_node_id/spec_name/spec_type/build_seq`, `node_map` (лимит 5000), `spec_state`/`spec_hash`, режим `mode="increment"` по `node_id` (`added/updated_transform/updated_params/removed/unchanged`), offline-валидатор и прогноз `scripts/scene_check.py --predict --previous old.json`, профиль `geometry_check.py --profile scene`; лимиты глубины и узлов проверяются до мутаций модели.
+- **DX и надёжность контракта (0.26.0):** `scripts/bootstrap.ps1` (обследование SketchUp, установка `.rbz`, `uv`-окружение, запуск, doctor/smoke, `-Check`), `scripts/client_config.py` (`multitool|opencode|claude|codex|manual`, `--check`, UTF-8 без BOM), маркерные рёбра контейнеров (`marker: false` отключает, `marker_edge` возвращается), Python-валидаторы входа с `-32602` и `hint`, `capabilities`/version-gating (`hatching` и `tag_folders` — SketchUp 2027+; см. `knowledge/versions.md` и `docs/clients.md`), 16 тем ленивой базы знаний.
+- **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/bootstrap.ps1`, `scripts/client_config.py`, `scripts/quickstart.ps1`, `scripts/install_plugin.ps1`, `scripts/build_plugin.py`, `scripts/diagnose-sketchup.ps1`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/scene_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, CI-релиз `.github/workflows/release.yml`, `rake plugin:build/install` (legacy), единый `VERSION` и база знаний с синхронизацией.
 - **Ленивый `list_entities`:** фильтрация и `total` считаются по лёгким парам сущность/тип, а `bbox_mm`, `length_mm` и `describe_placed` вычисляются только для строк возвращаемой страницы (`test/test_model_list_entities.rb`).
-- **Всего 114 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
+- **Всего 114 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md); подключение клиентов — [`docs/clients.md`](docs/clients.md).
 
 ## Быстрый старт
+
+### 0. Bootstrap одной командой (Windows, рекомендуется)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
+powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1 -Check   # только диагностика
+.\.venv\Scripts\python.exe scripts\client_config.py --client multitool --out sketchup-mcp.json
+.\.venv\Scripts\python.exe scripts\client_config.py --client multitool --check --config путь\к\конфигу.json
+```
+
+Bootstrap находит рабочую версию SketchUp с реальным `SketchUp.exe`, скачивает последний `.rbz` из GitHub Releases (signed, иначе unsigned с предупреждением), ставит расширение, создаёт `.venv` через `uv` по `.python-version`, запускает SketchUp с `SKETCHUP_MCP_AUTOSTART=1`, ждёт порт 9876 и выполняет `dev_call.py --doctor` + smoke `get_model_info`. Генератор конфигурации пишет UTF-8 без BOM и не встраивает значение токена; рецепты для Мультитула и других клиентов — в [`docs/clients.md`](docs/clients.md).
 
 ### 1. Установить расширение SketchUp
 
@@ -302,8 +314,8 @@ python scripts/preflight.py                # 6 проверок: версии, k
 python scripts/preflight.py --tests        # + pytest
 python scripts/preflight.py --live         # + живой probe SketchUp
 python scripts/preflight.py --geometry     # + geometry_check (FAIL возможен на дефектной модели)
-pytest tests/ -q                           # 461 passed, 1 skipped
-ruby test/run_all.rb                       # Ruby-тесты; на Windows 1143 runs, 5784 assertions, 0 failures, 0 errors, 1 skip (POSIX modes)
+pytest tests/ -q                           # 483 passed, 1 skipped (0.26.0)
+ruby test/run_all.rb                       # Ruby-тесты; на Windows 1161 runs, 5859 assertions, 0 failures, 0 errors, 1 skip (POSIX modes)
 ```
 
 - После правки `docs/knowledge-base.md`: `python scripts/knowledge_sync.py --write`.
@@ -314,7 +326,7 @@ ruby test/run_all.rb                       # Ruby-тесты; на Windows 1143 
 
 Текущая версия — `0.26.0` (единый `VERSION` для Python-пакета и плагина; версия продублирована в `pyproject.toml`, `src/sketchup_mcp/__init__.py`, `mcp_for_sketchup/mcp_for_sketchup.rb`, `mcp_for_sketchup/mcp_for_sketchup/core/compat.rb`, интеграционных манифестах и `uv.lock`).
 
-Опубликованный релиз: [GitHub Releases v0.25.0](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/tag/v0.25.0) и [PyPI magix-sketchup-mcp 0.25.0](https://pypi.org/project/magix-sketchup-mcp/0.25.0/).
+Опубликованный релиз: [GitHub Releases v0.26.0](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/tag/v0.26.0) и [PyPI magix-sketchup-mcp 0.26.0](https://pypi.org/project/magix-sketchup-mcp/0.26.0/). В релизе: `mcp_for_sketchup_v0.26.0-signed.rbz` (Trimble-signed, 46 `.rbe` + `mcp_for_sketchup.susig`, 731 254 байта, SHA-256 `2C6A7D3B4B9AFDF88112962D9DC350222EFAC41300A7A50C33D621268393D39D`), wheel и sdist 0.26.0.
 
 ```powershell
 # Python: wheel + sdist в dist/
@@ -325,7 +337,7 @@ uvx twine check dist/*
 python scripts/build_plugin.py
 ```
 
-Ожидаемые артефакты: `dist/magix_sketchup_mcp-0.25.0-py3-none-any.whl`, `dist/magix_sketchup_mcp-0.25.0.tar.gz`, `mcp_for_sketchup/mcp_for_sketchup_v0.25.0.rbz`. Для публикации в Releases `.rbz` подписывается через Trimble signing service (получается `mcp_for_sketchup_v0.25.0-signed.rbz`; неподписанный файл не публикуется) — см. [`docs/release.md`](docs/release.md). Перед публикацией прогоняются `pytest tests/ -q`, `ruby test/run_all.rb`, `preflight.py` и живой smoke. Live smoke 0.25.0 (SketchUp 2027): `examples/smoke_check.py` 28/28 PASS плюс адресные проверки `build_scene`, `look scene_views`, `lathe_profile`, `shell_entities ends=rings` и `sweep_profile scale`.
+Ожидаемые артефакты 0.26.0: `dist/magix_sketchup_mcp-0.26.0-py3-none-any.whl`, `dist/magix_sketchup_mcp-0.26.0.tar.gz`, `mcp_for_sketchup/mcp_for_sketchup_v0.26.0-signed.rbz`. Для публикации в Releases `.rbz` подписывается через Trimble signing service (неподписанный файл не публикуется) — см. [`docs/release.md`](docs/release.md). Перед публикацией прогоняются `pytest tests/ -q`, `ruby test/run_all.rb`, `preflight.py` и живой smoke. Live smoke 0.25.0 (SketchUp 2027): `examples/smoke_check.py` 28/28 PASS плюс адресные проверки `build_scene`, `look scene_views`, `lathe_profile`, `shell_entities ends=rings` и `sweep_profile scale`; для 0.26.0 пройдены pytest/Ruby/preflight и CI release, подписанный Trimble `.rbz` приложен к релизу; живой smoke 0.26.0 не перепрогонялся.
 
 ## Метаданные
 

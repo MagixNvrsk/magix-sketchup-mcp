@@ -34,3 +34,16 @@ Domain objects (kitchen, sofa) are not archetypes: keep them as `examples/`
 recipes. Errors in unknown archetype names or params are fatal `-32602`
 before any model mutation. The compiler reuses the same Ruby helpers and
 `Operation.run` semantics as typed tools.
+
+## v2 node identity and increment
+
+Every compiled group has local attributes `spec_node_id`, `spec_name`,
+`spec_type`, `build_seq`; the reply carries `node_map` (`node_id -> entity_id`,
+limit 5000, with `node_map_total`/`node_map_truncated`/`node_map_pages`) and
+`array_expanded` counts. `mode="increment"` compares node ids and reports
+`added`, `updated_transform`, `updated_params`, `removed`, `unchanged`
+(changed params replace the node subtree; changed transform/material/tag is
+applied in place). Predict offline with
+`python scripts/scene_check.py new.json --predict --previous old.json`.
+Edited scenes should use increment by spec rather than a full phase rebuild
+(R10h).
