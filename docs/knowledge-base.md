@@ -7,13 +7,13 @@ Current for version **0.25.0** (verified 2027-01-02).
 
 - **AI entry point:** root [`AGENTS.md`](../AGENTS.md). Read it and this file before any task.
 - **Canonical sections below:** project overview, constraints, commands, configuration, architecture, complete tool reference, practical MCP cheatsheet, project map, Ruby cookbook, playbooks, live checks, troubleshooting, performance and maintenance.
-- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 112 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
-- **Full live acceptance:** [`docs/m7-full-checklist.md`](m7-full-checklist.md) — 98/98 PASS on 2026-12-31; `export_plan_projection` (added in 0.12.0) smoke-checked live on 2026-12-31; `look` (added in 0.13.0) smoke-checked live on 2027-01-01; `activity_log` (added in 0.16.0) smoke-checked live on 2027-01-01.
+- **Excel/JSON-friendly per-tool reference:** see **Tool reference (all 114 MCP tools)** below — generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and the live checklist.
+- **Full live acceptance:** [`docs/m7-full-checklist.md`](m7-full-checklist.md) — 98/98 PASS on 2026-12-31; `export_plan_projection` (0.12.0) 2026-12-31; `look` (0.13.0), `get_guide`, `summarize_scene`, safe mode, context log (0.14.0), Ruby API/pick/state/resources (0.15.0), `activity_log` (0.16.0) — 2027-01-01; `loft_profiles` (0.18.0) 2027-01-01; live smoke 0.25.0 (2027-01-02): `examples/smoke_check.py` 28/28 PASS plus targeted `build_scene`, `look scene_views`, `lathe_profile`, `shell_entities ends=rings`, `sweep_profile scale`.
 - **Release process:** [`docs/release.md`](release.md).
 - **History and reports:** `docs/roadmap.md`, `docs/bugs.md`, `docs/test-results-*.md`, benchmark reports.
-- **Lazy domain knowledge (no SQL):** [`knowledge/INDEX.md`](../knowledge/INDEX.md) is the routing table; open only triggered topic files (solid_modeling, roof, walls, openings, foundation, site, floors, heating, loads, textures). `scripts/kb.py topics|get|rules|search|check` is the CLI; `AGENTS.md` stays a short always-loaded core (<= 80 lines). Checked machine rules live in topic metadata (`checked: true`); unchecked topics are notes only.
+- **Lazy domain knowledge (no SQL):** [`knowledge/INDEX.md`](../knowledge/INDEX.md) is the routing table; open only triggered topic files (solid_modeling, roof, walls, openings, foundation, site, floors, heating, loads, textures, hierarchy, ruby_api, archetypes — 13 topics). `scripts/kb.py topics|get|rules|search|check` is the CLI; `AGENTS.md` stays a short always-loaded core (<= 80 lines). Checked machine rules live in topic metadata (`checked: true`); unchecked topics are notes only.
 - **Solid modeling policy:** [`knowledge/solid_modeling.md`](../knowledge/solid_modeling.md) — monolithic solids by functional role by default, no overlapping volumes, CSG union/difference/intersection, disjoint mortar joints, exact roof polygons and true wedge arch voussoirs, and closed lofted transitions (`loft_profiles`). Pure geometry helpers live in `scripts/solid_model.py` (`roof_plan_faces`, `roof_face_polygons_3d`, `roof_clipped_courses`, `arch_voussoirs`, `running_bond_layout`, `monolith_ring_spec`) and are unit-tested; existing benchmark generators/models are not rebuilt yet.
-- **Geometry postconditions:** `scripts/geometry_check.py` reads checked thresholds from `knowledge/` and validates the live model with typed MCP tools only (no `eval_ruby`). Profiles: `winter-pavilion`, `gazebo`, `loft`, `normative`. Run `python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings`; `--profile loft --phases loft` checks `Loft_*` groups are closed with positive volume (self-intersection is not checked automatically).
+- **Geometry postconditions:** `scripts/geometry_check.py` reads checked thresholds from `knowledge/` and validates the live model with typed MCP tools only (no `eval_ruby`). Profiles: `winter-pavilion`, `gazebo`, `gazebo-final`, `loft`, `lathe`, `shell`, `structure`, `scene`, `normative`. Run `python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,openings`; `--profile loft --phases loft` checks `Loft_*` groups are closed with positive volume (self-intersection is not checked automatically); `--profile scene` checks scene compiler geometry hierarchy/structure.
 - **Texture library:** `scripts/texture_library.py` is the single stdlib-only procedural generator/catalog (30 entries, no Pillow); `gazebo_textures.py`, `taj_textures.py`, `winter_textures.py` are thin compatibility wrappers; `knowledge/textures.md` is synced by `knowledge_sync.py`.
 
 > Update this file and related docs whenever behavior changes. Keep the canonical version here; other reference files are thin pointers. The knowledge base is kept in English: English is cheaper and faster for AI models; code identifiers and API names stay as-is.
@@ -68,7 +68,7 @@ uv run pytest tests/ -q        # Python (pytest); the wire-contract test runs on
 #   tests that read the plugin's source or the docs (marker `checkout`, fixture `ruby_const`) skip in the sdist, which ships the Python side only
 
 # Live integration smoke-check (requires SketchUp running + plugin started)
-python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 112-tool checklist)
+python examples/smoke_check.py # 28-step end-to-end on an empty model (core categories, not the full 114-tool checklist)
 
 # Lazy knowledge base, geometry postconditions and texture catalog
 python scripts/kb.py check
@@ -78,10 +78,10 @@ python scripts/geometry_check.py --profile winter-pavilion --phases roof,walls,o
 python scripts/texture_library.py --write-catalog
 ```
 
-- Test baseline at 2027-01-01: Python `448 passed, 1 skipped`; Ruby `1111 runs, 5587 assertions, 0 failures, 0 errors, 1 skip` (the skip is the POSIX file-modes test on Windows); no new failures are acceptable.
+- Test baseline at 2027-01-02: Python `461 passed, 1 skipped`; Ruby `1143 runs, 5784 assertions, 0 failures, 0 errors, 1 skip` (the skip is the POSIX file-modes test on Windows); no new failures are acceptable.
 - Other example scripts in `examples/`: `smoke_multi_client.py` (multi-client load check).
 - Unattended live checks on a Windows VM are described in **Live checks on a Windows VM, unattended** below.
-- Full live checklist for all 112 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01; `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot` and the SketchUp-backed resources live smoke 2027-01-01; `activity_log` live smoke 2027-01-01; `loft_profiles` live smoke 2027-01-01).
+- Full live checklist for all 114 tools on a model copy: [`docs/m7-full-checklist.md`](m7-full-checklist.md) (2026-12-31 — 98/98 PASS full checklist; `export_plan_projection` live smoke 2026-12-31; `look` live smoke 2027-01-01; `get_guide` and `summarize_scene` live smoke 2027-01-01; `ruby_api_lookup`, `describe_sketchup_type`, `pick_entity`, `state_snapshot` and the SketchUp-backed resources live smoke 2027-01-01; `activity_log` live smoke 2027-01-01; `loft_profiles` live smoke 2027-01-01; live smoke 0.25.0 on 2027-01-02 — `examples/smoke_check.py` 28/28 PASS plus `build_scene`, `look scene_views`, `lathe_profile`, `shell_entities ends=rings`, `sweep_profile scale`).
 - Generate/check the knowledge base: `python scripts/knowledge_sync.py --write` / `--check`; preflight includes this check.
 
 ## Configuration
@@ -154,7 +154,7 @@ JSON-RPC 2.0 envelopes; each MCP tool is a thin Python wrapper that builds a JSO
 
 All created geometry lives inside SketchUp **Groups** so it can be selected/moved/deleted as a unit.
 
-The complete per-tool reference (all 112 MCP tools, generated from `tools.py`) is in **Tool reference (all 112 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
+The complete per-tool reference (all 114 MCP tools, generated from `tools.py`) is in **Tool reference (all 114 MCP tools)** below. All entity-returning handlers respond `{id, name, type, bbox_mm}`, with `bbox_mm` in world coordinates, so an AI client can re-locate entities by bounding box if their IDs become stale after destructive operations.
 
 > **SketchUp version requirement (viewport screenshot only):** `get_viewport_screenshot` was verified on SketchUp 2026 and 2027. Only `Sketchup::Camera#is_2d?` is a hard floor (introduced in SU 2018); the behaviors of `view.camera=` (synchronous) and `Sketchup::RenderingOptions["RenderMode"]` (writable enum) were empirically confirmed on 2026/2027 and may differ on earlier versions. Older SketchUp builds are not tested and not officially supported by this tool. All other tools target the same baseline as the rest of the plugin.
 
@@ -185,18 +185,24 @@ For the step-by-step PyPI + GitHub release workflow (version bump → build → 
 - **PNG.** `format: "png"` renders the viewport with a parallel top-view camera (`perspective = false`, up `[0,1,0]`) framed on the effectively visible geometry with a 4% margin (min 10 mm; never `model.bounds`), keeps the current style/RenderMode, restores the camera in `ensure` (also on failure, including a perspective camera's stored height so a later switch to Parallel Projection keeps the user's zoom), and validates the PNG signature and IHDR dimensions. `tag_filter`, `z_range_mm` and `include_hidden` affect the JSON only and add explicit warnings because tags/visibility are never toggled. An active section plane adds a warning (the PNG may show a section-clipped view); a 2D / match-photo camera is refused (-32602). PNG metadata in the reply: camera eye/target/up/height, frame visible bbox, margin, view size, pixels per mm, render mode, visible counts.
 - **Reading JSON back.** `read_export_file` accepts `.json` in addition to the export formats (same 5 MiB default / 20 MiB cap, extension checked from the path).
 
+### Declarative scene compiler and solid updates (0.20.0–0.25.0)
+
+`build_scene` compiles scene-spec-v1 ([`docs/scene-spec-v1.md`](scene-spec-v1.md)) into SketchUp groups deterministically. Specs are validated before any mutation (`-32602`): one root node, unique IDs, depth ≤ 8, expanded nodes ≤ 5000, array count ≤ 256, tag on parents, materials/transforms checked. Nodes are `group`, `array` and universal archetypes (`box`, `rect_box`, `cylinder`, `ellipsoid`, `panel`, `board_deck`, `stone_blocks`, `glazing`, `tree`, `bush`, `rock`, `pot_plant`, `slab`; see [`knowledge/archetypes.md`](../knowledge/archetypes.md)); `mode=append` creates a new root, `mode=replace` removes only a previously compiled root with the same `root_name`. The reply includes `root_id`, type counts, groups, faces/edges, materials, build timing, warnings and stats. `scripts/scene_check.py` validates specs offline.
+
+Solid updates: `shell_entities` v2 accepts `caps {top,bottom}` (`closed`/`ring`/`open`), `ends` preset (`caps`/`rings`/`open`), `algorithm` (`auto`/`extrusion`/`sections`), `levels`, `bottom_mm` and `open_z`; `lathe_profile` revolves a planar `[r,z]` or `points3d` profile (`segments`, `prof_segments`, `arc_deg`, twist); `sweep_profile` supports variable `scale` (scalar or `{t,scale}` nodes). Geometry profiles `loft`, `lathe`, `shell`, `structure` and `scene` validate these results.
+
 ### Look — one visual call (0.13.0)
 
 `look` answers "what does this look like?" with PNG images in a single call. Ruby returns `{mode, shading_used, bounds_mm, views: [{view, width, height, bytes, png_base64}]}`; the Python wrapper turns each `png_base64` into an MCP `image` content block and adds one JSON text block `{mode, shading_used, bounds_mm, views: [{view, width, height}]}` (the base64 stays on the wire only). It is read-only for the model and listed in `Dispatch::READ_ONLY_TOOLS`: no save, `modified?` unchanged, tags/selection/scenes untouched; everything it changes (camera, a perspective camera's stored height, `RenderMode`) is snapshotted before the first change and restored in `ensure`, including on failure.
 
-- **Modes.** `viewport` (default) captures the current viewport without touching the camera. `angles` frames `target_ids` (union of `world_bbox_mm`) or `Geometry.visible_bounds(model)` and shoots up to 6 views: preset names (`front`, `back`, `left`, `right`, `top`, `bottom`, `three_quarter`, `iso`) or `[x, y, z]` directions from the target towards the eye (default `front, right, top, three_quarter`); `distance` (mm) overrides the default eye distance `diag * 1.5`. `plan` uses a parallel top-view camera (up `[0, 1, 0]`) framed on the target/visible geometry with a 4% margin (min 10 mm). A 2D / match-photo camera is refused (-32602) for `angles` and `plan`; an empty visible bbox or `target_ids` with no bounding box gives -32602 `nothing to frame`.
+- **Modes.** `viewport` (default) captures the current viewport without touching the camera. `angles` frames `target_ids` (union of `world_bbox_mm`) or `Geometry.visible_bounds(model)` and shoots up to 6 views: preset names (`front`, `back`, `left`, `right`, `top`, `bottom`, `three_quarter`, `iso`) or `[x, y, z]` directions from the target towards the eye (default `front, right, top, three_quarter`); `distance` (mm) overrides the default eye distance `diag * 1.5`. `plan` uses a parallel top-view camera (up `[0, 1, 0]`) framed on the target/visible geometry with a 4% margin (min 10 mm). `scene_views` is the read-only acceptance preset: it returns four PNGs (`iso`, `front`, `right`, plus orthographic `plan`) framed on `target_ids`/visible geometry; `distance` applies to the three perspective views; it never saves camera or scenes. A 2D / match-photo camera is refused (-32602) for `angles`, `plan` and `scene_views`; an empty visible bbox or `target_ids` with no bounding box gives -32602 `nothing to frame`.
 - **Shading and size.** `shading` temporarily sets RenderMode (`rendered` = textured shaded 3, `shaded` 2, `hidden_line` 1, `wireframe` 0, `xray` 6); `default` leaves rendering options alone. `max_size` caps the largest side of each PNG (200..2000, default 768) keeping the viewport aspect ratio; total raw image bytes over 32 MiB are refused (-32000).
 - **Bounds.** `bounds_mm` is `{min, max}` in world mm (an inverted/empty bbox is treated as empty); it is `null` for `mode: viewport`.
 - **Parity.** `look` and `export_plan_projection(format: "png")` share the same perspective-height restore handling; the `plan` mode framing mirrors the plan projection PNG.
 
 ### Lazy guides — `get_guide` and `sketchup://guide/{topic}` (0.14.0)
 
-`get_guide(topic=None)` serves the lazy knowledge base on demand and runs inside the Python server (no SketchUp connection, not a wire command — listed in `annotations.LOCAL_TOOLS`, so it is not in the retry set or Ruby's `Dispatch` tables). Without a topic it returns JSON `{count, topics: [{topic, title, summary, checked, triggers}]}` (10 topics); with a topic (`roof` or `roof.md`, case-insensitive) it returns the Markdown of `knowledge/<topic>.md`; an unknown topic is an error result `[-32602] unknown guide topic ...; available: ...`. The MCP resource `sketchup://guide/{topic}` (`mime_type: text/markdown`) serves the same text. The single source is `knowledge/*.md` (the `scripts/kb.py` CLI is unchanged); `scripts/knowledge_sync.py --write` generates `src/sketchup_mcp/guides_data.py` (title, summary, triggers, checked, body) and `--check` verifies it is in sync, so an installed wheel works without a repo checkout.
+`get_guide(topic=None)` serves the lazy knowledge base on demand and runs inside the Python server (no SketchUp connection, not a wire command — listed in `annotations.LOCAL_TOOLS`, so it is not in the retry set or Ruby's `Dispatch` tables). Without a topic it returns JSON `{count, topics: [{topic, title, summary, checked, triggers}]}` (13 topics); with a topic (`roof` or `roof.md`, case-insensitive) it returns the Markdown of `knowledge/<topic>.md`; an unknown topic is an error result `[-32602] unknown guide topic ...; available: ...`. The MCP resource `sketchup://guide/{topic}` (`mime_type: text/markdown`) serves the same text. The single source is `knowledge/*.md` (the `scripts/kb.py` CLI is unchanged); `scripts/knowledge_sync.py --write` generates `src/sketchup_mcp/guides_data.py` (title, summary, triggers, checked, body) and `--check` verifies it is in sync, so an installed wheel works without a repo checkout.
 
 ### Compact scene summary — `summarize_scene` (0.14.0)
 
@@ -232,7 +238,7 @@ Events are recorded in an in-memory ring buffer of `MAX_EVENTS = 200` entries (`
 
 Optional distribution manifests: `.claude-plugin/marketplace.json` lists the Claude plugin at `integrations/claude/magix-sketchup-mcp/` (`.claude-plugin/plugin.json`, `.mcp.json`, `README.md`); `integrations/codex/.agents/plugins/marketplace.json` lists the Codex plugin at `integrations/codex/plugins/magix-sketchup-mcp/` (`.codex-plugin/plugin.json`, `.mcp.json`; `integrations/codex/README.md`). Both `.mcp.json` files launch `uvx --from magix-sketchup-mcp==<version> magix-sketchup-mcp` pinned to the package version; Claude passes `SKETCHUP_MCP_TOKEN` via `env`, Codex passes `SKETCHUP_MCP_TOKEN`, `SKETCHUP_MCP_HOST`, `SKETCHUP_MCP_PORT`, `SKETCHUP_MCP_TIMEOUT`, `SKETCHUP_MCP_SAFE_MODE`, `SKETCHUP_MCP_CONTEXT_LOG` via `env_vars` and sets `tool_timeout_sec: 600`. `tests/test_plugin_manifests.py` pins both manifest versions, launch args, marketplaces and README version pins to `pyproject.toml`; `.gitignore` re-includes the two integration `.mcp.json` files (the global rule ignores local `.mcp.json`).
 
-## Tool reference (all 112 MCP tools)
+## Tool reference (all 114 MCP tools)
 
 Complete reference for every MCP tool: purpose, arguments, returns, notes/limits, example payload shape, and live-check status. Generated from `src/sketchup_mcp/tools.py`, `TOOL_ANNOTATIONS`, and `docs/m7-full-checklist.md`; refresh with `python scripts/knowledge_sync.py --write`.
 
@@ -316,7 +322,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Returns:** See handler response and tests.
 - **Notes / limits:** Provide exactly one of spec (inline object) or spec_path (file inside the workspace root). Validation happens before any mutation; errors are -32602. Uses deterministic archetypes (box, cylinder, ellipsoid, panel, board_deck, stone_blocks, glazing, tree, bush, rock, pot_plant, slab), group/array containers, materials and local transforms (position mm, rotation degrees XYZ, scale). Returns JSON {root_id, root_name, counts_by_type, groups, components, faces, edges, materials, parse_ms, validate_ms, build_ms, warnings, stats}.
 - **Example payload (shape; replace placeholders with real values):** `{}`
-- **Live check:** not recorded in docs/m7-full-checklist.md
+- **Live check:** PASS (smoke 0.25.0) (2027-01-02)
 
 ### `chamfer_edge`
 
@@ -685,7 +691,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Returns:** See handler response and tests.
 - **Notes / limits:** Points profiles are [r, z] around the axis; points3d profiles are planar with the axis lying in the profile plane. Full 360-degree auto/fan lathes are closed positive-volume solids with disk/fan caps at open ends (poles where r=0 need no cap). Partial arcs return closed=false and volume null; close_to_axis=open leaves an open shell excluded from solid policy. Returns JSON {id, name, type, volume_mm3, bbox_mm, faces, edges, logical_faces, segments, prof_segments, arc_deg, closed, self_intersection_risk, twist_deg, twist_distribution, warnings}.
 - **Example payload (shape; replace placeholders with real values):** `{"profile": "<value>"}`
-- **Live check:** not recorded in docs/m7-full-checklist.md
+- **Live check:** PASS (smoke 0.25.0) (2027-01-02)
 
 ### `list_attributes`
 
@@ -1153,7 +1159,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Returns:** See handler response and tests.
 - **Notes / limits:** Uses the vertical-extrusion fast path when possible and horizontal cross-sections otherwise. caps {top,bottom} may be closed, ring (annular wall section: vase/tube end) or open (no end face; opt-in non-manifold shell with closed=false and a warning). ends is a preset over both caps: caps=closed/closed, rings=ring/ring (through tube, genus 1), open=open/open (warning "open shell is not a solid"). thickness_mm and wall_mm are aliases; bottom_mm defaults to wall thickness. open_z is valid only for caps.top=ring/open. Returns JSON {id, type, volume_mm3, wall_volume_mm3, thickness_mm, bbox_mm, closed, warnings, algorithm, levels, ends, caps, ring_ends, genus, cavity_volume_mm3, volume_outer_mm3, stepped}.
 - **Example payload (shape; replace placeholders with real values):** `{"entity_id": "<id>"}`
-- **Live check:** PASS (smoke 0.19.0) (2027-01-01)
+- **Live check:** PASS (smoke 0.19.0; v2 0.25.0) (2027-01-01)
 
 ### `show_all`
 
@@ -1198,7 +1204,7 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Returns:** See handler response and tests.
 - **Notes / limits:** scale optionally varies the section in its local plane along normalized path length: a scalar gives 1.0->value, an array of {t, scale} nodes gives piecewise-linear interpolation (first t=0, last t=1, scales 0.01..10). Returns JSON {id, type, volume_mm3, bbox_mm, faces, edges, path_length_mm, sections, scale, closed, self_intersection_risk, warnings}.
 - **Example payload (shape; replace placeholders with real values):** `{"path": "Value", "profile": "<value>"}`
-- **Live check:** PASS (smoke 0.19.0) (2027-01-01)
+- **Live check:** PASS (smoke 0.19.0; scale 0.25.0) (2027-01-01)
 
 ### `transform_component`
 
@@ -1416,7 +1422,7 @@ powershell -ExecutionPolicy Bypass -File scripts\diagnose-sketchup.ps1 -RunDocto
 - **Saving:** `m.save("C:/skwork/.../file.skp")`; work `.skp`/PNG files live in an ASCII directory (`C:/skwork/...`), then copy to the repository.
 - **Do not save the user's model** without consent; test models are separate files.
 - **Version** is synchronized in `VERSION`, `pyproject.toml`, `src/sketchup_mcp/__init__.py`, loader/`package.rb`; `preflight.py` checks this.
-- **Ruby suite on Windows:** `1111 runs, 5587 assertions, 0 failures, 0 errors, 1 skip` (POSIX file-modes test skipped on Windows) as of 2027-01-01; new failures are not acceptable. If Cyrillic paths cause problems, use an ASCII copy `C:\skwork\sk_mcp2`.
+- **Ruby suite on Windows:** `1143 runs, 5784 assertions, 0 failures, 0 errors, 1 skip` (POSIX file-modes test skipped on Windows) as of 2027-01-01; new failures are not acceptable. If Cyrillic paths cause problems, use an ASCII copy `C:\skwork\sk_mcp2`.
 - **Token** must never be printed to chat/logs; take it from `%APPDATA%\MCPforSketchUp\auth_token` or `SKETCHUP_MCP_TOKEN`.
 
 ### Workflow
@@ -2167,7 +2173,7 @@ Common principle: first a minimal vertical slice and offline check, then one liv
    - For contract changes, verify `test/test_dispatch_strict_args.rb` and wire tests.
 5. **QA.**
    - `.venv\Scripts\python.exe scripts\preflight.py --tests`
-   - Ruby: `C:\Ruby34-x64\bin\ruby.exe test/run_all.rb` — Windows `1111 runs, 5587 assertions, 0 failures, 0 errors, 1 skip` (POSIX modes) as of 2027-01-01; no new failures.
+   - Ruby: `C:\Ruby34-x64\bin\ruby.exe test/run_all.rb` — Windows `1143 runs, 5784 assertions, 0 failures, 0 errors, 1 skip` (POSIX modes) as of 2027-01-01; no new failures.
    - If the Ruby plugin changed: `rake plugin:build plugin:install` and restart SketchUp.
 6. **Live smoke.** `scripts\dev_call.py --doctor`, then one call of the new/changed tool on a test model; check result and rollback/error.
 7. **Documentation.** On contract changes update `docs/knowledge-base.md` (and `docs/m7-full-checklist.md` when acceptance coverage changes); update `CHANGELOG.md` if needed.

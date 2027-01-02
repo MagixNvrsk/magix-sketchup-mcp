@@ -1,6 +1,6 @@
 # magix-sketchup-mcp — плагин Codex
 
-MCP-сервер `magix-sketchup-mcp` и расширение SketchUp: 107 типизированных инструментов для
+MCP-сервер `magix-sketchup-mcp` и расширение SketchUp: 114 типизированных инструментов для
 работы с запущенной моделью SketchUp.
 
 ## Установка

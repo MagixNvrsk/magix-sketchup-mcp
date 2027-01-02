@@ -7,7 +7,7 @@ Instructions for AI agents in `magix-sketchup-mcp` (repository `MagixNvrsk/magix
 - Read this core before any task. Do not read all reference files by default.
 - `docs/knowledge-base.md` is a technical lookup (MCP/architecture/tool details); open relevant sections only when needed, not before every task.
 - For a constructive or domain task open [`knowledge/INDEX.md`](knowledge/INDEX.md), pick only the triggered topic(s) (usually 1–2) and load them with `python scripts/kb.py get <topic>`.
-- Constructive blocks: roof / walls / openings / foundation / floors / heating / loads / textures. Ordinary geometry, selection, color, transforms, export or camera tasks need **no** reference topic.
+- Constructive blocks: roof / walls / openings / foundation / site / floors / heating / loads / textures / hierarchy / ruby_api / archetypes / solid_modeling — see [`knowledge/INDEX.md`](knowledge/INDEX.md). Ordinary geometry, selection, color, transforms, export or camera tasks need **no** reference topic.
 - Report consulted topics in the result: e.g. `KB: roof, walls`.
 - Numeric acceptance thresholds come only from topics with `checked: true` (`python scripts/kb.py rules <topic>`). Topics/values marked unchecked are notes, never pass/fail rules.
 
@@ -15,6 +15,7 @@ Instructions for AI agents in `magix-sketchup-mcp` (repository `MagixNvrsk/magix
 
 - **Solid modeling:** monolithic closed solids by functional role by default; individual bricks only when explicitly requested. No overlapping solid volumes — union for monoliths, difference for cutouts/notches, intersection for trimming; joints are disjoint fillers/gaps. Load `knowledge/solid_modeling.md` for multi-solid assemblies.
 - **Hierarchy:** one logical object (stove, chair, table, cabinet, sofa) is one parent group/component with nested details; name/tag on parent, children on Layer0; repeated objects are components, unique ones groups. Call `get_guide("hierarchy")` before assemblies/furniture.
+- **Declarative scenes:** `build_scene` accepts scene-spec-v1 (validate offline with `scripts/scene_check.py`; see `docs/scene-spec-v1.md` and `knowledge/archetypes.md`); archetypes stay universal, domain recipes live in `examples/`. After a scene build run one `look(mode="scene_views")` and `geometry_check --profile scene`; save cameras explicitly with `create_scene`/`update_scene`.
 - MCP arguments/results are **mm** and **degrees**; coordinates/`bbox_mm` are world coordinates. SketchUp Ruby uses inches.
 - Typed MCP tools first; `eval_ruby` only for lifecycle/camera/diagnostics and when typed tools cannot express the operation.
 - One mutating call = one undo step via `Helpers::Operation.run`; verify `bbox_mm`/result after mutation.

@@ -2,6 +2,13 @@
 
 Both parts of the project share one version line: the MCP server (`magix-sketchup-mcp` on PyPI) and the SketchUp plugin (`mcp_for_sketchup_vX.Y.Z-signed.rbz` on the [GitHub Releases](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases) page). A release that ships one side leaves the other's version as it was; [`docs/release.md`](docs/release.md) describes how releases are made.
 
+## 0.25.0 — 2027-01-02
+
+- **Scene compiler (`build_scene` v1):** declarative `scene-spec-v1` (`docs/scene-spec-v1.md`), deterministic archetypes, group/array containers, materials, transforms, offline validator `scripts/scene_check.py`, limits (depth 8, 5000 expanded nodes, 256 array count), `mode=replace` only for previously compiled roots; accepted live in SketchUp 2027 (2 groups, 6 faces, `build_ms=2.2`).
+- **Solid modeling tools:** `shell_entities` v2 (`caps`/`ends=rings|open`, `algorithm=extrusion|sections`, `levels`, `bottom_mm`, `open_z`), `lathe_profile` (solid of revolution), `sweep_profile` variable `scale`; `geometry_check.py` profiles `loft`, `lathe`, `shell`, `structure`, `scene`.
+- **Scene acceptance and tooling:** read-only `look(mode="scene_views")` (iso/front/right + orthographic plan in one call), explicit camera saving via `create_scene`/`update_scene`, CI release workflow, unsigned/signed `.rbz` build and install scripts, diagnostics, lightweight clone guidance; KB and tool reference synced for 114 tools and 13 topics (including `knowledge/archetypes.md`).
+- **Release 0.25.0:** GitHub Release `v0.25.0` with Trimble-signed plugin `mcp_for_sketchup_v0.25.0-signed.rbz` (44 `.rbe` + `mcp_for_sketchup.susig`, 703 356 bytes, SHA-256 `F092908BD234C1D945175326EA448F78F4DD16F77A0B6AAF513FC8B93A634D12`), PyPI `magix-sketchup-mcp==0.25.0` wheel/sdist. Live smoke in SketchUp 2027: `examples/smoke_check.py` 28/28 PASS (`python=0.25.0`, `ruby=0.25.0`, compatible=true) plus live checks of `build_scene`, `look scene_views`, `lathe_profile`, `shell_entities ends=rings` and `sweep_profile scale`; test model cleaned up afterwards.
+
 ## 0.19.0 — 2027-01-01
 
 - **New tools (108 → 112):** `measure_volume` (read-only closed/volume check), `mirror_entities` (arbitrary-plane copy/move mirroring), `shell_entities` (uniform-wall hollowing MVP), `sweep_profile` (profile sweep along a polyline with parallel-transport frames MVP), and `summarize_scene` filters `{layer, layer_glob, material, visible, bbox}` with `matched_total`.
