@@ -1,7 +1,7 @@
 # magix-sketchup-mcp Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.20.0** (verified 2027-01-02).
+Current for version **0.21.0** (verified 2027-01-02).
 
 ## How to use this base
 
@@ -669,6 +669,15 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 - **Example payload (shape; replace placeholders with real values):** `{}`
 - **Live check:** PASS (2026-12-31)
 
+### `lathe_profile`
+
+- **Purpose:** Revolve a planar profile around an axis into a lathe solid (vase, column, cup, torus).
+- **Arguments:** `profile` (dict[str, Any]), required — Profile object: {points:[[r,z],...]} or {points3d:[[x,y,z],...]} (planar, >=2 points); `axis` (dict[str, Any] | None), default `None` — Axis {point:[x,y,z], dir:[x,y,z]}; required for points3d, default vertical Z through origin for points; `arc_deg` (float), default `360.0` — Revolve arc in degrees (clamped 10..360, default 360); `segments` (int), default `32` — Angular segment budget (clamped 6..128, default 32); `prof_segments` (int), default `24` — Profile resampling intervals (clamped 4..128, default 24); `close_to_axis` (Literal['auto', 'fan', 'open']), default `'auto'` — End closure: auto/fan closes open profiles through the axis; open leaves an open shell; `twist_deg` (float), default `0.0` — Twist around the axis along the profile (clamped -300..300, default 0); `twist_distribution` (Literal['linear', 'ease']), default `'linear'` — Twist distribution: linear (default) or cubic ease; `name` (str | None), default `None` — Optional group name
+- **Returns:** See handler response and tests.
+- **Notes / limits:** Points profiles are [r, z] around the axis; points3d profiles are planar with the axis lying in the profile plane. Full 360-degree auto/fan lathes are closed positive-volume solids with disk/fan caps at open ends (poles where r=0 need no cap). Partial arcs return closed=false and volume null; close_to_axis=open leaves an open shell excluded from solid policy. Returns JSON {id, name, type, volume_mm3, bbox_mm, faces, edges, logical_faces, segments, prof_segments, arc_deg, closed, self_intersection_risk, twist_deg, twist_distribution, warnings}.
+- **Example payload (shape; replace placeholders with real values):** `{"profile": "<value>"}`
+- **Live check:** not recorded in docs/m7-full-checklist.md
+
 ### `list_attributes`
 
 - **Purpose:** List attribute dictionaries and values (read-only). Returns JSON {dictionaries}.
@@ -1323,7 +1332,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.20.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
+Version **0.21.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 

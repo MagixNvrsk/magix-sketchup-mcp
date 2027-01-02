@@ -125,6 +125,7 @@ TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "mirror_entities": _hints(False, destructive=True),
     "shell_entities": _hints(False, destructive=True),
     "sweep_profile": _hints(False),
+    "lathe_profile": _hints(False),
     # M3b: textures, rendering options and styles.
     "set_texture": _hints(False, destructive=True, idempotent=True),
     "position_texture": _hints(False, destructive=True, idempotent=True),

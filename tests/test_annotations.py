@@ -50,6 +50,7 @@ EXPECTED = {
     "loft_profiles": (False, False, False, False),
     "shell_entities": (False, True, False, False),
     "sweep_profile": (False, False, False, False),
+    "lathe_profile": (False, False, False, False),
     "measure_volume": (True, False, True, False),
     "mirror_entities": (False, True, False, False),
     "undo": (False, True, False, False),

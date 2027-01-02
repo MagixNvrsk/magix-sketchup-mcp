@@ -3233,6 +3233,46 @@ async def shell_entities(
 
 
 @_tool
+async def lathe_profile(
+    ctx: Context,
+    profile: Annotated[dict[str, Any], Field(description="Profile object: {points:[[r,z],...]} or {points3d:[[x,y,z],...]} (planar, >=2 points)")],
+    axis: Annotated[Optional[dict[str, Any]], Field(description="Axis {point:[x,y,z], dir:[x,y,z]}; required for points3d, default vertical Z through origin for points")] = None,
+    arc_deg: Annotated[float, Field(description="Revolve arc in degrees (clamped 10..360, default 360)")] = 360.0,
+    segments: Annotated[int, Field(description="Angular segment budget (clamped 6..128, default 32)")] = 32,
+    prof_segments: Annotated[int, Field(description="Profile resampling intervals (clamped 4..128, default 24)")] = 24,
+    close_to_axis: Annotated[Literal["auto", "fan", "open"], Field(description="End closure: auto/fan closes open profiles through the axis; open leaves an open shell")] = "auto",
+    twist_deg: Annotated[float, Field(description="Twist around the axis along the profile (clamped -300..300, default 0)")] = 0.0,
+    twist_distribution: Annotated[Literal["linear", "ease"], Field(description="Twist distribution: linear (default) or cubic ease")] = "linear",
+    name: Annotated[Optional[str], Field(description="Optional group name")] = None,
+) -> str | CallToolResult:
+    """Revolve a planar profile around an axis into a lathe solid (vase, column, cup, torus).
+
+    Points profiles are [r, z] around the axis; points3d profiles are planar
+    with the axis lying in the profile plane. Full 360-degree auto/fan lathes
+    are closed positive-volume solids with disk/fan caps at open ends (poles
+    where r=0 need no cap). Partial arcs return closed=false and volume null;
+    close_to_axis=open leaves an open shell excluded from solid policy.
+    Returns JSON {id, name, type, volume_mm3, bbox_mm, faces, edges,
+    logical_faces, segments, prof_segments, arc_deg, closed,
+    self_intersection_risk, twist_deg, twist_distribution, warnings}.
+    """
+    args: dict[str, Any] = {
+        "profile": profile,
+        "arc_deg": arc_deg,
+        "segments": segments,
+        "prof_segments": prof_segments,
+        "close_to_axis": close_to_axis,
+        "twist_deg": twist_deg,
+        "twist_distribution": twist_distribution,
+    }
+    if axis is not None:
+        args["axis"] = axis
+    if name is not None:
+        args["name"] = name
+    return await _call(ctx, "lathe_profile", **args)
+
+
+@_tool
 async def sweep_profile(
     ctx: Context,
     path: Annotated[dict[str, Any], Field(description="Path object: {points:[[x,y,z],...]} (>=2) or {entity_id: id}")],

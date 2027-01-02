@@ -76,6 +76,10 @@ PROFILES = {
         "demo": True,
         "phases": ["loft"],
     },
+    "lathe": {
+        "demo": True,
+        "phases": ["lathe"],
+    },
     "shell": {
         "demo": True,
         "phases": ["shell"],
@@ -556,6 +560,51 @@ async def loft_attributes(conn, entity_id) -> dict:
     return values
 
 
+async def lathe_attributes(conn, entity_id) -> dict:
+    values: dict = {}
+    for key in ("closed", "volume_mm3", "arc_deg", "segments", "prof_segments",
+                "close_to_axis", "self_intersection_risk"):
+        res = await call_tool(conn, "get_attribute", {
+            "entity_id": str(entity_id), "dictionary": "MCPforSketchUp_Lathe", "key": key})
+        found = isinstance(res, dict) and res.get("found") is True
+        values[key] = res.get("value") if found else None
+    return values
+
+
+def evaluate_lathe(rows: list[dict], min_volume_mm3: float = 0.0) -> dict:
+    lathes = [r for r in rows if str(r.get("name", "")).startswith("Lathe_")]
+    if not lathes:
+        return {"name": "lathe.solid", "status": "SKIP",
+                "detail": "no Lathe_ groups in active model", "data": {"lathes": 0}}
+    bad: list[str] = []
+    warnings = 0
+    for row in lathes:
+        name = row.get("name") or row.get("id")
+        arc = row.get("arc_deg")
+        mode = row.get("close_to_axis")
+        closed = row.get("closed")
+        expected_closed = (mode != "open") and isinstance(arc, (int, float)) and abs(arc - 360.0) <= 1e-9
+        if expected_closed:
+            if closed is not True:
+                bad.append(f"{name}: closed={closed!r}, expected true for full closed lathe")
+            vol = row.get("volume_mm3")
+            if isinstance(vol, bool) or not isinstance(vol, (int, float)) or not math.isfinite(vol) or vol <= min_volume_mm3:
+                bad.append(f"{name}: volume_mm3={vol!r} <= {min_volume_mm3}")
+        else:
+            if closed is not False:
+                bad.append(f"{name}: closed={closed!r}, expected false for open/partial lathe")
+            if row.get("volume_mm3") is not None:
+                bad.append(f"{name}: volume_mm3 must be null for open/partial lathe")
+        if row.get("self_intersection_risk") is True:
+            warnings += 1
+    if bad:
+        return {"name": "lathe.solid", "status": "FAIL", "detail": "; ".join(bad[:8]),
+                "data": {"lathes": len(lathes), "risk_warnings": warnings}}
+    return {"name": "lathe.solid", "status": "PASS",
+            "detail": f"checked {len(lathes)} lathe(s); risk warnings {warnings}",
+            "data": {"lathes": len(lathes), "risk_warnings": warnings}}
+
+
 async def shell_attributes(conn, entity_id) -> dict:
     values: dict = {}
     for key in ("closed", "volume_mm3", "wall_volume_mm3", "expected_wall_volume_mm3",
@@ -713,6 +762,16 @@ async def run_live(conn, profile_name: str, phases: list[str]) -> list[dict]:
             attrs = await loft_attributes(conn, comp.get("id"))
             rows.append({"id": comp.get("id"), "name": comp.get("name"), **attrs})
         results.append(evaluate_loft(rows, float(loft_rules.get("loft_volume_mm3_min", 0.0))))
+
+    if "lathe" in phases and "lathe" in profile["phases"]:
+        comps = await find_components_by_name(conn, "Lathe_")
+        rows = []
+        for comp in comps:
+            if not str(comp.get("name", "")).startswith("Lathe_"):
+                continue
+            attrs = await lathe_attributes(conn, comp.get("id"))
+            rows.append({"id": comp.get("id"), "name": comp.get("name"), **attrs})
+        results.append(evaluate_lathe(rows, float(loft_rules.get("lathe_volume_mm3_min", 0.0))))
 
     if "shell" in phases and "shell" in profile["phases"]:
         comps = await find_components_by_name(conn, "Shell_")

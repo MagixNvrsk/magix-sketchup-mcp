@@ -10,7 +10,8 @@
     "overlap_volume_mm3_max": 0.0,
     "default_arch_joint_mm": 8.0,
     "loft_volume_mm3_min": 0.0,
-    "shell_volume_tolerance_ratio": 0.01
+    "shell_volume_tolerance_ratio": 0.01,
+    "lathe_volume_mm3_min": 0.0
   },
   "sources": [
     {"ref": "internal: solid modeling policy for this repository (monolithic components, CSG, disjoint joints); helpers in scripts/solid_model.py", "checked": true}
@@ -34,6 +35,7 @@ Complex assemblies are built from multiple solids: foundations, walls, masonry, 
 - **Brick arches use wedge voussoirs.** Build each arch stone as an annular-sector prism between intrados and extrados radii, separated by radial joints. Default radial joint width is `8 mm` measured on the mid-radius (`default_arch_joint_mm`), with an odd number of voussoirs and a central keystone. Rotated rectangular boxes are not acceptable voussoirs.
 - **Monolithic foundation.** A perimeter plinth and footings merge into one closed solid (ring extrusion union footings); no overlapping corner boxes.
 - **One component per role.** Name components by functional role (`Pavilion_Plinth__monolith`, `Roof_Finish__face`, `BBQ_Arch__voussoir__NN`, etc.) and assign layer/material; do not split a wall into 1000 unrelated groups unless individual units are explicitly requested.
+- **Lathe (`lathe_profile`).** A full 360-degree lathe in `auto`/`fan` mode (`close_to_axis != "open"`) must be one closed positive-volume solid (`closed: true`, `volume_mm3 > 0`; `lathe_volume_mm3_min` = 0 mm³) and obey the same zero-overlap policy as any solid; a vase, column or baluster is one `Lathe_*` group, not a set of rings. `close_to_axis: "open"` and `arc_deg < 360` are opt-in exceptions (`closed: false`, `volume_mm3: null`, warnings); partial arcs have no meridional caps. `self_intersection_risk` is a warning-only heuristic (profile crossing or |twist| > 90 with < 48 angular segments), and `geometry_check --profile lathe` checks closedness/volume/expected mode.
 - **Shell v2 (`shell_entities`).** `caps` selects each end independently: `closed` keeps the end closed (default, enclosed cavity or solid wall); `ring` leaves an annular wall-section face (vase/cup/tube end, still a closed solid; `ring_ends` counts 0..2 and genus is 0 for a cup or 1 for a two-ring through tube); `open` omits the end face and is an opt-in non-manifold exception: `closed=false`, `genus=null`, warnings contains `"open shell is not a solid"` and closed-solid checks/policy do not apply to it. `ends` (planned point 12) is a shorthand preset over both caps; mixed caps belong to the `caps` contract. `wall_mm`/`thickness_mm` are aliases and `bottom_mm` defaults to wall thickness. Section walls use inward offset in each horizontal section, so thickness is measured in the section plane (on sloped walls normal thickness is smaller); cavity is a subtraction with zero overlap from the trimmed outer body (`wall_volume_mm3` within `shell_volume_tolerance_ratio` = 1% of `expected_wall_volume_mm3`). The validator profile `shell` checks closed/ring shells and reports open shells as expected warnings rather than FAIL. Ring/vase cuts are intentional wall closures, not defects; an open shell is never used as a monolithic CSG operand.
 
 ## Helpers

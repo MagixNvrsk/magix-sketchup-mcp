@@ -37,6 +37,7 @@ module MCPforSketchUp
     handlers/mirror
     handlers/shell
     handlers/sweep
+    handlers/lathe
     handlers/joints
     handlers/materials
     handlers/export
