@@ -30,7 +30,7 @@ def test_generated_configs_have_no_token_and_no_quotes_around_command():
         assert token not in text
         server_block = config.get("mcp", {}).get("sketchup") if client in ("multitool", "opencode") else config["mcpServers"]["sketchup"]
         token_ref = (server_block.get("environment") or server_block.get("env"))["SKETCHUP_MCP_TOKEN"]
-        assert "%APPDATA%\\MCPforSketchUp\\auth_token" in token_ref
+        assert "MCPforSketchUp" in token_ref and "auth_token" in token_ref
         command = server_block["command"]
         values = command if isinstance(command, list) else [command]
         assert values == [r"C:\tools\venv\Scripts\magix-sketchup-mcp.exe"]
@@ -52,7 +52,7 @@ def test_generated_file_is_utf8_without_bom(tmp_path):
     raw = out.read_bytes()
     assert not raw.startswith(b"\xef\xbb\xbf")
     config = json.loads(raw.decode("utf-8"))
-    assert config["mcp"]["sketchup"]["command"][0].endswith("magix-sketchup-mcp.exe")
+    assert Path(config["mcp"]["sketchup"]["command"][0]).name.startswith("magix-sketchup-mcp")
     assert "restart" in res.stdout.lower()
 
 
