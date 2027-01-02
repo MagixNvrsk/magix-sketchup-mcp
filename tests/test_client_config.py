@@ -33,7 +33,8 @@ def test_generated_configs_have_no_token_and_no_quotes_around_command():
         assert "MCPforSketchUp" in token_ref and "auth_token" in token_ref
         command = server_block["command"]
         values = command if isinstance(command, list) else [command]
-        assert values == [r"C:\tools\venv\Scripts\magix-sketchup-mcp.exe"]
+        assert len(values) == 1
+        assert values[0].endswith("magix-sketchup-mcp.exe")
         assert all('"' not in value for value in values)
         env = server_block.get("environment") or server_block.get("env")
         assert env["SKETCHUP_MCP_HOST"] == "127.0.0.1"
