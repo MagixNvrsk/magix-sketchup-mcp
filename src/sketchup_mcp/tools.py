@@ -896,10 +896,11 @@ def _screenshot_content(raw: object) -> list:
 async def look(
     ctx: Context,
     mode: Annotated[
-        Literal["viewport", "angles", "plan"],
+        Literal["viewport", "angles", "plan", "scene_views"],
         Field(description="What to show: viewport = the current viewport (default); "
                           "angles = auto-framed views around the target/visible geometry "
-                          "(see views); plan = orthographic top view framed on the target"),
+                          "(see views); plan = orthographic top view framed on the target; "
+                          "scene_views = read-only 3 bbox-framed views (iso, front, right) plus plan in one call"),
     ] = "viewport",
     views: Annotated[
         Optional[list[str | list[float]]],
@@ -910,12 +911,12 @@ async def look(
     ] = None,
     target_ids: Annotated[
         Optional[list[EntityId]],
-        Field(description="Entity IDs to frame (mode=angles or plan); default: all "
+        Field(description="Entity IDs to frame (mode=angles, plan or scene_views); default: all "
                           "visibly shown geometry"),
     ] = None,
     distance: Annotated[
         Optional[float],
-        Field(gt=0, description="Mode=angles: eye distance from the target centre in mm; "
+        Field(gt=0, description="Mode=angles or scene_views: eye distance from the target centre in mm; "
                                 "default: far enough to fit the target"),
     ] = None,
     shading: Annotated[
@@ -931,9 +932,12 @@ async def look(
                           "smaller keeps long sessions cheap"),
     ] = 768,
 ) -> list | CallToolResult:
-    """See the model as images in one call: current viewport, auto-framed angles, or orthographic top plan.
+    """See the model as images in one call: viewport, auto-framed angles, top plan, or scene_views.
 
-    Up to six PNG images per call: viewport (camera untouched), angles
+    scene_views is a read-only acceptance preset returning iso/front/right
+    plus orthographic plan framed on target_ids or visible geometry; it never
+    saves the camera or scenes (use create_scene/update_scene explicitly).
+    Other modes: viewport (camera untouched), angles
     (target_ids or all visibly shown geometry; preset names or [x, y, z]
     directions from target to eye; distance in mm), or plan (parallel top
     view, up [0,1,0], 4% margin). shading changes RenderMode for the shots

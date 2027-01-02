@@ -97,6 +97,32 @@ async def test_look_optional_args_forwarded():
     }
 
 
+async def test_look_scene_views_forwarded():
+    captured: dict = {}
+
+    async def fake_send(name, args):
+        captured["args"] = args
+        views = [_view("iso"), _view("front"), _view("right"), _view("plan")]
+        return _ruby_result(views=views, mode="scene_views")
+
+    conn = MagicMock()
+    conn.send_command = AsyncMock(side_effect=fake_send)
+    with patch("sketchup_mcp.tools.get_connection", AsyncMock(return_value=conn)):
+        from sketchup_mcp.tools import look
+
+        blocks = await look(ctx=None, mode="scene_views", target_ids=[7], distance=5000.0)
+
+    assert captured["args"] == {
+        "mode": "scene_views",
+        "shading": "default",
+        "max_size": 768,
+        "target_ids": [7],
+        "distance": 5000.0,
+    }
+    images = [b for b in blocks if isinstance(b, Image)]
+    assert len(images) == 4
+
+
 async def test_look_returns_images_and_meta():
     res = _ruby_result(views=[_view("front", 768, 432), _view("right", 768, 432)],
                        mode="angles", shading="shaded",

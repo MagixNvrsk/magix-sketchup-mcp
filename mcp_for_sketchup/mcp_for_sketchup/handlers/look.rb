@@ -20,7 +20,7 @@ module MCPforSketchUp
       EH = MCPforSketchUp::Helpers::Entities
       F  = MCPforSketchUp::Helpers::Frames
 
-      MODES = %w[viewport angles plan].freeze
+      MODES = %w[viewport angles plan scene_views].freeze
       SHADINGS = %w[default rendered shaded hidden_line wireframe xray].freeze
       # SketchUp RenderMode enum: 0 wireframe, 1 hidden_line, 2 shaded,
       # 3 textured_shaded, 4 monochrome, 5 sketchy, 6 x-ray.
@@ -113,6 +113,15 @@ module MCPforSketchUp
             bounds_mm = world_bounds_mm(model, target_ids)
             view.camera = plan_camera(bounds_mm, out_w, out_h)
             images << capture(view, out_w, out_h, "plan")
+          when "scene_views"
+            bounds_mm = world_bounds_mm(model, target_ids)
+            list = %w[iso front right].each_with_index.map { |name, i| resolve_view(name, i) }
+            list.each do |name, dir, up|
+              view.camera = angle_camera(dir, up, bounds_mm, was_perspective, cur_fov, distance)
+              images << capture(view, out_w, out_h, name)
+            end
+            view.camera = plan_camera(bounds_mm, out_w, out_h)
+            images << capture(view, out_w, out_h, "plan")
           end
         ensure
           restore_camera(view, snap_camera, was_perspective, saved_height) if snap_camera
@@ -141,6 +150,7 @@ module MCPforSketchUp
         unless mode == "angles"
           raise E.new(-32602, "field views is only valid with mode=angles")
         end
+
         unless raw.is_a?(Array) && !raw.empty?
           raise E.new(-32602, "field views must be a non-empty array")
         end
@@ -174,8 +184,8 @@ module MCPforSketchUp
       def self.parse_target_ids(params, mode)
         raw = params["target_ids"]
         return nil if raw.nil?
-        unless mode == "angles" || mode == "plan"
-          raise E.new(-32602, "field target_ids is only valid with mode=angles or mode=plan")
+        unless mode == "angles" || mode == "plan" || mode == "scene_views"
+          raise E.new(-32602, "field target_ids is only valid with mode=angles, mode=plan or mode=scene_views")
         end
         unless raw.is_a?(Array) && !raw.empty?
           raise E.new(-32602, "field target_ids must be a non-empty array of entity IDs")
@@ -191,8 +201,8 @@ module MCPforSketchUp
 
       def self.parse_distance(params, mode)
         return nil unless params.key?("distance") && !params["distance"].nil?
-        unless mode == "angles"
-          raise E.new(-32602, "field distance is only valid with mode=angles")
+        unless mode == "angles" || mode == "scene_views"
+          raise E.new(-32602, "field distance is only valid with mode=angles or mode=scene_views")
         end
         v = params["distance"]
         raise E.new(-32602, "field distance must be a number, got #{v.inspect}") unless v.is_a?(Numeric)

@@ -1,7 +1,7 @@
 # magix-sketchup-mcp Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.24.0** (verified 2027-01-02).
+Current for version **0.25.0** (verified 2027-01-02).
 
 ## How to use this base
 
@@ -788,10 +788,10 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 
 ### `look`
 
-- **Purpose:** See the model as images in one call: current viewport, auto-framed angles, or orthographic top plan.
-- **Arguments:** `mode` (Literal['viewport', 'angles', 'plan']), default `'viewport'` — What to show: viewport = the current viewport (default); angles = auto-framed views around the target/visible geometry (see views); plan = orthographic top view framed on the target; `views` (list[str | list[float]] | None), default `None` — For mode=angles: up to 6 views, each a name (front, back, left, right, top, bottom, three_quarter, iso) or an [x, y, z] direction from the target towards the eye; default front, right, top, three_quarter; `target_ids` (list[int | str] | None), default `None` — Entity IDs to frame (mode=angles or plan); default: all visibly shown geometry; `distance` (float | None), default `None` — Mode=angles: eye distance from the target centre in mm; default: far enough to fit the target; `shading` (Literal['default', 'rendered', 'shaded', 'hidden_line', 'wireframe', 'xray']), default `'default'` — Temporary rendering style for the shots: 'default' leaves rendering options alone; rendered = textured shaded, then shaded, hidden_line, wireframe, xray; `max_size` (int), default `768` — Largest side of each returned PNG in pixels (200..2000); smaller keeps long sessions cheap
+- **Purpose:** See the model as images in one call: viewport, auto-framed angles, top plan, or scene_views.
+- **Arguments:** `mode` (Literal['viewport', 'angles', 'plan', 'scene_views']), default `'viewport'` — What to show: viewport = the current viewport (default); angles = auto-framed views around the target/visible geometry (see views); plan = orthographic top view framed on the target; scene_views = read-only 3 bbox-framed views (iso, front, right) plus plan in one call; `views` (list[str | list[float]] | None), default `None` — For mode=angles: up to 6 views, each a name (front, back, left, right, top, bottom, three_quarter, iso) or an [x, y, z] direction from the target towards the eye; default front, right, top, three_quarter; `target_ids` (list[int | str] | None), default `None` — Entity IDs to frame (mode=angles, plan or scene_views); default: all visibly shown geometry; `distance` (float | None), default `None` — Mode=angles or scene_views: eye distance from the target centre in mm; default: far enough to fit the target; `shading` (Literal['default', 'rendered', 'shaded', 'hidden_line', 'wireframe', 'xray']), default `'default'` — Temporary rendering style for the shots: 'default' leaves rendering options alone; rendered = textured shaded, then shaded, hidden_line, wireframe, xray; `max_size` (int), default `768` — Largest side of each returned PNG in pixels (200..2000); smaller keeps long sessions cheap
 - **Returns:** PNG images (one per view) and a JSON text block {mode, shading_used, bounds_mm, views: [{view, width, height}]}.
-- **Notes / limits:** Up to six PNG images per call: viewport (camera untouched), angles (target_ids or all visibly shown geometry; preset names or [x, y, z] directions from target to eye; distance in mm), or plan (parallel top view, up [0,1,0], 4% margin). shading changes RenderMode for the shots only; camera, perspective height and RenderMode are restored in ensure. The model is never modified. A 2D/match-photo camera is refused for angles/plan (-32602).
+- **Notes / limits:** scene_views is a read-only acceptance preset returning iso/front/right plus orthographic plan framed on target_ids or visible geometry; it never saves the camera or scenes (use create_scene/update_scene explicitly). Other modes: viewport (camera untouched), angles (target_ids or all visibly shown geometry; preset names or [x, y, z] directions from target to eye; distance in mm), or plan (parallel top view, up [0,1,0], 4% margin). shading changes RenderMode for the shots only; camera, perspective height and RenderMode are restored in ensure. The model is never modified. A 2D/match-photo camera is refused for angles/plan (-32602).
 - **Example payload (shape; replace placeholders with real values):** `{}`
 - **Live check:** PASS (smoke 0.13.0) (2027-01-01)
 
@@ -1341,7 +1341,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.24.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
+Version **0.25.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 

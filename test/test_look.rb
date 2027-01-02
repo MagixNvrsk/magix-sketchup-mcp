@@ -315,6 +315,31 @@ class TestLook < Minitest::Test
     assert_equal 2, @view.camera_writes.length
   end
 
+  # --- scene_views mode ------------------------------------------------------
+
+  def test_scene_views_returns_three_angles_plus_plan_and_restores_camera
+    stub_visible(box([0.0, 0.0, 0.0], [100.0, 50.0, 20.0]))
+    before = camera_state(@camera)
+    res = Look.look({ "mode" => "scene_views" })
+    assert_equal %w[iso front right plan], res["views"].map { |v| v["view"] }
+    assert_equal 4, res["views"].length
+    # 3 angle cameras + 1 plan camera + one restore assignment
+    assert_equal 5, @view.camera_writes.length
+    assert_equal before, camera_state(@view.camera)
+  end
+
+  def test_scene_views_accepts_distance_and_target_ids
+    stub_visible(box([0.0, 0.0, 0.0], [10.0, 10.0, 10.0]))
+    res = Look.look({ "mode" => "scene_views", "distance" => 2000.0 })
+    assert_equal %w[iso front right plan], res["views"].map { |v| v["view"] }
+    temp_cam = @view.camera_writes[0]
+    dx = temp_cam.eye.x - 5.0
+    dy = temp_cam.eye.y - 5.0
+    dz = temp_cam.eye.z - 5.0
+    assert_in_delta 2000.0 / MM, Math.sqrt(dx * dx + dy * dy + dz * dz), 0.001
+    assert_code(-32602, { "mode" => "scene_views", "views" => ["front"] })
+  end
+
   # --- target_ids ------------------------------------------------------------
 
   def test_target_ids_union_world_boxes_frames_the_union

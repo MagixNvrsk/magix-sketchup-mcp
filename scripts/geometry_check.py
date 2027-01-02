@@ -87,7 +87,12 @@ PROFILES = {
     "structure": {
         "demo": True,
         "phases": ["structure"],
-        "allowlist_prefixes": ["Loft_", "Pavilion_", "Roof_", "Gazebo_"],
+        "allowlist_prefixes": ["Loft_", "Pavilion_", "Roof_", "Gazebo_", "Demo_", "Scene_"],
+    },
+    "scene": {
+        "demo": True,
+        "phases": ["structure"],
+        "allowlist_prefixes": ["Loft_", "Pavilion_", "Roof_", "Gazebo_", "Demo_", "Scene_"],
     },
     "normative": {
         "demo": False,
