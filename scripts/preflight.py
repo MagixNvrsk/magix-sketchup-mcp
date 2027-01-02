@@ -93,7 +93,8 @@ def check_structure_profile() -> tuple[bool, str]:
     if not script.exists():
         return False, "scripts/geometry_check.py not found"
     text = script.read_text(encoding="utf-8")
-    missing = [token for token in ('"structure": {', "def evaluate_hierarchy(") if token not in text]
+    missing = [token for token in ('"structure": {', "def evaluate_hierarchy(",
+                                   "def evaluate_scene_attributes(") if token not in text]
     if missing:
         return False, "missing " + ", ".join(missing)
     return True, "profile structure and evaluate_hierarchy present"

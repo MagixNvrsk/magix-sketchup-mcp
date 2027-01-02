@@ -681,6 +681,115 @@ def evaluate_shell(rows: list[dict], tolerance_ratio: float = 0.01) -> dict:
             "data": {"shells": len(shells), "closed": closed_count, "open": open_count}}
 
 
+SCENE_NODE_TYPES = {
+    "group", "array", "box", "rect_box", "cylinder", "ellipsoid", "panel",
+    "board_deck", "stone_blocks", "glazing", "tree", "bush", "rock",
+    "pot_plant", "slab",
+}
+DEFAULT_TAGS = {"", "Layer0", "Untagged", "Тег"}
+
+
+def evaluate_scene_attributes(rows: list[dict]) -> dict:
+    """Check build_scene v2 attributes are consistent with tags and structure."""
+    if not rows:
+        return {"name": "scene.attributes", "status": "SKIP",
+                "detail": "no compiled scene groups", "data": {"checked": 0}}
+    bad = []
+    checked = 0
+    for row in rows:
+        checked += 1
+        attrs = row.get("attributes") if isinstance(row.get("attributes"), dict) else {}
+        nid = attrs.get("spec_node_id", row.get("spec_node_id"))
+        stype = attrs.get("spec_type", row.get("spec_type"))
+        seq = attrs.get("build_seq", row.get("build_seq"))
+        name = row.get("name")
+        depth = row.get("depth")
+        parent = row.get("parent_id", row.get("parent"))
+        tag = row.get("tag", row.get("layer"))
+        label = nid or name or row.get("id") or "?"
+        if not isinstance(nid, str) or not nid.strip():
+            bad.append(f"{label}: missing spec_node_id")
+            continue
+        if stype not in SCENE_NODE_TYPES:
+            bad.append(f"{label}: invalid spec_type {stype!r}")
+        if isinstance(seq, bool) or not isinstance(seq, int) or seq < 1:
+            bad.append(f"{label}: invalid build_seq {seq!r}")
+        is_root = (depth in (0, None)) and parent in (None, "", 0) and row.get("root_name")
+        if not is_root and isinstance(name, str) and name and name != nid:
+            bad.append(f"{label}: name {name!r} disagrees with spec_node_id {nid!r}")
+        if is_root:
+            if not isinstance(tag, str) or not tag.strip():
+                bad.append(f"{label}: root tag must be non-empty")
+        else:
+            if tag not in DEFAULT_TAGS:
+                bad.append(f"{label}: child tag {tag!r} must stay on Layer0")
+            if parent in (None, "", 0) and depth not in (0, None):
+                bad.append(f"{label}: non-root node has no parent")
+    if bad:
+        return {"name": "scene.attributes", "status": "FAIL",
+                "detail": "; ".join(bad[:8]), "data": {"checked": checked, "bad": len(bad)}}
+    return {"name": "scene.attributes", "status": "PASS",
+            "detail": f"checked {checked} scene node(s): spec_node_id/spec_type/build_seq and tags consistent",
+            "data": {"checked": checked}}
+
+
+async def _get_attr(conn, entity_id, key: str):
+    res = await call_tool(conn, "get_attribute", {
+        "entity_id": str(entity_id), "dictionary": "MCPforSketchUp_Scene", "key": key})
+    return res.get("value") if isinstance(res, dict) and res.get("found") else None
+
+
+async def collect_scene_attribute_rows(conn, limit: int = 5000) -> list[dict]:
+    """Walk groups under compiled scene roots; read v2 scene attributes."""
+    rows: list[dict] = []
+    queue: list[tuple[dict, int, object, bool]] = []
+
+    async def root_entities():
+        res = await call_tool(conn, "list_entities", {
+            "types": ["group"], "limit": 500, "offset": 0, "response_format": "detailed"})
+        return res.get("entities", []) if isinstance(res, dict) else []
+
+    for ent in await root_entities():
+        eid = ent.get("id")
+        if eid is None:
+            continue
+        root_name = await _get_attr(conn, eid, "root_name")
+        node_id = await _get_attr(conn, eid, "spec_node_id")
+        if root_name or node_id:
+            queue.append((ent, 0, None, True))
+    while queue and len(rows) < limit:
+        ent, depth, parent_id, is_root = queue.pop(0)
+        eid = ent.get("id")
+        attrs = {}
+        for key in ("spec_node_id", "spec_name", "spec_type", "build_seq", "root_name"):
+            attrs[key] = await _get_attr(conn, eid, key)
+        rows.append({
+            "id": eid,
+            "name": ent.get("name"),
+            "tag": ent.get("tag", ent.get("layer")),
+            "depth": depth,
+            "parent_id": parent_id,
+            "root_name": attrs.get("root_name"),
+            "attributes": {k: attrs[k] for k in ("spec_node_id", "spec_name", "spec_type", "build_seq") if attrs[k] is not None},
+        })
+        if depth >= 8:
+            continue
+        children: list[dict] = []
+        offset = 0
+        while True:
+            res = await call_tool(conn, "list_entities", {
+                "entity_id": str(eid), "types": ["group"], "limit": 500,
+                "offset": offset, "response_format": "detailed"})
+            batch = res.get("entities", []) if isinstance(res, dict) else []
+            children.extend(batch)
+            offset += len(batch)
+            if not batch or not res.get("truncated"):
+                break
+        for child in children:
+            queue.append((child, depth + 1, eid, False))
+    return rows
+
+
 async def edges_of(conn, entity_id) -> list[dict]:
     rows: list[dict] = []
     offset = 0
@@ -757,6 +866,9 @@ async def run_live(conn, profile_name: str, phases: list[str]) -> list[dict]:
         comps = res.get("components", []) if isinstance(res, dict) else []
         results.append(evaluate_hierarchy(
             comps, tuple(profile.get("allowlist_prefixes", DEFAULT_ALLOWLIST_PREFIXES))))
+        if profile_name == "scene":
+            scene_rows = await collect_scene_attribute_rows(conn)
+            results.append(evaluate_scene_attributes(scene_rows))
 
     if "loft" in phases and "loft" in profile["phases"]:
         comps = await find_components_by_name(conn, "Loft_")

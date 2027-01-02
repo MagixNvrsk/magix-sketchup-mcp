@@ -48,3 +48,25 @@ its color/alpha match; otherwise validation of the build fails.
 
 `python scripts/scene_check.py scene.json` validates schema, IDs, parent
 links/cycles, depth, tag policy and expanded node limits without SketchUp.
+
+## v2: node identity and incremental mode (2027-01-02)
+
+- Every compiled group gets local attributes `spec_node_id`, `spec_name`,
+  `spec_type`, `build_seq` in the `MCPforSketchUp_Scene` dictionary. The
+  reply includes `root_id`, `entity_id`, `node_map` (`node_id -> entity_id`),
+  `node_map_total`, `node_map_limit` (5000), `node_map_truncated`,
+  `node_map_pages` and `array_expanded` (count per array node; expanded
+  elements are not listed individually in `node_map`).
+- The root stores `spec_state` JSON; the model dictionary
+  `MCPforSketchUp_Scene_Builds` stores a build history entry per root with
+  `spec_hash` (sha256 of nodes without `position`/`rotation`/`scale`) and
+  node hashes.
+- `mode="increment"` (optional `root_id`) compares node ids: new nodes are
+  added; changed params/type/parent replace the node subtree
+  (`updated_params`); changed transform/material/tag is applied to the
+  existing entity (`updated_transform`); nodes removed from the spec are
+  erased; matching nodes are untouched (`unchanged`). One Operation.run.
+  Use `python scripts/scene_check.py new.json --predict --previous old.json`
+  for an offline diff before applying it.
+- `mode="append"` and `mode="replace"` keep their earlier behaviour; marker
+  defaults to true and the root reports `marker_edge`.

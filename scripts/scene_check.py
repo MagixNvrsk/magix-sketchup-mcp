@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -176,16 +177,131 @@ def validate_spec(spec, max_nodes=MAX_EXPANDED_NODES):
     return [], warnings, expanded
 
 
+def _canonical_json(value) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _strip_material(value):
+    if isinstance(value, dict):
+        return {k: _strip_material(v) for k, v in value.items() if k != "material"}
+    if isinstance(value, list):
+        return [_strip_material(v) for v in value]
+    return value
+
+
+def structural_hash(node: dict) -> str:
+    payload = {
+        "type": node.get("type"),
+        "parent": node.get("parent"),
+        "params": _strip_material(node.get("params", {}) if isinstance(node.get("params", {}), dict) else {}),
+    }
+    return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()
+
+
+def appearance_signature(node: dict) -> str:
+    params = node.get("params", {}) if isinstance(node.get("params", {}), dict) else {}
+    payload = {
+        "position": node.get("position", [0.0, 0.0, 0.0]),
+        "rotation": node.get("rotation", [0.0, 0.0, 0.0]),
+        "scale": node.get("scale", 1.0),
+        "tag": node.get("tag"),
+        "material": params.get("material") or node.get("material"),
+    }
+    return _canonical_json(payload)
+
+
+def spec_hash(spec: dict) -> str:
+    nodes = [{k: v for k, v in n.items() if k not in ("position", "rotation", "scale")}
+             for n in spec.get("nodes", []) if isinstance(n, dict)]
+    return hashlib.sha256(_canonical_json(nodes).encode("utf-8")).hexdigest()
+
+
+def predict_increment(previous: dict, new: dict) -> dict:
+    """Offline prediction mirroring build_scene(mode=increment)."""
+    errs, warnings, _ = validate_spec(new)
+    if errs:
+        return {"ok": False, "errors": errs, "warnings": warnings}
+    old_nodes = {n["id"]: n for n in previous.get("nodes", []) if isinstance(n, dict) and isinstance(n.get("id"), str)}
+    new_nodes = {n["id"]: n for n in new.get("nodes", []) if isinstance(n, dict) and isinstance(n.get("id"), str)}
+    children: dict[str, list] = {}
+    for node in new.get("nodes", []):
+        if isinstance(node, dict) and node.get("parent"):
+            children.setdefault(node["parent"], []).append(node)
+    root = next((n for n in new.get("nodes", []) if isinstance(n, dict) and not n.get("parent")), None)
+    old_root = next((n for n in previous.get("nodes", []) if isinstance(n, dict) and not n.get("parent")), None)
+
+    def subtree_count(node: dict) -> int:
+        return 1 + sum(subtree_count(c) for c in children.get(node["id"], []))
+
+    counts = {"added": 0, "updated_transform": 0, "updated_params": 0,
+              "removed": len(set(old_nodes) - set(new_nodes)), "unchanged": 0}
+    if root and old_root and old_root.get("id") != root.get("id"):
+        return {"ok": False, "errors": ["root node id changed; use mode=replace"],
+                "warnings": warnings}
+    if root and old_root and structural_hash(old_root) != structural_hash(root):
+        return {"ok": False, "errors": ["root node type/params changed; use mode=replace"],
+                "warnings": warnings}
+
+    def visit(node: dict) -> None:
+        nid = node["id"]
+        old = old_nodes.get(nid)
+        if old is None:
+            counts["added"] += subtree_count(node)
+            return
+        same = (old.get("type") == node.get("type") and old.get("parent") == node.get("parent")
+                and structural_hash(old) == structural_hash(node))
+        if not same:
+            counts["updated_params"] += 1
+            return
+        if appearance_signature(old) != appearance_signature(node):
+            counts["updated_transform"] += 1
+        else:
+            counts["unchanged"] += 1
+        for child in children.get(nid, []):
+            visit(child)
+
+    if root:
+        visit(root)
+    return {
+        "ok": True,
+        "mode": "predict",
+        "root_node_id": root.get("id") if root else None,
+        "spec_hash": spec_hash(new),
+        "added": counts["added"],
+        "updated_transform": counts["updated_transform"],
+        "updated_params": counts["updated_params"],
+        "updated": counts["updated_transform"] + counts["updated_params"],
+        "removed": counts["removed"],
+        "unchanged": counts["unchanged"],
+        "warnings": warnings,
+    }
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("spec", type=Path, help="Path to scene spec JSON")
     parser.add_argument("--max-nodes", type=int, default=MAX_EXPANDED_NODES)
+    parser.add_argument("--predict", action="store_true",
+                        help="Predict build_scene(mode=increment) diff against --previous")
+    parser.add_argument("--previous", type=Path, help="Previous spec JSON for --predict")
     args = parser.parse_args(argv)
     try:
         spec = json.loads(args.spec.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
+    if args.predict:
+        if args.previous is None:
+            print("ERROR: --predict requires --previous PREVIOUS_SPEC.json", file=sys.stderr)
+            return 2
+        try:
+            previous = json.loads(args.previous.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        prediction = predict_increment(previous, spec)
+        print(json.dumps(prediction, ensure_ascii=False, indent=2))
+        return 0 if prediction.get("ok") else 2
     errors, warnings, expanded = validate_spec(spec, args.max_nodes)
     for w in warnings:
         print(f"WARNING: {w}")
