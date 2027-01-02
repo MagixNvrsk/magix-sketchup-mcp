@@ -1,4 +1,5 @@
-# mcp_for_sketchup/mcp_for_sketchup/handlers/shell.rb
+﻿# mcp_for_sketchup/mcp_for_sketchup/handlers/shell.rb
+require_relative "../helpers/marker" unless defined?(MCPforSketchUp::Helpers::Marker)
 require "json" unless defined?(JSON)
 
 module MCPforSketchUp
@@ -13,6 +14,7 @@ module MCPforSketchUp
       F = MCPforSketchUp::Helpers::Frames
       G = MCPforSketchUp::Helpers::Geometry
       L = MCPforSketchUp::Handlers::Loft
+      M = MCPforSketchUp::Helpers::Marker
       SE = MCPforSketchUp::Core::StructuredError
 
       CAP_VALUES = %w[closed ring open].freeze
@@ -34,6 +36,7 @@ module MCPforSketchUp
 
       def self.shell_entities_impl(params)
         id = V.require_id(params, "entity_id")
+        marker = M.enabled?(params)
         wall = parse_wall(params)
         bottom = optional_positive_number(params, "bottom_mm", wall)
         caps = parse_caps(params)
@@ -70,6 +73,15 @@ module MCPforSketchUp
             shell_by_sections(model, entity, wall, bottom, caps, levels,
                               open_z_param, outer, algorithm == "auto")
           end
+        if marker && payload.is_a?(Hash) && payload["id"]
+          begin
+            shell = E.find_deep!(payload["id"])
+            marker_id = M.add(shell, model, enabled: true)
+            payload["marker_edge"] = marker_id if marker_id
+          rescue StandardError
+            nil
+          end
+        end
         payload
       end
 

@@ -133,13 +133,18 @@ are a separate step after model acceptance. R10d — prefer coarser scene
 granularity when per-group tagging is not needed: merge repeated bricks,
 mortar or wood into monolithic solids/meshes; individual bricks only when
 explicitly requested. R10e — for photo-based models verify orientation and
-node composition against the reference photo before publication. The
-sketchup_modeling_strategy prompt has the full guide."""
+node composition against the reference photo before publication. R10f —
+pass materials in build_scene node params, not a post-hoc eval_ruby repaint
+loop. R10g — build and verify optional scene elements separately; do not
+rebuild a whole phase because an optional element failed. R10h — scene edits
+use build_scene(mode="increment") by spec node_id; predict with
+scene_check.py --predict first. The sketchup_modeling_strategy prompt has the
+full guide."""
 
 
 async def test_server_instructions_are_the_condensed_strategy():
     assert app_module.mcp.instructions == INSTRUCTIONS
-    for rule in ("R10a", "R10c", "R10d", "R10e"):
+    for rule in ("R10a", "R10c", "R10d", "R10e", "R10f", "R10g", "R10h"):
         assert rule in app_module.mcp.instructions
 
 

@@ -33,6 +33,9 @@ module MCPforSketchUp
           "params"    => truncate_params(params),
           "timestamp" => Time.now.utc.iso8601,
         }
+        if exception.respond_to?(:data) && exception.data.is_a?(Hash)
+          exception.data.each { |key, value| data[key.to_s] = value unless value.nil? }
+        end
         data["backtrace"] = (exception.backtrace || []).first(3) if backtrace
         data
       end

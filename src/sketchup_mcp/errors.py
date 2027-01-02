@@ -62,6 +62,9 @@ def format_error(err: SketchUpError, *, debug: bool = False) -> str:
         f"[{err.code}] {err.message} — "
         f"tool={tool}, params={_short_json(params)}"
     )
+    hint = err.data.get("hint")
+    if hint:
+        line += f", hint={hint}"
     if debug:
         ts = err.data.get("timestamp")
         bt = err.data.get("backtrace") or []

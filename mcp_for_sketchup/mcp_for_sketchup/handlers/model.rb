@@ -19,7 +19,7 @@ module MCPforSketchUp
       def self.get_model_info(_params)
         m = E.active_model!
         bb = m.bounds
-        {
+        info = {
           "path"        => m.path,
           "title"       => m.title,
           "units"       => "mm",
@@ -31,6 +31,10 @@ module MCPforSketchUp
           # them is shared (Frames.require_open_path_unshared!).
           "editing"      => F.editing(m)
         }
+        if defined?(MCPforSketchUp::Core::Capabilities)
+          info.merge!(MCPforSketchUp::Core::Capabilities.info)
+        end
+        info
       end
 
       # ===== list_components =================================================

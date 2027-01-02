@@ -1,0 +1,18 @@
+{
+  "spec_version": 1,
+  "scene": {"name": "TestScene100", "units": "mm", "seed": 7},
+  "materials": [
+    {"name": "terrain", "color": [120, 150, 110]},
+    {"name": "plinth", "color": [180, 175, 165]},
+    {"name": "marker", "color": [190, 80, 70]}
+  ],
+  "nodes": [
+    {"id": "root", "type": "group", "tag": "TestScene100", "position": [0, 0, 0]},
+    {"id": "row", "type": "group", "parent": "root", "params": {"material": "plinth"},
+     "position": [0, 0, 0]},
+    {"id": "stones", "type": "array", "parent": "row", "params": {
+      "archetype": "box", "count": 97, "axis": "x", "spacing": 450,
+      "sub_params": {"width_mm": 400, "depth_mm": 250, "height_mm": 180, "material": "plinth"}
+    }}
+  ]
+}

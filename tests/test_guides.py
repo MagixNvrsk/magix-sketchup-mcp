@@ -1,4 +1,4 @@
-"""R3: get_guide tool and the sketchup://guide/{topic} MCP resource.
+﻿"""R3: get_guide tool and the sketchup://guide/{topic} MCP resource.
 
 The guides are read from the generated snapshot of knowledge/*.md; these
 tests pin that the index lists every topic, a topic returns the exact
@@ -26,7 +26,7 @@ async def test_index_lists_all_ten_knowledge_topics():
 
     payload = json.loads(await get_guide(ctx=None))  # type: ignore[arg-type]
     files = sorted(p.stem for p in KNOWLEDGE.glob("*.md") if p.name != "INDEX.md")
-    assert payload["count"] == len(files) == 13
+    assert payload["count"] == len(files) == 16
     assert "ruby_api" in payload["topics"][-1]["topic"] or "ruby_api" in [r["topic"] for r in payload["topics"]]
     assert [row["topic"] for row in payload["topics"]] == files
     for row in payload["topics"]:
@@ -89,3 +89,4 @@ def test_generated_guides_match_the_knowledge_files():
         assert entry["title"] == meta["title"]
         assert entry["checked"] is meta["checked"]
         assert entry["triggers"] == meta["triggers"]
+

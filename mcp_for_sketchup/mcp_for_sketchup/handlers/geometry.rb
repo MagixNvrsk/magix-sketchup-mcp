@@ -1,4 +1,5 @@
-# mcp_for_sketchup/mcp_for_sketchup/handlers/geometry.rb
+﻿# mcp_for_sketchup/mcp_for_sketchup/handlers/geometry.rb
+require_relative "../helpers/marker" unless defined?(MCPforSketchUp::Helpers::Marker)
 module MCPforSketchUp
   module Handlers
     module Geometry
@@ -8,6 +9,7 @@ module MCPforSketchUp
       U = MCPforSketchUp::Helpers::Units
       O = MCPforSketchUp::Helpers::Operation
       F = MCPforSketchUp::Helpers::Frames
+      M = MCPforSketchUp::Helpers::Marker
 
       def self.create_component(params)
         type = V.require_enum(params, "type", %w[cube cylinder cone sphere])
@@ -27,6 +29,7 @@ module MCPforSketchUp
         # безымянны — find_components(name=...) бессилен, а модель не может
         # назвать то, что строит, иначе как через eval_ruby.
         name = params.key?("name") ? V.require_string(params, "name") : nil
+        marker = M.enabled?(params)
 
         model = E.active_model!
         # New objects go into the group open for editing, as SketchUp's own
@@ -41,7 +44,10 @@ module MCPforSketchUp
                   when "sphere"   then build_sphere(model.active_entities, pos, dims, segments)
                   end
           group.name = name if name
-          describe_entity(group)
+          row = describe_entity(group)
+          marker_id = M.add(group, model, enabled: marker)
+          row["marker_edge"] = marker_id if marker_id
+          row
         end
       end
 
@@ -488,6 +494,7 @@ module MCPforSketchUp
             end
             F.require_unshared!(entity, "entity #{entity.entityID}")
           end
+          marker_enabled = M.enabled?(params)
           center = nil
           if angle
             if pivot
@@ -526,7 +533,13 @@ module MCPforSketchUp
               created << copy
             end
           end
-          { "created" => created.map { |c| describe_entity(c) }, "count" => created.length }
+          marker_ids = created.map { |c| M.add(c, model, enabled: marker_enabled) }.compact
+          payload = { "created" => created.map { |c| describe_entity(c) }, "count" => created.length }
+          unless marker_ids.empty?
+            payload["marker_edges"] = marker_ids
+            payload["marker_edge"] = marker_ids.first
+          end
+          payload
         end
       end
 
@@ -574,6 +587,7 @@ module MCPforSketchUp
                               %w[line polyline rectangle circle arc polygon])
         axis = V.optional_enum(params, "axis", %w[x y z], "z")
         name = V.optional_string(params, "name")
+        marker = M.enabled?(params)
         model = E.active_model!
         O.run(model, "Draw Entity") do
           group = model.active_entities.add_group
@@ -629,7 +643,10 @@ module MCPforSketchUp
             raise Core::StructuredError.new(-32603, "could not create polygon") if face.nil?
           end
           group.name = name if name
-          describe_entity(group)
+          row = describe_entity(group)
+          marker_id = M.add(group, model, enabled: marker)
+          row["marker_edge"] = marker_id if marker_id
+          row
         end
       end
 

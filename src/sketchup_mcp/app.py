@@ -92,8 +92,13 @@ are a separate step after model acceptance. R10d — prefer coarser scene
 granularity when per-group tagging is not needed: merge repeated bricks,
 mortar or wood into monolithic solids/meshes; individual bricks only when
 explicitly requested. R10e — for photo-based models verify orientation and
-node composition against the reference photo before publication. The
-sketchup_modeling_strategy prompt has the full guide."""
+node composition against the reference photo before publication. R10f —
+pass materials in build_scene node params, not a post-hoc eval_ruby repaint
+loop. R10g — build and verify optional scene elements separately; do not
+rebuild a whole phase because an optional element failed. R10h — scene edits
+use build_scene(mode="increment") by spec node_id; predict with
+scene_check.py --predict first. The sketchup_modeling_strategy prompt has the
+full guide."""
 
 # M-29 on the Python boundary: a misspelt or stale argument must fail loudly
 # instead of being dropped by Pydantic's default extra="ignore" (the Ruby

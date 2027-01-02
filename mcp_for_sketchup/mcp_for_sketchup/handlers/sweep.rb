@@ -1,4 +1,5 @@
-# mcp_for_sketchup/mcp_for_sketchup/handlers/sweep.rb
+﻿# mcp_for_sketchup/mcp_for_sketchup/handlers/sweep.rb
+require_relative "../helpers/marker" unless defined?(MCPforSketchUp::Helpers::Marker)
 require "json" unless defined?(JSON)
 
 module MCPforSketchUp
@@ -10,6 +11,7 @@ module MCPforSketchUp
       O = MCPforSketchUp::Helpers::Operation
       F = MCPforSketchUp::Helpers::Frames
       G = MCPforSketchUp::Helpers::Geometry
+      M = MCPforSketchUp::Helpers::Marker
       SE = MCPforSketchUp::Core::StructuredError
 
       def self.sub(a, b); [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; end
@@ -30,6 +32,7 @@ module MCPforSketchUp
       end
 
       def self.sweep_profile_impl(params)
+        marker = M.enabled?(params)
         closed_path = V.optional_bool(params, "closed_path", false)
         scale_info = parse_scale(params, closed_path)
         corner = V.optional_enum(params, "corner", %w[miter smooth], "miter")
@@ -160,17 +163,19 @@ module MCPforSketchUp
             group.set_attribute("MCPforSketchUp_Sweep", "self_intersection_risk", !warnings.empty?)
             group.set_attribute("MCPforSketchUp_Sweep", "scale_json", JSON.generate(scale_info[:echo]))
           end
+          marker_id = M.add(group, model, enabled: marker)
           result = {
             "id" => group.entityID, "type" => "group",
             "volume_mm3" => metrics[:volume_mm3], "bbox_mm" => F.world_bbox_mm(group),
             "faces" => group.entities.grep(Sketchup::Face).length,
-            "edges" => group.entities.grep(Sketchup::Edge).length,
+            "edges" => M.edge_count(group.entities),
             "path_length_mm" => path_len.round(3), "sections" => sections.length,
             "scale" => scale_info[:echo],
             "closed" => metrics[:closed] ? true : false,
             "self_intersection_risk" => !warnings.empty?,
             "warnings" => warnings
           }
+          result["marker_edge"] = marker_id if marker_id
         end
         result
       end

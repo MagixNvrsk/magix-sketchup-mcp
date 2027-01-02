@@ -1,4 +1,5 @@
-# mcp_for_sketchup/mcp_for_sketchup/handlers/lathe.rb
+﻿# mcp_for_sketchup/mcp_for_sketchup/handlers/lathe.rb
+require_relative "../helpers/marker" unless defined?(MCPforSketchUp::Helpers::Marker)
 module MCPforSketchUp
   module Handlers
     # lathe_profile: revolve a planar profile (r,s) around an axis with
@@ -11,6 +12,7 @@ module MCPforSketchUp
       F = MCPforSketchUp::Helpers::Frames
       G = MCPforSketchUp::Helpers::Geometry
       L = MCPforSketchUp::Handlers::Loft
+      M = MCPforSketchUp::Helpers::Marker
       SE = MCPforSketchUp::Core::StructuredError
 
       ATTR_DICT = "MCPforSketchUp_Lathe".freeze
@@ -115,7 +117,7 @@ module MCPforSketchUp
           twist_distribution: twist_dist, caps: caps,
           logical_faces: logical_faces, closed: closed, volume_mm3: volume,
           self_intersection_risk: risk, warnings: warnings,
-          name: optional_name(params)
+          name: optional_name(params), marker: M.enabled?(params)
         }
       end
 
@@ -522,10 +524,11 @@ module MCPforSketchUp
           plan[:warnings] << "self-intersection risk: profile or twist heuristic flagged"
         end
         write_attributes(group, plan, volume_mm3)
-        {
+        marker_id = M.add(group, model, enabled: plan[:marker] != false)
+        payload = {
           "id" => group.entityID, "name" => group.name, "type" => "group",
           "volume_mm3" => volume_mm3, "bbox_mm" => F.world_bbox_mm(group),
-          "faces" => faces.length, "edges" => ents.grep(Sketchup::Edge).length,
+          "faces" => faces.length, "edges" => M.edge_count(ents),
           "logical_faces" => plan[:logical_faces], "segments" => plan[:segments],
           "prof_segments" => plan[:prof_segments], "arc_deg" => plan[:arc_deg],
           "closed" => plan[:closed],
@@ -534,6 +537,8 @@ module MCPforSketchUp
           "twist_distribution" => plan[:twist_distribution],
           "warnings" => plan[:warnings]
         }
+        payload["marker_edge"] = marker_id if marker_id
+        payload
       end
 
       def self.planar_count(plan)

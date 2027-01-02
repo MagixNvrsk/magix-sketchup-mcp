@@ -19,6 +19,9 @@
 | assembly, group, component, furniture, chair, table, stove, cabinet, hierarchy / мебель, стул, стол, печь, шкаф, иерархия, вложенность | [hierarchy.md](hierarchy.md) | Building multi-part assemblies and furniture with one parent object and nested details |
 | ruby, api, eval_ruby, version, start_operation, commit_operation, localization / скрипт, версия, локализация | [ruby_api.md](ruby_api.md) | Writing or debugging Ruby for eval_ruby and handling SketchUp API differences between versions |
 | scene, build_scene, spec, archetype, archetypes, сцена, архетип | [archetypes.md](archetypes.md) | Writing a declarative build_scene specification and choosing archetypes |
+| transaction, start_operation, commit_operation, empty group, marker, container / транзакция, пустая группа, маркер, контейнер | [transactions.md](transactions.md) | Creating containers inside undo transactions; empty groups vanish after commit, marker edges keep them alive |
+| version, capabilities, SketchUp 2026, SketchUp 2027, hatching, tag folders / версия, совместимость, штриховка, папки тегов | [versions.md](versions.md) | Multi-version compatibility matrix and capability gating across computers |
+| look, screenshot, png_base64, scene_views, viewport / скриншот, ракурс, внешний вид | [look.md](look.md) | Reading look responses, saving PNG output and the one-pass screenshot rule |
 
 ## Rules for using topics
 

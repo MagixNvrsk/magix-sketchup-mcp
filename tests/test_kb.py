@@ -1,4 +1,4 @@
-"""Tests for the lazy file-based knowledge base and short AGENTS core."""
+﻿"""Tests for the lazy file-based knowledge base and short AGENTS core."""
 from __future__ import annotations
 
 import importlib.util
@@ -20,7 +20,7 @@ def _load_kb():
 def test_kb_check_passes():
     ok, detail = _load_kb().check()
     assert ok, detail
-    assert "13 topics" in detail
+    assert "16 topics" in detail
 
 
 def test_agents_core_is_short_and_lazy():
@@ -73,3 +73,4 @@ def test_cli_topics_get_and_rules(capsys):
     assert unchecked == {"topic": "foundation", "checked": False, "rules": {}}
     assert kb.main(["get", "roof"]) == 0
     assert "# Roof structure and penetrations" in capsys.readouterr().out
+

@@ -19,6 +19,7 @@ module MCPforSketchUp
     core/errors
     core/safe_mode
     core/compat
+    core/capabilities
     core/auth
     core/net
     helpers/units
@@ -28,6 +29,7 @@ module MCPforSketchUp
     helpers/geometry
     helpers/operation
     helpers/frames
+    helpers/marker
     core/framing
     core/client_state
     handlers/dispatch

@@ -41,6 +41,9 @@ Instructions for AI agents in `magix-sketchup-mcp` (repository `MagixNvrsk/magix
 - **R10c:** split modeling and publication — report, README, checklist and commit are a separate step after model acceptance.
 - **R10d:** prefer coarser scene granularity where per-group tagging is not needed — merge repeated bricks/mortar/wood into monolithic solids/meshes; individual bricks only when explicitly requested.
 - **R10e:** for photo-based models, verify orientation and node composition against the reference photo before starting publication.
+- **R10f:** pass materials in `build_scene` node params (not a post-hoc `eval_ruby` repaint loop — painting 1601 trees took 11.52 s).
+- **R10g:** build and verify optional scene elements separately; do not rebuild a whole phase because an optional element failed.
+- **R10h:** edit compiled scenes with `build_scene(mode="increment")` by spec node_id; run `scene_check.py --predict --previous old.json` first instead of rebuilding a phase.
 
 ## Commands
 

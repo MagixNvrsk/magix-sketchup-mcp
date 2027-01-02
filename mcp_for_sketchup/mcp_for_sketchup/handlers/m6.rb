@@ -190,7 +190,14 @@ module MCPforSketchUp
         }
       end
 
+      def self.require_capability!(name)
+        if defined?(MCPforSketchUp::Core::Capabilities)
+          MCPforSketchUp::Core::Capabilities.require!(name)
+        end
+      end
+
       def self.list_layer_folders(_params)
+        require_capability!("tag_folders")
         model = E.active_model!
         folders = []
         layers = model.layers
@@ -201,6 +208,7 @@ module MCPforSketchUp
       end
 
       def self.create_layer_folder(params)
+        require_capability!("tag_folders")
         name = V.require_string(params, "name")
         parent_name = params.key?("parent") ? V.require_string(params, "parent") : nil
         model = E.active_model!
@@ -226,6 +234,7 @@ module MCPforSketchUp
       end
 
       def self.set_layer_folder(params)
+        require_capability!("tag_folders")
         layer_name = V.require_string(params, "name")
         folder_name = if params.key?("folder") && !params["folder"].nil?
                         V.require_string(params, "folder")
@@ -260,6 +269,7 @@ module MCPforSketchUp
       # ===== hatching ========================================================
 
       def self.hatch_patterns!(model)
+        require_capability!("hatching")
         unless model.respond_to?(:hatch_patterns) && model.hatch_patterns
           raise Core::StructuredError.new(-32000,
             "hatch patterns require SketchUp 2027 or newer")
@@ -268,6 +278,7 @@ module MCPforSketchUp
       end
 
       def self.list_hatch_patterns(_params)
+        require_capability!("hatching")
         model = E.active_model!
         patterns = []
         selected = nil
@@ -282,6 +293,7 @@ module MCPforSketchUp
       end
 
       def self.add_hatch_pattern(params)
+        require_capability!("hatching")
         name = V.require_string(params, "name")
         path = V.require_string(params, "path")
         unless File.extname(path).casecmp?(".skh") && File.file?(path)
@@ -305,6 +317,7 @@ module MCPforSketchUp
       end
 
       def self.set_hatch_pattern(params)
+        require_capability!("hatching")
         material_name = V.require_string(params, "material")
         pattern_name = if params.key?("pattern") && !params["pattern"].nil?
                          V.require_string(params, "pattern")
@@ -339,6 +352,7 @@ module MCPforSketchUp
       end
 
       def self.get_hatch_pattern(params)
+        require_capability!("hatching")
         material_name = V.require_string(params, "material")
         model = E.active_model!
         material = model.materials[material_name]

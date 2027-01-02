@@ -5,6 +5,7 @@ require "json"
 
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/core/errors"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/core/compat"
+require_relative "../mcp_for_sketchup/mcp_for_sketchup/core/capabilities"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/core/logger"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/dispatch"
 require_relative "../mcp_for_sketchup/mcp_for_sketchup/handlers/system"
@@ -15,8 +16,9 @@ class TestSystem < Minitest::Test
     assert_kind_of Hash, result
     assert_equal MCPforSketchUp::Core::Compat::SERVER_VERSION,    result[:ruby_version]
     assert_equal MCPforSketchUp::Core::Compat::MIN_PYTHON,      result[:min_compatible_python]
-    assert_equal %i[min_compatible_python ruby_version], result.keys.sort,
-      "no upper bound: get_version must not advertise max_compatible_python"
+    assert_equal %w[capabilities min_compatible_python ruby_version sketchup_version sketchup_year],
+      result.keys.map(&:to_s).sort,
+      "get_version exposes capabilities and must not advertise max_compatible_python"
   end
 
   def test_get_version_ignores_params

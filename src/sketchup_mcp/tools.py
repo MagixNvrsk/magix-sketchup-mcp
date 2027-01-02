@@ -25,6 +25,11 @@ from sketchup_mcp.errors import (
     SketchUpError,
     format_error,
 )
+from sketchup_mcp.validators import (
+    ToolInputError,
+    normalize_result,
+    validate_before_call,
+)
 
 logger = logging.getLogger("sketchup_mcp.tools")
 
@@ -105,6 +110,7 @@ async def _raw_call(ctx: Context, tool_name: str, /, **kwargs) -> dict:
     message on verbatim, and ``get_version`` folds any failure into its
     always-returned payload.
     """
+    validate_before_call(tool_name, kwargs)
     sketchup = await get_connection()
     # ConnectionError при недоступном SketchUp поднимает send_command
     # (ленивый connect под conn._lock, T-08), не get_connection — callers
@@ -147,11 +153,14 @@ async def _call(ctx: Context, tool_name: str, /, **kwargs) -> str | CallToolResu
     """
     try:
         result = await _raw_call(ctx, tool_name, **kwargs)
+    except ToolInputError as e:
+        return _error(format_error(SketchUpError(
+            -32602, e.message, {"tool": tool_name, "params": kwargs, "hint": e.hint})))
     except ConnectionError as e:
         return _not_running(e)
     except SketchUpError as e:
         return _tool_error(e, tool_name)
-    return _extract_text(result)
+    return normalize_result(tool_name, _extract_text(result))
 
 
 _COMPONENT_DIM_FLOORS = {"cube": 0.1, "cylinder": 1.0, "cone": 1.0, "sphere": 1.0}
@@ -205,6 +214,12 @@ async def create_component(
         Field(description="Optional name for the new group so "
                           "find_components can locate it later"),
     ] = None,
+    marker: Annotated[
+        bool,
+        Field(description="Add a 1 mm marker edge on the marker layer so the "
+                          "container survives commit_operation; the response "
+                          "includes marker_edge (default true)"),
+    ] = True,
 ) -> str | CallToolResult:
     """Create a primitive (cube / cylinder / cone / sphere) in SketchUp.
 
@@ -230,6 +245,8 @@ async def create_component(
     args: dict = {"type": type, "position": position, "dimensions": dimensions}
     if name is not None:
         args["name"] = name
+    if marker is False:
+        args["marker"] = False
     return await _call(ctx, "create_component", **args)
 
 
@@ -562,6 +579,7 @@ async def loft_profiles(
               description="[first, last] cap flags (default [true, true]); false leaves the "
                           "corresponding end open"),
     ] = None,
+    marker: Annotated[bool, Field(description="Add a 1 mm marker edge to the new group (default true)")] = True,
 ) -> str | CallToolResult:
     """Loft closed profiles into a solid group with an optional twist.
 
@@ -596,6 +614,8 @@ async def loft_profiles(
         args["morphing"] = morphing
     if caps is not None:
         args["caps"] = caps
+    if marker is False:
+        args["marker"] = False
     return await _call(ctx, "loft_profiles", **args)
 
 
@@ -1543,6 +1563,7 @@ async def mirror_entities(
                           "{point:[x,y,z], normal:[dx,dy,dz]} or {through_ids:[id1,id2,id3]}"),
     ],
     mode: Annotated[Literal["copy", "move"], Field(description="copy (default) or move originals")] = "copy",
+    marker: Annotated[bool, Field(description="Add marker edges to created copies (default true)")] = True,
 ) -> str | CallToolResult:
     """Mirror groups/component instances across an arbitrary world plane.
 
@@ -1551,8 +1572,10 @@ async def mirror_entities(
     refused with -32602. mode=move is refused inside batch.
     Returns JSON {created, deleted, plane, mirrored_bbox_mm, closed_count, warnings}.
     """
-    return await _call(ctx, "mirror_entities", entity_ids=[str(i) for i in entity_ids],
-                       plane=plane, mode=mode)
+    args: dict[str, Any] = {"entity_ids": [str(i) for i in entity_ids], "plane": plane, "mode": mode}
+    if marker is False:
+        args["marker"] = False
+    return await _call(ctx, "mirror_entities", **args)
 
 
 @_tool
@@ -1583,6 +1606,7 @@ async def copy_entities(
         Field(description="Circular array center [x, y, z] in mm world coordinates; "
                           "default: combined world bbox center of the sources"),
     ] = None,
+    marker: Annotated[bool, Field(description="Add marker edges to created copies (default true)")] = True,
 ) -> str | CallToolResult:
     """Copy groups and component instances: a linear or a circular array.
 
@@ -1601,6 +1625,8 @@ async def copy_entities(
         args["angle_deg"] = angle_deg
     if pivot is not None:
         args["pivot"] = pivot
+    if marker is False:
+        args["marker"] = False
     return await _call(ctx, "copy_entities", **args)
 
 
@@ -1767,6 +1793,7 @@ async def draw_entity(
     name: Annotated[
         Optional[str], Field(description="Optional name for the new group"),
     ] = None,
+    marker: Annotated[bool, Field(description="Add a 1 mm marker edge to the new group (default true)")] = True,
 ) -> str | CallToolResult:
     """Draw a shape as a new group in the current edit context (mm, world coordinates).
 
@@ -1787,6 +1814,8 @@ async def draw_entity(
                        ("end_angle_deg", end_angle_deg), ("name", name)):
         if value is not None:
             args[key] = value
+    if marker is False:
+        args["marker"] = False
     return await _call(ctx, "draw_entity", **args)
 
 
@@ -3211,6 +3240,7 @@ async def shell_entities(
     algorithm: Annotated[Literal["auto", "extrusion", "sections"], Field(description="Hollowing algorithm: auto (default), extrusion (vertical Z extrusion), sections (horizontal cross-sections)")] = "auto",
     levels: Annotated[int, Field(ge=6, le=64, description="Number of section intervals for algorithm=sections (6..64, default 16)")] = 16,
     open_z: Annotated[Optional[float], Field(description="World Z cut plane in mm for caps.top=ring/open; default: top planar face")] = None,
+    marker: Annotated[bool, Field(description="Add a 1 mm marker edge to the new shell group (default true)")] = True,
 ) -> str | CallToolResult:
     """Hollow a closed solid with a uniform wall thickness (v2).
 
@@ -3238,6 +3268,8 @@ async def shell_entities(
         args["bottom_mm"] = bottom_mm
     if open_z is not None:
         args["open_z"] = open_z
+    if marker is False:
+        args["marker"] = False
     return await _call(ctx, "shell_entities", **args)
 
 
@@ -3253,6 +3285,7 @@ async def lathe_profile(
     twist_deg: Annotated[float, Field(description="Twist around the axis along the profile (clamped -300..300, default 0)")] = 0.0,
     twist_distribution: Annotated[Literal["linear", "ease"], Field(description="Twist distribution: linear (default) or cubic ease")] = "linear",
     name: Annotated[Optional[str], Field(description="Optional group name")] = None,
+    marker: Annotated[bool, Field(description="Add a 1 mm marker edge to the new group (default true)")] = True,
 ) -> str | CallToolResult:
     """Revolve a planar profile around an axis into a lathe solid (vase, column, cup, torus).
 
@@ -3278,6 +3311,8 @@ async def lathe_profile(
         args["axis"] = axis
     if name is not None:
         args["name"] = name
+    if marker is False:
+        args["marker"] = False
     return await _call(ctx, "lathe_profile", **args)
 
 
@@ -3286,8 +3321,10 @@ async def build_scene(
     ctx: Context,
     spec: Annotated[Optional[dict[str, Any]], Field(description="Inline scene-spec-v1 JSON object (hierarchy/archetypes/materials/transforms)")] = None,
     spec_path: Annotated[Optional[str], Field(description="Path to a scene-spec-v1 JSON file inside the allowed workspace root")] = None,
-    mode: Annotated[Literal["append", "replace"], Field(description="append (default) creates a new root; replace removes only a previously compiled root with the same root_name")] = "append",
+    mode: Annotated[Literal["append", "replace", "increment"], Field(description="append (default) creates a new root; replace removes only a previously compiled root with the same root_name; increment diffs node_id against the existing root")] = "append",
     root_name: Annotated[Optional[str], Field(description="Root group name; defaults to scene.name")] = None,
+    root_id: Annotated[Optional[int], Field(description="Existing compiled root entity id for mode=increment")] = None,
+    marker: Annotated[bool, Field(description="Add a 1 mm marker edge to the compiled root (default true)")] = True,
 ) -> str | CallToolResult:
     """Compile a declarative scene spec (spec_version 1) into SketchUp groups.
 
@@ -3307,6 +3344,10 @@ async def build_scene(
         args["spec_path"] = spec_path
     if root_name is not None:
         args["root_name"] = root_name
+    if root_id is not None:
+        args["root_id"] = root_id
+    if marker is False:
+        args["marker"] = False
     return await _call(ctx, "build_scene", **args)
 
 
@@ -3322,6 +3363,7 @@ async def sweep_profile(
     profile_segments: Annotated[Optional[int], Field(ge=3, le=256, description="Segments for a circle profile")] = None,
     scale: Annotated[Optional[float | list[dict[str, float]]], Field(description="Section scale: scalar end scale 1.0->value, or 2..16 nodes {t,scale} with t=0 and t=1, scales 0.01..10; linear/piecewise-linear along path length")] = None,
     name: Annotated[Optional[str], Field(description="Optional group name")] = None,
+    marker: Annotated[bool, Field(description="Add a 1 mm marker edge to the new group (default true)")] = True,
 ) -> str | CallToolResult:
     """Sweep a closed profile along a path with parallel-transport frames.
 
@@ -3346,4 +3388,6 @@ async def sweep_profile(
         args["scale"] = scale
     if name is not None:
         args["name"] = name
+    if marker is False:
+        args["marker"] = False
     return await _call(ctx, "sweep_profile", **args)

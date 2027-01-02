@@ -142,6 +142,11 @@ def _doctor() -> int:
             if isinstance(payload, dict) and "ruby_version" in payload:
                 print(f"live plugin: v{payload.get('ruby_version')} "
                       f"(needs client v{payload.get('min_compatible_python')} or newer)")
+                caps = payload.get("capabilities")
+                if isinstance(caps, list):
+                    print("capabilities: " + (", ".join(str(c) for c in caps) if caps else "(none)"))
+                else:
+                    print("capabilities: not reported by plugin (update the SketchUp extension)")
             else:
                 print(f"live plugin: {text}")
         except (TypeError, json.JSONDecodeError):

@@ -312,7 +312,7 @@ ruby test/run_all.rb                       # Ruby-тесты; на Windows 1143 
 
 ## Релизная сборка
 
-Текущая версия — `0.25.0` (единый `VERSION` для Python-пакета и плагина; версия продублирована в `pyproject.toml`, `src/sketchup_mcp/__init__.py`, `mcp_for_sketchup/mcp_for_sketchup.rb`, `mcp_for_sketchup/mcp_for_sketchup/core/compat.rb`, интеграционных манифестах и `uv.lock`).
+Текущая версия — `0.26.0` (единый `VERSION` для Python-пакета и плагина; версия продублирована в `pyproject.toml`, `src/sketchup_mcp/__init__.py`, `mcp_for_sketchup/mcp_for_sketchup.rb`, `mcp_for_sketchup/mcp_for_sketchup/core/compat.rb`, интеграционных манифестах и `uv.lock`).
 
 Опубликованный релиз: [GitHub Releases v0.25.0](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/tag/v0.25.0) и [PyPI magix-sketchup-mcp 0.25.0](https://pypi.org/project/magix-sketchup-mcp/0.25.0/).
 

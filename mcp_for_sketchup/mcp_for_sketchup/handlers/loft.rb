@@ -1,4 +1,5 @@
-# mcp_for_sketchup/mcp_for_sketchup/handlers/loft.rb
+﻿# mcp_for_sketchup/mcp_for_sketchup/handlers/loft.rb
+require_relative "../helpers/marker" unless defined?(MCPforSketchUp::Helpers::Marker)
 module MCPforSketchUp
   module Handlers
     # loft_profiles: a closed solid (or an open shell when a cap is disabled)
@@ -10,6 +11,7 @@ module MCPforSketchUp
       U = MCPforSketchUp::Helpers::Units
       O = MCPforSketchUp::Helpers::Operation
       F = MCPforSketchUp::Helpers::Frames
+      M = MCPforSketchUp::Helpers::Marker
       SE = MCPforSketchUp::Core::StructuredError
 
       PROFILES_MIN = 2
@@ -38,6 +40,7 @@ module MCPforSketchUp
 
       def self.loft_profiles(params)
         opts = parse_params(params)
+        marker = M.enabled?(params)
         model = E.active_model!
         profiles_mm = opts[:profiles].each_with_index.map do |spec, index|
           spec.key?(:points) ? spec[:points] : extract_loop_profile(spec[:entity_id], index)
@@ -47,7 +50,10 @@ module MCPforSketchUp
         plan = build_rings(profiles_mm, opts, rotator_factory: rotator_factory)
         O.run(model, "Loft Profiles") do
           group = build_group(model, plan, opts)
-          describe_group(group, plan, opts)
+          row = describe_group(group, plan, opts)
+          marker_id = M.add(group, model, enabled: marker)
+          row["marker_edge"] = marker_id if marker_id
+          row
         end
       end
 
@@ -928,7 +934,7 @@ module MCPforSketchUp
           "volume_mm3" => volume_mm3,
           "bbox_mm" => F.world_bbox_mm(group),
           "faces" => logical_face_count(plan, opts),
-          "edges" => entities.grep(Sketchup::Edge).length,
+          "edges" => M.edge_count(entities),
           "segments" => opts[:segments],
           "morphing" => plan[:morphing],
           "twist_deg_applied" => plan[:twist_deg_applied],

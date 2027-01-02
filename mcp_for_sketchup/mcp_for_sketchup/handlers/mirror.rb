@@ -1,4 +1,5 @@
-# mcp_for_sketchup/mcp_for_sketchup/handlers/mirror.rb
+﻿# mcp_for_sketchup/mcp_for_sketchup/handlers/mirror.rb
+require_relative "../helpers/marker" unless defined?(MCPforSketchUp::Helpers::Marker)
 module MCPforSketchUp
   module Handlers
     # mirror_entities: reflect groups/component instances across an arbitrary
@@ -10,6 +11,7 @@ module MCPforSketchUp
       O = MCPforSketchUp::Helpers::Operation
       F = MCPforSketchUp::Helpers::Frames
       G = MCPforSketchUp::Helpers::Geometry
+      M = MCPforSketchUp::Helpers::Marker
       SE = MCPforSketchUp::Core::StructuredError
       EPS = 1.0e-9
 
@@ -23,6 +25,7 @@ module MCPforSketchUp
           raise SE.new(-32602, "field entity_ids must not contain duplicates")
         end
         mode = V.optional_enum(params, "mode", %w[copy move], "copy")
+        marker = M.enabled?(params)
         plane_in = parse_plane(params["plane"])
         model = E.active_model!
         O.run(model, "Mirror Entities") do
@@ -75,7 +78,8 @@ module MCPforSketchUp
             warnings << "created entity #{c.entityID} is not a closed solid" unless stats[:closed]
             stats[:closed]
           end
-          {
+          marker_ids = created.map { |c| M.add(c, model, enabled: marker) }.compact
+          payload = {
             "created" => created.map(&:entityID),
             "deleted" => deleted,
             "plane" => { "point" => plane[:point_mm], "normal" => plane[:normal] },
@@ -83,6 +87,11 @@ module MCPforSketchUp
             "closed_count" => closed_count,
             "warnings" => warnings
           }
+          unless marker_ids.empty?
+            payload["marker_edges"] = marker_ids
+            payload["marker_edge"] = marker_ids.first
+          end
+          payload
         end
       end
 
