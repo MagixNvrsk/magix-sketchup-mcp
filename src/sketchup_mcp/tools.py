@@ -3202,6 +3202,7 @@ async def shell_entities(
     thickness_mm: Annotated[Optional[float], Field(gt=0, description="Wall thickness in mm (> 0); alias wall_mm")] = None,
     wall_mm: Annotated[Optional[float], Field(gt=0, description="Wall thickness in mm (> 0); alias thickness_mm")] = None,
     caps: Annotated[Optional[dict[str, Literal["closed", "ring", "open"]]], Field(description="Cap modes {top, bottom}: closed (default), ring (annular wall cut), open (no cap; opt-in non-solid)")] = None,
+    ends: Annotated[Optional[Literal["caps", "rings", "open"]], Field(description="Preset over both caps: caps=closed/closed (default), rings=ring/ring through tube, open=open/open open shell")] = None,
     bottom_mm: Annotated[Optional[float], Field(gt=0, description="Bottom wall thickness in mm (> 0); default = wall thickness")] = None,
     algorithm: Annotated[Literal["auto", "extrusion", "sections"], Field(description="Hollowing algorithm: auto (default), extrusion (vertical Z extrusion), sections (horizontal cross-sections)")] = "auto",
     levels: Annotated[int, Field(ge=6, le=64, description="Number of section intervals for algorithm=sections (6..64, default 16)")] = 16,
@@ -3212,10 +3213,12 @@ async def shell_entities(
     Uses the vertical-extrusion fast path when possible and horizontal
     cross-sections otherwise. caps {top,bottom} may be closed, ring (annular
     wall section: vase/tube end) or open (no end face; opt-in non-manifold
-    shell with closed=false and a warning). thickness_mm and wall_mm are
-    aliases; bottom_mm defaults to wall thickness. open_z is valid only for
+    shell with closed=false and a warning). ends is a preset over both caps:
+    caps=closed/closed, rings=ring/ring (through tube, genus 1), open=open/open
+    (warning "open shell is not a solid"). thickness_mm and wall_mm are aliases;
+    bottom_mm defaults to wall thickness. open_z is valid only for
     caps.top=ring/open. Returns JSON {id, type, volume_mm3, wall_volume_mm3,
-    thickness_mm, bbox_mm, closed, warnings, algorithm, levels, caps,
+    thickness_mm, bbox_mm, closed, warnings, algorithm, levels, ends, caps,
     ring_ends, genus, cavity_volume_mm3, volume_outer_mm3, stepped}.
     """
     args: dict[str, Any] = {"entity_id": str(entity_id), "algorithm": algorithm, "levels": levels}
@@ -3225,6 +3228,8 @@ async def shell_entities(
         args["wall_mm"] = wall_mm
     if caps is not None:
         args["caps"] = caps
+    if ends is not None:
+        args["ends"] = ends
     if bottom_mm is not None:
         args["bottom_mm"] = bottom_mm
     if open_z is not None:

@@ -99,6 +99,42 @@ class TestShell < Minitest::Test
     assert_equal(-32602, err.code)
   end
 
+  def test_ends_preset_and_caps_conflict_and_genus
+    base = { "top" => "closed", "bottom" => "closed" }
+    caps, label = S.resolve_ends({}, base, false)
+    assert_equal base, caps
+    assert_equal "caps", label
+    caps, label = S.resolve_ends({ "ends" => "rings" }, base, false)
+    assert_equal({ "top" => "ring", "bottom" => "ring" }, caps)
+    assert_equal "rings", label
+    caps, label = S.resolve_ends({ "ends" => "open" }, base, false)
+    assert_equal({ "top" => "open", "bottom" => "open" }, caps)
+    assert_equal "open", label
+    err = assert_raises(SE) do
+      S.resolve_ends({ "ends" => "rings", "caps" => { "top" => "ring" } }, { "top" => "ring", "bottom" => "closed" }, true)
+    end
+    assert_equal(-32602, err.code)
+    assert_raises(SE) { S.resolve_ends({ "ends" => "tube" }, base, false) }
+    assert_raises(SE) { S.resolve_ends({ "ends" => nil }, base, false) }
+    assert_nil S.genus_for(false, 0)
+    assert_equal 0, S.genus_for(true, 0)
+    assert_equal 0, S.genus_for(true, 1)
+    assert_equal 1, S.genus_for(true, 2)
+  end
+
+  def test_ring_wall_volumes_for_box_and_cylinder
+    outer = [[0, 0, 0], [200, 0, 0], [200, 100, 0], [0, 100, 0]]
+    inner = [[10, 10, 0], [190, 10, 0], [190, 90, 0], [10, 90, 0]]
+    vol = (S.signed_area_2d(outer).abs - S.signed_area_2d(inner).abs) * 100
+    assert_in_delta 560_000.0, vol, 1e-6
+    n = 32
+    wall_r = 50 - 5.0 / Math.cos(Math::PI / n)
+    poly = (n / 2.0) * Math.sin(2.0 * Math::PI / n)
+    cyl_vol = poly * (50**2 - wall_r**2) * 200
+    analytic = Math::PI * (50**2 - 45**2) * 200
+    assert_operator ((cyl_vol - analytic).abs / analytic), :<=, 0.005
+  end
+
   def test_cavity_frustum_volume_and_stepped_flag
     a = [[0, 0, 10], [180, 0, 10], [180, 80, 10], [0, 80, 10]]
     b = [[0, 0, 100], [180, 0, 100], [180, 80, 100], [0, 80, 100]]

@@ -19,8 +19,12 @@ async def test_shell_entities_schema_v2_and_arguments(dispatch_conn):
     tools = {tool.name: tool for tool in await mcp.list_tools()}
     tool = tools["shell_entities"]
     props = tool.inputSchema["properties"]
-    assert {"entity_id", "thickness_mm", "wall_mm", "caps", "bottom_mm",
+    assert {"entity_id", "thickness_mm", "wall_mm", "caps", "ends", "bottom_mm",
             "algorithm", "levels", "open_z"} <= set(props)
+    assert "rings" in props["ends"]["description"]
+    await mcp.call_tool("shell_entities", {"entity_id": "7", "thickness_mm": 5, "ends": "rings"})
+    _name, end_args = dispatch_conn.send_command.await_args.args
+    assert end_args["ends"] == "rings"
     assert tool.inputSchema["required"] == ["entity_id"]
     await mcp.call_tool("shell_entities", {
         "entity_id": "7", "wall_mm": 10, "caps": {"top": "ring", "bottom": "closed"},

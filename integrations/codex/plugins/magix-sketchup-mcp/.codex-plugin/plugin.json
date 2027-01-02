@@ -1,6 +1,6 @@
 {
   "name": "magix-sketchup-mcp",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "MCP server and SketchUp extension for automating a running SketchUp model.",
   "author": {
     "name": "MagixNvrsk"

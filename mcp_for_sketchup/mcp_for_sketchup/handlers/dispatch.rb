@@ -138,7 +138,7 @@ module MCPforSketchUp
         "create_mortise_tenon"    => %w[mortise_id tenon_id width height depth offset_x offset_y offset_z],
         "loft_profiles"           => %w[profiles segments morphing superellipse_power_start
                                          superellipse_power_end twist_deg twist_distribution caps],
-            "shell_entities"          => %w[entity_id thickness_mm wall_mm caps bottom_mm algorithm levels open_z],
+            "shell_entities"          => %w[entity_id thickness_mm wall_mm caps ends bottom_mm algorithm levels open_z],
             "sweep_profile"           => %w[path profile closed_path corner corner_radius_mm segments profile_segments name],
             "lathe_profile"           => %w[profile axis arc_deg segments prof_segments close_to_axis twist_deg twist_distribution name],
         "eval_ruby"               => %w[code safe_mode],

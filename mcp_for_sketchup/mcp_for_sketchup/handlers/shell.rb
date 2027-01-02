@@ -37,6 +37,7 @@ module MCPforSketchUp
         wall = parse_wall(params)
         bottom = optional_positive_number(params, "bottom_mm", wall)
         caps = parse_caps(params)
+        caps, _ends = resolve_ends(params, caps, params.key?("caps") && !params["caps"].nil?)
         top_cap = caps["top"]
         bottom_cap = caps["bottom"]
         algorithm = V.optional_enum(params, "algorithm", ALGORITHMS, "auto")
@@ -129,6 +130,38 @@ module MCPforSketchUp
           end
         end
         { "top" => top, "bottom" => bottom }
+      end
+
+      # ends is a shorthand preset over the two caps:
+      # caps -> closed/closed, rings -> ring/ring, open -> open/open.
+      def self.resolve_ends(params, caps, caps_given)
+        return [caps, ends_label(caps)] unless params.key?("ends")
+        raw = params["ends"]
+        unless raw.is_a?(String) && %w[caps rings open].include?(raw)
+          raise SE.new(-32602,
+            "field ends must be one of caps|rings|open, got #{raw.inspect}")
+        end
+        mapped = case raw
+                 when "caps" then { "top" => "closed", "bottom" => "closed" }
+                 when "rings" then { "top" => "ring", "bottom" => "ring" }
+                 when "open" then { "top" => "open", "bottom" => "open" }
+                 end
+        if caps_given && caps != mapped
+          raise SE.new(-32602,
+            "fields ends=#{raw.inspect} and caps=#{caps.inspect} conflict")
+        end
+        [mapped, raw]
+      end
+
+      def self.ends_label(caps)
+        return "rings" if caps["top"] == "ring" && caps["bottom"] == "ring"
+        return "open" if caps["top"] == "open" && caps["bottom"] == "open"
+        "caps"
+      end
+
+      def self.genus_for(closed, ring_ends)
+        return nil unless closed
+        ring_ends >= 2 ? 1 : 0
       end
 
       def self.resolve_algorithm(algorithm, ext)
@@ -332,7 +365,7 @@ module MCPforSketchUp
           actual = nil
           closed = false
         end
-        genus = closed ? (ring_ends >= 2 ? 1 : 0) : nil
+        genus = genus_for(closed, ring_ends)
         shell.layer = source_layer if source_layer
         shell.material = source_material if source_material
         entity.erase! if entity.valid? && entity.respond_to?(:erase!)
@@ -521,7 +554,7 @@ module MCPforSketchUp
             "shell wall volume mismatch: expected #{expected.round(1)} mm³, got #{actual.round(1)} mm³")
         end
         shell.name = "Shell_#{Time.now.strftime('%Y%m%d_%H%M%S_%L')}"
-        genus = ring_ends >= 2 ? 1 : 0
+        genus = genus_for(true, ring_ends)
         write_shell_attributes(shell, actual, expected, wall, caps, ring_ends, genus,
                                true, "sections", levels, stepped, cavity_volume,
                                outer_volume, expected)
@@ -614,7 +647,7 @@ module MCPforSketchUp
         result.layer = source_layer if source_layer
         result.material = source_material if source_material
         entity.erase! if entity.valid? && entity.respond_to?(:erase!)
-        genus = closed ? (ring_ends >= 2 ? 1 : 0) : nil
+        genus = genus_for(closed, ring_ends)
         write_shell_attributes(result, actual, expected, wall, caps, ring_ends, genus,
                                closed, "sections", levels, stepped, cavity_volume,
                                outer_volume, expected)
@@ -1103,6 +1136,7 @@ module MCPforSketchUp
         shell.set_attribute("MCPforSketchUp_Shell", "expected_wall_volume_mm3", expected_wall)
         shell.set_attribute("MCPforSketchUp_Shell", "closed", closed)
         shell.set_attribute("MCPforSketchUp_Shell", "caps_json", JSON.generate(caps))
+        shell.set_attribute("MCPforSketchUp_Shell", "ends", ends_label(caps))
         shell.set_attribute("MCPforSketchUp_Shell", "ring_ends", ring_ends)
         shell.set_attribute("MCPforSketchUp_Shell", "genus", genus) unless genus.nil?
         shell.set_attribute("MCPforSketchUp_Shell", "algorithm", algorithm)
@@ -1125,6 +1159,7 @@ module MCPforSketchUp
           "warnings" => warnings,
           "algorithm" => algorithm,
           "levels" => levels,
+          "ends" => ends_label(caps),
           "caps" => caps,
           "ring_ends" => ring_ends,
           "genus" => genus,
