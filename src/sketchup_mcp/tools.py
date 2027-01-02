@@ -3198,16 +3198,38 @@ async def activity_log(
 @_tool
 async def shell_entities(
     ctx: Context,
-    entity_id: Annotated[str, Field(min_length=1, description="Entity ID of the closed Group")],
-    thickness_mm: Annotated[float, Field(gt=0, description="Wall thickness in millimetres (> 0)")],
+    entity_id: Annotated[str, Field(min_length=1, description="Entity ID of the closed Group solid")],
+    thickness_mm: Annotated[Optional[float], Field(gt=0, description="Wall thickness in mm (> 0); alias wall_mm")] = None,
+    wall_mm: Annotated[Optional[float], Field(gt=0, description="Wall thickness in mm (> 0); alias thickness_mm")] = None,
+    caps: Annotated[Optional[dict[str, Literal["closed", "ring", "open"]]], Field(description="Cap modes {top, bottom}: closed (default), ring (annular wall cut), open (no cap; opt-in non-solid)")] = None,
+    bottom_mm: Annotated[Optional[float], Field(gt=0, description="Bottom wall thickness in mm (> 0); default = wall thickness")] = None,
+    algorithm: Annotated[Literal["auto", "extrusion", "sections"], Field(description="Hollowing algorithm: auto (default), extrusion (vertical Z extrusion), sections (horizontal cross-sections)")] = "auto",
+    levels: Annotated[int, Field(ge=6, le=64, description="Number of section intervals for algorithm=sections (6..64, default 16)")] = 16,
+    open_z: Annotated[Optional[float], Field(description="World Z cut plane in mm for caps.top=ring/open; default: top planar face")] = None,
 ) -> str | CallToolResult:
-    """Hollow a closed Group extrusion with a uniform wall thickness (MVP).
+    """Hollow a closed solid with a uniform wall thickness (v2).
 
-    Offsets the two cap loops inward by thickness_mm and subtracts the inner
-    solid from the outer one. Returns JSON {id, type, volume_mm3,
-    wall_volume_mm3, thickness_mm, bbox_mm, closed, warnings}.
+    Uses the vertical-extrusion fast path when possible and horizontal
+    cross-sections otherwise. caps {top,bottom} may be closed, ring (annular
+    wall section: vase/tube end) or open (no end face; opt-in non-manifold
+    shell with closed=false and a warning). thickness_mm and wall_mm are
+    aliases; bottom_mm defaults to wall thickness. open_z is valid only for
+    caps.top=ring/open. Returns JSON {id, type, volume_mm3, wall_volume_mm3,
+    thickness_mm, bbox_mm, closed, warnings, algorithm, levels, caps,
+    ring_ends, genus, cavity_volume_mm3, volume_outer_mm3, stepped}.
     """
-    return await _call(ctx, "shell_entities", entity_id=str(entity_id), thickness_mm=thickness_mm)
+    args: dict[str, Any] = {"entity_id": str(entity_id), "algorithm": algorithm, "levels": levels}
+    if thickness_mm is not None:
+        args["thickness_mm"] = thickness_mm
+    if wall_mm is not None:
+        args["wall_mm"] = wall_mm
+    if caps is not None:
+        args["caps"] = caps
+    if bottom_mm is not None:
+        args["bottom_mm"] = bottom_mm
+    if open_z is not None:
+        args["open_z"] = open_z
+    return await _call(ctx, "shell_entities", **args)
 
 
 @_tool

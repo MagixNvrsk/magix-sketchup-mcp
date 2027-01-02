@@ -1,7 +1,7 @@
 # magix-sketchup-mcp Knowledge Base
 
 Canonical source of truth for AI agents and developers.  
-Current for version **0.19.0** (verified 2027-01-01).
+Current for version **0.20.0** (verified 2027-01-02).
 
 ## How to use this base
 
@@ -1130,11 +1130,11 @@ Complete reference for every MCP tool: purpose, arguments, returns, notes/limits
 
 ### `shell_entities`
 
-- **Purpose:** Hollow a closed Group extrusion with a uniform wall thickness (MVP).
-- **Arguments:** `entity_id` (str), required — Entity ID of the closed Group; `thickness_mm` (float), required — Wall thickness in millimetres (> 0)
+- **Purpose:** Hollow a closed solid with a uniform wall thickness (v2).
+- **Arguments:** `entity_id` (str), required — Entity ID of the closed Group solid; `thickness_mm` (float | None), default `None` — Wall thickness in mm (> 0); alias wall_mm; `wall_mm` (float | None), default `None` — Wall thickness in mm (> 0); alias thickness_mm; `caps` (dict[str, Literal['closed', 'ring', 'open']] | None), default `None` — Cap modes {top, bottom}: closed (default), ring (annular wall cut), open (no cap; opt-in non-solid); `bottom_mm` (float | None), default `None` — Bottom wall thickness in mm (> 0); default = wall thickness; `algorithm` (Literal['auto', 'extrusion', 'sections']), default `'auto'` — Hollowing algorithm: auto (default), extrusion (vertical Z extrusion), sections (horizontal cross-sections); `levels` (int), default `16` — Number of section intervals for algorithm=sections (6..64, default 16); `open_z` (float | None), default `None` — World Z cut plane in mm for caps.top=ring/open; default: top planar face
 - **Returns:** See handler response and tests.
-- **Notes / limits:** Offsets the two cap loops inward by thickness_mm and subtracts the inner solid from the outer one. Returns JSON {id, type, volume_mm3, wall_volume_mm3, thickness_mm, bbox_mm, closed, warnings}.
-- **Example payload (shape; replace placeholders with real values):** `{"entity_id": "<id>", "thickness_mm": 0.0}`
+- **Notes / limits:** Uses the vertical-extrusion fast path when possible and horizontal cross-sections otherwise. caps {top,bottom} may be closed, ring (annular wall section: vase/tube end) or open (no end face; opt-in non-manifold shell with closed=false and a warning). thickness_mm and wall_mm are aliases; bottom_mm defaults to wall thickness. open_z is valid only for caps.top=ring/open. Returns JSON {id, type, volume_mm3, wall_volume_mm3, thickness_mm, bbox_mm, closed, warnings, algorithm, levels, caps, ring_ends, genus, cavity_volume_mm3, volume_outer_mm3, stepped}.
+- **Example payload (shape; replace placeholders with real values):** `{"entity_id": "<id>"}`
 - **Live check:** PASS (smoke 0.19.0) (2027-01-01)
 
 ### `show_all`
@@ -1323,7 +1323,7 @@ Based on the Taj Mahal rebuild analysis (2026-12-31): spheres were not smoothed 
 
 ## Project map and workflow
 
-Version **0.19.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
+Version **0.20.0**. Repository `MagixNvrsk/magix-sketchup-mcp` (fork of `zinin/sketchup-mcp2`; PyPI distribution `magix-sketchup-mcp`): MCP server (Python) + SketchUp extension (Ruby).
 
 ### Quick navigation
 

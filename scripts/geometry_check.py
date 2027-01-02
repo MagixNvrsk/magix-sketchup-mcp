@@ -76,6 +76,10 @@ PROFILES = {
         "demo": True,
         "phases": ["loft"],
     },
+    "shell": {
+        "demo": True,
+        "phases": ["shell"],
+    },
     "structure": {
         "demo": True,
         "phases": ["structure"],
@@ -552,6 +556,77 @@ async def loft_attributes(conn, entity_id) -> dict:
     return values
 
 
+async def shell_attributes(conn, entity_id) -> dict:
+    values: dict = {}
+    for key in ("closed", "volume_mm3", "wall_volume_mm3", "expected_wall_volume_mm3",
+                "genus", "ring_ends", "algorithm", "levels", "stepped", "caps_json"):
+        res = await call_tool(conn, "get_attribute", {
+            "entity_id": str(entity_id), "dictionary": "MCPforSketchUp_Shell", "key": key})
+        found = isinstance(res, dict) and res.get("found") is True
+        values[key] = res.get("value") if found else None
+    return values
+
+
+def evaluate_shell(rows: list[dict], tolerance_ratio: float = 0.01) -> dict:
+    """Validate Shell_* group attributes: closed/ring shells vs opt-in open shells."""
+    shells = [r for r in rows if str(r.get("name", "")).startswith("Shell_")]
+    if not shells:
+        return {"name": "shell.solid", "status": "SKIP",
+                "detail": "no Shell_ groups in active model",
+                "data": {"shells": 0, "tolerance_ratio": tolerance_ratio}}
+    bad: list[str] = []
+    closed_count = 0
+    open_count = 0
+    for row in shells:
+        name = row.get("name") or row.get("id")
+        closed = row.get("closed")
+        caps = {}
+        raw_caps = row.get("caps_json")
+        if isinstance(raw_caps, str) and raw_caps.strip():
+            try:
+                parsed = json.loads(raw_caps)
+                if isinstance(parsed, dict):
+                    caps = parsed
+            except json.JSONDecodeError:
+                bad.append(f"{name}: caps_json is not valid JSON")
+        if closed is True:
+            closed_count += 1
+            volume = row.get("volume_mm3")
+            wall = row.get("wall_volume_mm3")
+            expected = row.get("expected_wall_volume_mm3")
+            if isinstance(volume, bool) or not isinstance(volume, (int, float)) or not math.isfinite(volume) or volume <= 0:
+                bad.append(f"{name}: volume_mm3={volume!r} <= 0")
+            if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+                       for v in (wall, expected)):
+                bad.append(f"{name}: wall/expected volume missing or not finite")
+            elif expected <= 0 or abs(wall - expected) / expected > tolerance_ratio:
+                bad.append(f"{name}: wall_volume_mm3={wall!r} differs from expected {expected!r} beyond {tolerance_ratio:.1%}")
+            ring_ends = row.get("ring_ends")
+            genus = row.get("genus")
+            if not isinstance(ring_ends, int) or isinstance(ring_ends, bool) or not (0 <= ring_ends <= 2):
+                bad.append(f"{name}: ring_ends={ring_ends!r} not in 0..2")
+            else:
+                expected_genus = 1 if ring_ends >= 2 else 0
+                if genus != expected_genus:
+                    bad.append(f"{name}: genus={genus!r}, expected {expected_genus} for ring_ends={ring_ends}")
+            if row.get("algorithm") not in ("extrusion", "sections"):
+                bad.append(f"{name}: algorithm={row.get('algorithm')!r} invalid")
+        elif closed is False:
+            open_count += 1
+            if "open" not in (caps.get("top"), caps.get("bottom")):
+                bad.append(f"{name}: closed=false but neither cap is open")
+            if row.get("genus") is not None:
+                bad.append(f"{name}: open shell genus must be null, got {row.get('genus')!r}")
+        else:
+            bad.append(f"{name}: closed={closed!r} is missing or not boolean")
+    if bad:
+        return {"name": "shell.solid", "status": "FAIL", "detail": "; ".join(bad[:8]),
+                "data": {"shells": len(shells), "closed": closed_count, "open": open_count}}
+    return {"name": "shell.solid", "status": "PASS",
+            "detail": f"checked {len(shells)} shell(s): {closed_count} closed, {open_count} open opt-in",
+            "data": {"shells": len(shells), "closed": closed_count, "open": open_count}}
+
+
 async def edges_of(conn, entity_id) -> list[dict]:
     rows: list[dict] = []
     offset = 0
@@ -638,6 +713,17 @@ async def run_live(conn, profile_name: str, phases: list[str]) -> list[dict]:
             attrs = await loft_attributes(conn, comp.get("id"))
             rows.append({"id": comp.get("id"), "name": comp.get("name"), **attrs})
         results.append(evaluate_loft(rows, float(loft_rules.get("loft_volume_mm3_min", 0.0))))
+
+    if "shell" in phases and "shell" in profile["phases"]:
+        comps = await find_components_by_name(conn, "Shell_")
+        rows = []
+        for comp in comps:
+            if not str(comp.get("name", "")).startswith("Shell_"):
+                continue
+            attrs = await shell_attributes(conn, comp.get("id"))
+            rows.append({"id": comp.get("id"), "name": comp.get("name"), **attrs})
+        results.append(evaluate_shell(
+            rows, float(loft_rules.get("shell_volume_tolerance_ratio", 0.01))))
 
     return results
 
