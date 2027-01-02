@@ -70,8 +70,9 @@ def _write_config(tmp_path, payload, *, bom=False, token="b" * 64):
     return cfg, token_file, exe
 
 
-def test_check_passes_valid_config_and_hides_token(tmp_path):
+def test_check_passes_valid_config_and_hides_token(tmp_path, monkeypatch):
     cc = _load()
+    monkeypatch.setattr(cc, "_read_versions", lambda: ("0.26.0", "0.26.0", None))
     token = "c" * 64
     cfg, token_file, exe = _write_config(
         tmp_path,
