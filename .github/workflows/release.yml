@@ -1,0 +1,41 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+          enable-cache: true
+      - name: Check tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION="$(cat VERSION)"
+          TAG="${GITHUB_REF_NAME#v}"
+          test "$VERSION" = "$TAG"
+      - name: Run Python tests
+        run: uv sync --locked --extra dev && uv run --locked pytest tests -q
+      - name: Build Python artifacts
+        run: uv build && uvx twine check dist/*
+      - name: Build unsigned SketchUp extension
+        run: uv run python scripts/build_plugin.py --output "mcp_for_sketchup/mcp_for_sketchup_v$(cat VERSION)-unsigned.rbz"
+      - name: Publish draft release with unsigned artifact
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="$(cat VERSION)"
+          ASSET="mcp_for_sketchup/mcp_for_sketchup_v${VERSION}-unsigned.rbz"
+          gh release create "v${VERSION}" dist/* "$ASSET" \
+            --draft --title "v${VERSION}" \
+            --notes "Draft release. The unsigned extension ($ASSET) is a CI build artifact; publish only after the Trimble-signed .rbz is attached."

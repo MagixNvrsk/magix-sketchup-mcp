@@ -2061,6 +2061,15 @@ A VNC server on the VM with `vncdotool` on the dev box does the same (screenshot
 
 ## Troubleshooting
 
+### Windows install and packaging gotchas (P0)
+
+- `Group#name = nil` raises `TypeError` in SketchUp Ruby; always assign a string or omit the setter.
+- `Compress-Archive` does not reliably produce `.rbz`; build the archive with `python scripts/build_plugin.py` (stdlib `zipfile`) or the legacy `package.rb`.
+- PowerShell 5.1 lacks `ZipFile.ExtractToDirectory(path, dir, overwrite)`; `scripts/install_plugin.ps1` extracts entries with `ExtractToFile(..., overwrite)` instead.
+- `eval_ruby --args` breaks JSON quoting on Windows; pass complex arguments through `--args-file` (UTF-8).
+- `scripts/diagnose-sketchup.ps1` and `scripts/install_plugin.ps1` prefer the running SketchUp process and only valid `SketchUp.exe` installs; an incomplete version folder (for example SketchUp 2027 with LayOut/DLLs but no `SketchUp.exe`) is reported as a warning instead of being selected.
+- For a light checkout use `git clone --depth 1 --filter=blob:none --sparse <url>` plus `git sparse-checkout set` without `benchmarks/`; `--filter=blob:none` alone still fetches current HEAD blobs.
+
 ### `SketchUp not running or extension not started: ...`
 
 The Python MCP server connected to the configured host/port but found nothing listening. Either:

@@ -38,13 +38,39 @@ function Write-Check([string]$Name, [bool]$Ok, [string]$Detail) {
 $appData = if ($env:APPDATA) { $env:APPDATA } else { Join-Path $HOME 'AppData\Roaming' }
 $tokenPath = Join-Path $appData 'MCPforSketchUp\auth_token'
 $pluginsBase = Join-Path $appData 'SketchUp'
-$pluginDirs = @()
+$versionDirs = @()
+$brokenSketchUp = @()
 if (Test-Path -LiteralPath $pluginsBase) {
-    $pluginDirs = @(Get-ChildItem -LiteralPath $pluginsBase -Directory -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -like 'SketchUp *' } |
-        Sort-Object Name -Descending |
-        ForEach-Object { Join-Path $_.FullName 'SketchUp\Plugins' } |
-        Where-Object { Test-Path -LiteralPath $_ })
+    foreach ($d in (Get-ChildItem -LiteralPath $pluginsBase -Directory -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Name -like 'SketchUp *' } | Sort-Object Name -Descending)) {
+        $pdir = Join-Path $d.FullName 'SketchUp\Plugins'
+        if (-not (Test-Path -LiteralPath $pdir)) { continue }
+        $exe = Join-Path (Join-Path (Join-Path $env:ProgramFiles 'SketchUp') $d.Name) 'SketchUp\SketchUp.exe'
+        $hasExe = Test-Path -LiteralPath $exe
+        if (-not $hasExe) { $brokenSketchUp += $d.Name }
+        $versionDirs += [pscustomobject]@{ Name = $d.Name; Plugins = $pdir; Exe = $exe; HasExe = $hasExe }
+    }
+}
+$runningExe = $null
+$runningProc = @(Get-Process -Name 'SketchUp' -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Path } | Select-Object -First 1)
+if ($runningProc.Count -gt 0) { $runningExe = $runningProc[0].Path }
+$active = $null
+if ($runningExe) {
+    $runningVersion = (Get-Item -LiteralPath $runningExe).Directory.Parent.Name
+    $active = $versionDirs | Where-Object { $_.Name -eq $runningVersion } | Select-Object -First 1
+}
+if (-not $active) { $active = $versionDirs | Where-Object { $_.HasExe } | Select-Object -First 1 }
+if (-not $active) { $active = $versionDirs | Select-Object -First 1 }
+$pluginDirs = @()
+if ($active) { $pluginDirs += $active.Plugins }
+$pluginDirs += @($versionDirs | Where-Object { -not $active -or $_.Plugins -ne $active.Plugins } |
+                  ForEach-Object { $_.Plugins })
+if ($brokenSketchUp.Count -gt 0) {
+    Write-Host ("WARNING: incomplete SketchUp install(s) without SketchUp.exe: {0}" -f ($brokenSketchUp -join ', '))
+}
+if ($active) {
+    Write-Host ("active SketchUp target: {0} (SketchUp.exe present={1})" -f $active.Name, $active.HasExe)
 }
 
 Write-Host "magix-sketchup-mcp diagnostics"

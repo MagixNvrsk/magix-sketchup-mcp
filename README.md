@@ -128,7 +128,7 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 - **Ортогональный план (`export_plan_projection`):** read-only JSON-геометрия плана сверху (мировые мм, эффективная видимость тегов и папок тегов, полные цепочки трансформаций, отверстия граней, контуры CCW/CW, фильтры `z_range_mm` / `tag_filter` / `include_hidden` / `max_entities`) и/или параллельный PNG вида сверху без `eval_ruby` и без изменения модели.
 - **Теги и метаданные:** слои/теги и папки тегов, атрибуты, аннотации, настройки модели, видимость, штриховки (SketchUp 2027).
 - **Твердотельные операции:** булевы операции, фаски/скругления, «шип-паз», сглаживание криволинейных групп.
-- **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/quickstart.ps1`, `scripts/diagnose-sketchup.ps1`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, `rake plugin:build/install`, единый `VERSION` и база знаний с синхронизацией.
+- **Инженерные улучшения:** `scripts/dev_call.py`, `scripts/quickstart.ps1`, `scripts/install_plugin.ps1`, `scripts/build_plugin.py`, `scripts/diagnose-sketchup.ps1`, `scripts/mcp_probe.py`, `scripts/preflight.py`, `scripts/kb.py`, `scripts/geometry_check.py`, `scripts/texture_library.py`, `scripts/solid_model.py`, CI-релиз `.github/workflows/release.yml`, `rake plugin:build/install` (legacy), единый `VERSION` и база знаний с синхронизацией.
 - **Ленивый `list_entities`:** фильтрация и `total` считаются по лёгким парам сущность/тип, а `bbox_mm`, `length_mm` и `describe_placed` вычисляются только для строк возвращаемой страницы (`test/test_model_list_entities.rb`).
 - **Всего 112 MCP-инструментов** — справочник и чек-лист в [`docs/m7-full-checklist.md`](docs/m7-full-checklist.md).
 
@@ -136,7 +136,7 @@ python scripts/preflight.py --geometry --geometry-profile winter-pavilion
 
 ### 1. Установить расширение SketchUp
 
-1. Скачайте `.rbz` из **Releases** или соберите его командой `rake plugin:build` → `mcp_for_sketchup/mcp_for_sketchup_v0.19.0.rbz`.
+1. Скачайте `.rbz` из **Releases** (подписанный — основной; неподписанный CI-артефакт помечается `-unsigned`) или соберите его без Ruby командой `python scripts/build_plugin.py` → `mcp_for_sketchup/mcp_for_sketchup_v<version>.rbz`.
 2. **Window → Extension Manager → Install Extension**, выберите `.rbz`, перезапустите SketchUp.
 3. **Extensions → MCP Server → Start Server** (`127.0.0.1:9876`) или включите **Settings... → Start MCP server automatically when SketchUp opens** (по умолчанию выключено).
 4. **Extensions → MCP Server → Settings...** → **Copy** рядом с **MCP token**.
@@ -189,8 +189,8 @@ python -m venv .venv
 ### 4. Сборка расширения из исходников
 
 ```bash
-rake plugin:build     # -> mcp_for_sketchup/mcp_for_sketchup_v<version>.rbz
-rake plugin:install   # сборка + установка в Plugins SketchUp, перезапустить SketchUp
+python scripts/build_plugin.py        # -> mcp_for_sketchup/mcp_for_sketchup_v<version>.rbz (без Ruby)
+powershell -File scripts\install_plugin.ps1  # установка в активную версию SketchUp + бэкап, затем перезапуск
 ```
 
 `uv run python scripts/dev_call.py --doctor` покажет версии клиента/плагина и путь установки. Версия хранится в `VERSION`.

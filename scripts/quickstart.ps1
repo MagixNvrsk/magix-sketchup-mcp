@@ -82,19 +82,13 @@ if (-not $SkipInstall) {
     Write-Step 'Installing Python package (editable)'
     Invoke-Checked $venvPython @('-m', 'pip', 'install', '-e', '.') 'pip install -e .'
 
-    # 2. Plugin install via Rake (builds .rbz from VERSION and unpacks to Plugins)
+    # 2. Plugin install via Python zipfile (no Ruby/rake required)
     Write-Step 'Installing SketchUp extension'
-    $rake = Get-Command rake -ErrorAction SilentlyContinue
-    if (-not $rake) { $rake = Get-Command rake.bat -ErrorAction SilentlyContinue }
-    if ($rake) {
-        Invoke-Checked $rake.Source @('plugin:install') 'rake plugin:install'
-    } else {
-        $ruby = Get-Command ruby -ErrorAction SilentlyContinue
-        if (-not $ruby) {
-            throw 'Neither rake nor ruby found. Install Ruby, then run: rake plugin:install'
-        }
-        Invoke-Checked $ruby.Source @('-S', 'rake', 'plugin:install') 'ruby -S rake plugin:install'
-    }
+    $installArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+                     (Join-Path $root 'scripts\install_plugin.ps1'))
+    if ($SketchUpPath) { $installArgs += @('-SketchUpPath', $SketchUpPath) }
+    & powershell @installArgs
+    if ($LASTEXITCODE -ne 0) { throw 'scripts/install_plugin.ps1 failed' }
 } elseif (-not (Test-Path -LiteralPath $venvPython)) {
     throw (".venv Python not found: {0} (run without -SkipInstall first)" -f $venvPython)
 }
