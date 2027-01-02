@@ -8,7 +8,7 @@
 - Геометрия создаётся только MCP-инструментами: `create_component` (кубы/цилиндры/конусы), `transform_entities` (наклонные балки) и `batch` (до 140 вложенных вызовов на пакет).
 - Замеряется клиентское время от первого до последнего геометрического batch-вызова; назначение материалов измеряется отдельно.
 - `eval_ruby` используется только для служебных операций (новый файл, сохранение, камера и скриншот) и в время построения не входит.
-- Итоговые файлы: `benchmarks/eiffel/eiffel-{low,medium,high}.skp`; сырые результаты по каждому уровню — `results-low.json`, `results-medium.json`, `results-high.json`, сводка — `results.json`.
+- Итоговые файлы: `eiffel-{low,medium,high}.skp` — в архиве benchmarks (ссылки ниже); сырые результаты по каждому уровню — `results-low.json`, `results-medium.json`, `results-high.json`, сводка — `results.json`.
 
 ## Сводная таблица
 
@@ -42,18 +42,18 @@
 ## Изображения
 
 ### Низкая детализация
-![Эйфелева башня — низкая детализация](../benchmarks/eiffel/eiffel-low.png)
+![Эйфелева башня — низкая детализация](../benchmarks/eiffel/eiffel-low.jpg)
 
 ### Средняя детализация
-![Эйфелева башня — средняя детализация](../benchmarks/eiffel/eiffel-medium.png)
+![Эйфелева башня — средняя детализация](../benchmarks/eiffel/eiffel-medium.jpg)
 
 ### Высокая детализация
-![Эйфелева башня — высокая детализация](../benchmarks/eiffel/eiffel-high.png)
+![Эйфелева башня — высокая детализация](../benchmarks/eiffel/eiffel-high.jpg)
 
 ## Файлы
 
-- [eiffel-low.skp](../benchmarks/eiffel/eiffel-low.skp) · [eiffel-low.png](../benchmarks/eiffel/eiffel-low.png)
-- [eiffel-medium.skp](../benchmarks/eiffel/eiffel-medium.skp) · [eiffel-medium.png](../benchmarks/eiffel/eiffel-medium.png)
-- [eiffel-high.skp](../benchmarks/eiffel/eiffel-high.skp) · [eiffel-high.png](../benchmarks/eiffel/eiffel-high.png)
+- [eiffel-low.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip) · [eiffel-low.jpg](../benchmarks/eiffel/eiffel-low.jpg)
+- [eiffel-medium.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip) · [eiffel-medium.jpg](../benchmarks/eiffel/eiffel-medium.jpg)
+- [eiffel-high.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip) · [eiffel-high.jpg](../benchmarks/eiffel/eiffel-high.jpg)
 - Сводка: [results.json](../benchmarks/eiffel/results.json)
 - Скрипт воспроизведения: [scripts/bench_landmark.py](../scripts/bench_landmark.py)

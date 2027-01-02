@@ -39,6 +39,8 @@ Thumbs.db
 .claude/
 .idea/
 .gemini/
+dist-upload-*/
+.pytest_cache/
 
 # Plugin manifests shipped with the integrations (not local tooling)
 !integrations/claude/magix-sketchup-mcp/.mcp.json

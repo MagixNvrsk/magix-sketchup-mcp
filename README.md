@@ -11,12 +11,14 @@
 - **Python MCP-сервер** (`src/sketchup_mcp`, пакет `magix-sketchup-mcp`) — предоставляет ИИ-клиенту 114 типизированных инструментов по протоколу MCP.
 - **Расширение SketchUp (Ruby)** в `mcp_for_sketchup/` — запускает TCP-сервер внутри SketchUp и применяет вызовы к живой модели.
 
+> Полные артефакты бенчмарков (`.skp`, исходные PNG и текстуры) вынесены в архив [benchmarks-archive-2027-01-02.zip](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip); в репозитории оставлены облегчённые JPEG-превью, `results.json` и отчёты.
+
 ## Витрина: беседка с мангальной печью — финальный тест по фото (31.12.2026)
 
 <table>
 <tr>
 <td align="center" width="50%"><b>Референс</b><br><img src="benchmarks/gazebo-final/reference-gazebo.jpg" width="440" alt="Референсное фото беседки с мангальной печью"></td>
-<td align="center" width="50%"><b>Результат в SketchUp</b><br><img src="benchmarks/gazebo-final/gazebo-reference-view.png" width="440" alt="Построенная беседка с ракурса референса"></td>
+<td align="center" width="50%"><b>Результат в SketchUp</b><br><img src="benchmarks/gazebo-final/gazebo-reference-view.jpg" width="440" alt="Построенная беседка с ракурса референса"></td>
 </tr>
 </table>
 
@@ -32,14 +34,14 @@
 
 **Файлы:** [`benchmarks/gazebo-final/`](benchmarks/gazebo-final/) · [`scripts/bench_gazebo_final.py`](scripts/bench_gazebo_final.py) · [отчёт](docs/gazebo-final-report-2026-12-31.md).
 
-Дополнительные ракурсы: [печь крупным планом](benchmarks/gazebo-final/gazebo-bbq.png) · [кровля и дымоход](benchmarks/gazebo-final/gazebo-roof.png) · [общий вид](benchmarks/gazebo-final/gazebo-hero.png).
+Дополнительные ракурсы: [печь крупным планом](benchmarks/gazebo-final/gazebo-bbq.jpg) · [кровля и дымоход](benchmarks/gazebo-final/gazebo-roof.jpg) · [общий вид](benchmarks/gazebo-final/gazebo-hero.jpg).
 
 ## Витрина: зимний павильон с мангальной печью — промежуточный бенчмарк (31.12.2026)
 
 <table>
 <tr>
-<td align="center" width="50%"><b>Референс</b><br><img src="benchmarks/winter-pavilion/reference-winter-pavilion.png" width="440" alt="Референсное фото зимнего павильона"></td>
-<td align="center" width="50%"><b>Результат в SketchUp</b><br><img src="benchmarks/winter-pavilion/winter-pavilion-reference-view.png" width="440" alt="Построенная модель с ракурса референса"></td>
+<td align="center" width="50%"><b>Референс</b><br><img src="benchmarks/winter-pavilion/reference-winter-pavilion.jpg" width="440" alt="Референсное фото зимнего павильона"></td>
+<td align="center" width="50%"><b>Результат в SketchUp</b><br><img src="benchmarks/winter-pavilion/winter-pavilion-reference-view.jpg" width="440" alt="Построенная модель с ракурса референса"></td>
 </tr>
 </table>
 
@@ -55,7 +57,7 @@
 
 **Файлы:** [`benchmarks/winter-pavilion/`](benchmarks/winter-pavilion/) · [`scripts/bench_winter_pavilion.py`](scripts/bench_winter_pavilion.py) · [итоговый отчёт](docs/final-pavilion-report-2026-12-31.md).
 
-Дополнительные ракурсы: [печь и интерьер](benchmarks/winter-pavilion/winter-pavilion-bbq.png) · [кровля и дымоходы](benchmarks/winter-pavilion/winter-pavilion-roof.png) · [общий вид](benchmarks/winter-pavilion/winter-pavilion-hero.png).
+Дополнительные ракурсы: [печь и интерьер](benchmarks/winter-pavilion/winter-pavilion-bbq.jpg) · [кровля и дымоходы](benchmarks/winter-pavilion/winter-pavilion-roof.jpg) · [общий вид](benchmarks/winter-pavilion/winter-pavilion-hero.jpg).
 
 ## Ленивая база знаний (без SQL)
 

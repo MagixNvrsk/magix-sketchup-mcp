@@ -45,17 +45,17 @@
 
 ## Визуализация
 
-![Референсное фото зимнего павильона](../benchmarks/winter-pavilion/reference-winter-pavilion.png)
+![Референсное фото зимнего павильона](../benchmarks/winter-pavilion/reference-winter-pavilion.jpg)
 
-![Итоговая модель с ракурса референса](../benchmarks/winter-pavilion/winter-pavilion-reference-view.png)
+![Итоговая модель с ракурса референса](../benchmarks/winter-pavilion/winter-pavilion-reference-view.jpg)
 
-![Мангальная печь и интерьер](../benchmarks/winter-pavilion/winter-pavilion-bbq.png)
+![Мангальная печь и интерьер](../benchmarks/winter-pavilion/winter-pavilion-bbq.jpg)
 
-![Кровля, дымоходы и оклады](../benchmarks/winter-pavilion/winter-pavilion-roof.png)
+![Кровля, дымоходы и оклады](../benchmarks/winter-pavilion/winter-pavilion-roof.jpg)
 
 ## Файлы
 
-- Модель: [`benchmarks/winter-pavilion/winter-pavilion-max.skp`](../benchmarks/winter-pavilion/winter-pavilion-max.skp)
-- Рендеры: [`reference-view`](../benchmarks/winter-pavilion/winter-pavilion-reference-view.png), [`hero`](../benchmarks/winter-pavilion/winter-pavilion-hero.png), [`bbq`](../benchmarks/winter-pavilion/winter-pavilion-bbq.png), [`roof`](../benchmarks/winter-pavilion/winter-pavilion-roof.png)
+- Модель: [winter-pavilion-max.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip)
+- Рендеры: [`reference-view`](../benchmarks/winter-pavilion/winter-pavilion-reference-view.jpg), [`hero`](../benchmarks/winter-pavilion/winter-pavilion-hero.jpg), [`bbq`](../benchmarks/winter-pavilion/winter-pavilion-bbq.jpg), [`roof`](../benchmarks/winter-pavilion/winter-pavilion-roof.jpg)
 - Данные прогона: [`benchmarks/winter-pavilion/results.json`](../benchmarks/winter-pavilion/results.json)
 - Генератор: [`scripts/bench_winter_pavilion.py`](../scripts/bench_winter_pavilion.py), валидатор: [`scripts/geometry_check.py`](../scripts/geometry_check.py)

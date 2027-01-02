@@ -57,20 +57,20 @@
 ## Изображения
 
 ### Низкая детализация
-![Тадж-Махал — низкая детализация](../benchmarks/taj-mahal/taj-mahal-low.png)
+![Тадж-Махал — низкая детализация](../benchmarks/taj-mahal/taj-mahal-low.jpg)
 
 ### Средняя детализация
-![Тадж-Махал — средняя детализация](../benchmarks/taj-mahal/taj-mahal-medium.png)
+![Тадж-Махал — средняя детализация](../benchmarks/taj-mahal/taj-mahal-medium.jpg)
 
 ### Высокая детализация
-![Тадж-Махал — высокая детализация](../benchmarks/taj-mahal/taj-mahal-high.png)
+![Тадж-Махал — высокая детализация](../benchmarks/taj-mahal/taj-mahal-high.jpg)
 
 ## Файлы
 
-- [taj-mahal-low.skp](../benchmarks/taj-mahal/taj-mahal-low.skp) · [taj-mahal-low.png](../benchmarks/taj-mahal/taj-mahal-low.png)
-- [taj-mahal-medium.skp](../benchmarks/taj-mahal/taj-mahal-medium.skp) · [taj-mahal-medium.png](../benchmarks/taj-mahal/taj-mahal-medium.png)
-- [taj-mahal-high.skp](../benchmarks/taj-mahal/taj-mahal-high.skp) · [taj-mahal-high.png](../benchmarks/taj-mahal/taj-mahal-high.png)
+- [taj-mahal-low.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip) · [taj-mahal-low.jpg](../benchmarks/taj-mahal/taj-mahal-low.jpg)
+- [taj-mahal-medium.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip) · [taj-mahal-medium.jpg](../benchmarks/taj-mahal/taj-mahal-medium.jpg)
+- [taj-mahal-high.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip) · [taj-mahal-high.jpg](../benchmarks/taj-mahal/taj-mahal-high.jpg)
 - Полные результаты: [results.json](../benchmarks/taj-mahal/results.json)
-- Текстуры: [benchmarks/taj-mahal/textures](../benchmarks/taj-mahal/textures)
+- Текстуры: [в архиве benchmarks](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip)
 - Скрипты: [scripts/bench_taj_mahal.py](../scripts/bench_taj_mahal.py), [scripts/taj_textures.py](../scripts/taj_textures.py), общий раннер [scripts/mcp_bench_common.py](../scripts/mcp_bench_common.py)
 - Шпаргалка и плейбуки: [docs/mcp-extension-cheatsheet.md](mcp-extension-cheatsheet.md), [docs/playbooks/benchmark-research.md](playbooks/benchmark-research.md)

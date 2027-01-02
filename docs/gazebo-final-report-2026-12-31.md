@@ -170,22 +170,22 @@
 ## Изображения
 
 ### Общий вид с ракурса референса
-![Беседка — ракурс референса](../benchmarks/gazebo-final/gazebo-reference-view.png)
+![Беседка — ракурс референса](../benchmarks/gazebo-final/gazebo-reference-view.jpg)
 
 ### Печь и мойка крупным планом
-![Мангальная печь и мойка](../benchmarks/gazebo-final/gazebo-bbq.png)
+![Мангальная печь и мойка](../benchmarks/gazebo-final/gazebo-bbq.jpg)
 
 ### Кровля, дымоход и оклад
-![Кровля и дымоход](../benchmarks/gazebo-final/gazebo-roof.png)
+![Кровля и дымоход](../benchmarks/gazebo-final/gazebo-roof.jpg)
 
 ### Общий вид участка (hero)
-![Беседка — общий вид](../benchmarks/gazebo-final/gazebo-hero.png)
+![Беседка — общий вид](../benchmarks/gazebo-final/gazebo-hero.jpg)
 
 ## Файлы
 
-- Модель: [benchmarks/gazebo-final/gazebo-max.skp](../benchmarks/gazebo-final/gazebo-max.skp)
-- Снимки: [reference-view](../benchmarks/gazebo-final/gazebo-reference-view.png), [hero](../benchmarks/gazebo-final/gazebo-hero.png), [bbq](../benchmarks/gazebo-final/gazebo-bbq.png), [roof](../benchmarks/gazebo-final/gazebo-roof.png), [max](../benchmarks/gazebo-final/gazebo-max.png)
+- Модель: [gazebo-max.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip)
+- Снимки: [reference-view](../benchmarks/gazebo-final/gazebo-reference-view.jpg), [hero](../benchmarks/gazebo-final/gazebo-hero.jpg), [bbq](../benchmarks/gazebo-final/gazebo-bbq.jpg), [roof](../benchmarks/gazebo-final/gazebo-roof.jpg), [max](../benchmarks/gazebo-final/gazebo-max.jpg)
 - Референс (копия): [reference-gazebo.jpg](../benchmarks/gazebo-final/reference-gazebo.jpg)
 - Полные результаты и вызовы: [benchmarks/gazebo-final/results.json](../benchmarks/gazebo-final/results.json)
-- Текстуры: [benchmarks/gazebo-final/textures](../benchmarks/gazebo-final/textures)
+- Текстуры: [в архиве benchmarks](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip)
 - Генератор: [scripts/bench_gazebo_final.py](../scripts/bench_gazebo_final.py)

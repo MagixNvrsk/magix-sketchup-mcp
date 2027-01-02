@@ -48,19 +48,19 @@
 ## Изображения
 
 ### Низкая детализация
-![Колизей — низкая детализация](../benchmarks/colosseum/colosseum-low.png)
+![Колизей — низкая детализация](../benchmarks/colosseum/colosseum-low.jpg)
 
 ### Средняя детализация
-![Колизей — средняя детализация](../benchmarks/colosseum/colosseum-medium.png)
+![Колизей — средняя детализация](../benchmarks/colosseum/colosseum-medium.jpg)
 
 ### Высокая детализация
-![Колизей — высокая детализация](../benchmarks/colosseum/colosseum-high.png)
+![Колизей — высокая детализация](../benchmarks/colosseum/colosseum-high.jpg)
 
 ## Файлы
 
-- [colosseum-low.skp](../benchmarks/colosseum/colosseum-low.skp) · [colosseum-low.png](../benchmarks/colosseum/colosseum-low.png)
-- [colosseum-medium.skp](../benchmarks/colosseum/colosseum-medium.skp) · [colosseum-medium.png](../benchmarks/colosseum/colosseum-medium.png)
-- [colosseum-high.skp](../benchmarks/colosseum/colosseum-high.skp) · [colosseum-high.png](../benchmarks/colosseum/colosseum-high.png)
+- [colosseum-low.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip) · [colosseum-low.jpg](../benchmarks/colosseum/colosseum-low.jpg)
+- [colosseum-medium.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip) · [colosseum-medium.jpg](../benchmarks/colosseum/colosseum-medium.jpg)
+- [colosseum-high.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip) · [colosseum-high.jpg](../benchmarks/colosseum/colosseum-high.jpg)
 - Полные результаты прогона (включая время подготовки и все вызовы): [results.json](../benchmarks/colosseum/results.json)
 - Скрипт: [scripts/bench_colosseum.py](../scripts/bench_colosseum.py) · общий раннер: [scripts/mcp_bench_common.py](../scripts/mcp_bench_common.py) · probe: [scripts/mcp_probe.py](../scripts/mcp_probe.py)
 - Шпаргалка API: [docs/mcp-extension-cheatsheet.md](mcp-extension-cheatsheet.md)

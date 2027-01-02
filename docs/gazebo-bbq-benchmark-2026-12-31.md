@@ -104,20 +104,20 @@
 ## Изображения
 
 ### Общий вид участка
-![Беседка с барбекю — общий вид](../benchmarks/gazebo/gazebo-max.png)
+![Беседка с барбекю — общий вид](../benchmarks/gazebo/gazebo-max.jpg)
 
 ### Мангальная зона (кирпич, раствор, топка)
-![Мангальная зона](../benchmarks/gazebo/gazebo-bbq.png)
+![Мангальная зона](../benchmarks/gazebo/gazebo-bbq.jpg)
 
 ### Крыша и дымоход
-![Крыша и дымоход](../benchmarks/gazebo/gazebo-roof.png)
+![Крыша и дымоход](../benchmarks/gazebo/gazebo-roof.jpg)
 
 ## Файлы
 
-- Модель: [benchmarks/gazebo/gazebo-max.skp](../benchmarks/gazebo/gazebo-max.skp)
-- Снимки: [gazebo-max.png](../benchmarks/gazebo/gazebo-max.png), [gazebo-bbq.png](../benchmarks/gazebo/gazebo-bbq.png), [gazebo-roof.png](../benchmarks/gazebo/gazebo-roof.png)
+- Модель: [gazebo-max.skp (в архиве)](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip)
+- Снимки: [gazebo-max.jpg](../benchmarks/gazebo/gazebo-max.jpg), [gazebo-bbq.jpg](../benchmarks/gazebo/gazebo-bbq.jpg), [gazebo-roof.jpg](../benchmarks/gazebo/gazebo-roof.jpg)
 - Полные результаты и список вызовов: [benchmarks/gazebo/results.json](../benchmarks/gazebo/results.json)
-- Текстуры: [benchmarks/gazebo/textures](../benchmarks/gazebo/textures)
+- Текстуры: [в архиве benchmarks](https://github.com/MagixNvrsk/magix-sketchup-mcp/releases/download/v0.25.0/benchmarks-archive-2027-01-02.zip)
 - Скрипты: [scripts/bench_gazebo.py](../scripts/bench_gazebo.py), [scripts/gazebo_textures.py](../scripts/gazebo_textures.py), общий раннер [scripts/mcp_bench_common.py](../scripts/mcp_bench_common.py)
 
 ## Примечания
